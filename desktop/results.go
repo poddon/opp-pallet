@@ -125,7 +125,8 @@ func (a *app) results(w http.ResponseWriter, r *http.Request) error {
 		query += fmt.Sprintf(" AND pct BETWEEN $%d AND $%d", len(args)+1, len(args)+2)
 		args = append(args, minimum, maximum)
 	}
-	order := "event_at DESC"
+	const newest = "event_at DESC"
+	order := newest
 	switch q.Get("sort") {
 	case "", "newest":
 	case "oldest":
@@ -139,10 +140,14 @@ func (a *app) results(w http.ResponseWriter, r *http.Request) error {
 	default:
 		return problem{400, "Некорректная сортировка"}
 	}
+	format := q.Get("format")
+	if format == "statement" {
+		// The statement keeps the latest result for each student.
+		order = newest
+	}
 	query += " ORDER BY " + order + ", archived, id DESC"
 	const pageSize = 100
 	page := 1
-	format := q.Get("format")
 	export := format == "xlsx" || format == "statement" || format == "stats" || format == "statsxlsx"
 	if !export {
 		if raw := q.Get("page"); raw != "" {
