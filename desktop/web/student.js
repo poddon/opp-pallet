@@ -5,6 +5,7 @@ const studentGroup = $("studentGroup");
 const studentTest = $("studentTest");
 const storeKey = "opp.currentAttempt";
 let consentVersion = "";
+let availableTests = [];
 let current = null;
 let position = 0;
 let secondsUntil = 0;
@@ -33,9 +34,17 @@ async function loadGroups() {
   }
 }
 
+function showQuestionCount() {
+  const selected = availableTests.find(test => String(test.id) === studentTest.value);
+  $("selectedQuestionFact").hidden = !selected;
+  $("selectedQuestionCount").textContent = selected?.total ?? "";
+}
+
 async function loadTests() {
   const group = studentGroup.value;
+  availableTests = [];
   options(studentTest, [], "Выберите тест");
+  showQuestionCount();
   const testField = $("studentTestField");
   testField.hidden = true;
   studentTest.required = false;
@@ -43,6 +52,7 @@ async function loadTests() {
   try {
     const tests = await api(studentPath + "tests?" + new URLSearchParams({group}));
     if (studentGroup.value !== group) return;
+    availableTests = tests;
     options(studentTest, tests.map(t => ({
       label: t.title + " · до " + dateFormat.format(new Date(t.closes)) + " МСК",
       value: String(t.id)
@@ -53,6 +63,7 @@ async function loadTests() {
       testField.hidden = false;
       studentTest.required = true;
     }
+    showQuestionCount();
   } catch (error) {
     $("message").textContent = error.message;
   }
@@ -145,6 +156,7 @@ const nameField = $("entry").elements.name;
 nameField.addEventListener("blur", () => formatName(nameField));
 $("refreshGroups").addEventListener("click", loadGroups);
 studentGroup.addEventListener("change", loadTests);
+studentTest.addEventListener("change", showQuestionCount);
 $("entry").addEventListener("submit", event => {
   event.preventDefault();
   formatName(nameField);

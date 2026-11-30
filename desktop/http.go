@@ -101,10 +101,11 @@ type assignment struct {
 	Group string `json:"group"`
 	Title string `json:"title"`
 	Closes time.Time `json:"closes"`
+	Total int `json:"total"`
 }
 
 func (a *app) assignments(ctx context.Context, group string) ([]assignment, error) {
-	rows, err := a.db.QueryContext(ctx, `SELECT id,group_code,title,closes_at FROM quiz_assignments
+	rows, err := a.db.QueryContext(ctx, `SELECT id,group_code,title,closes_at,jsonb_array_length(questions) FROM quiz_assignments
 		WHERE ($1='' OR group_code=$1) AND closed_at IS NULL AND closes_at > clock_timestamp()
 		ORDER BY closes_at, id`, group)
 	if err != nil {
@@ -114,7 +115,7 @@ func (a *app) assignments(ctx context.Context, group string) ([]assignment, erro
 	out := []assignment{}
 	for rows.Next() {
 		var item assignment
-		if err := rows.Scan(&item.ID,&item.Group,&item.Title,&item.Closes); err != nil {
+		if err := rows.Scan(&item.ID,&item.Group,&item.Title,&item.Closes,&item.Total); err != nil {
 			return nil, err
 		}
 		out = append(out,item)
@@ -266,9 +267,9 @@ func (a *app) adminPortal(web fs.FS) http.Handler {
 		if err != nil {
 			return err
 		}
-		tests := make([]map[string]string,0,len(a.catalog))
-		for _, t := range a.catalog {
-			tests = append(tests,map[string]string{"id":t.ID,"title":t.Title})
+		tests, err := a.testOptions(r.Context())
+		if err != nil {
+			return err
 		}
 		consent, err := a.consentText(r.Context(), a.db)
 		if err != nil {
@@ -278,6 +279,7 @@ func (a *app) adminPortal(web fs.FS) http.Handler {
 		return nil
 	}))
 	mux.HandleFunc("POST "+adminPath+"groups",a.admin(a.addGroup))
+	mux.HandleFunc("POST "+adminPath+"tests", a.admin(a.createTest))
 	mux.HandleFunc("POST "+adminPath+"consent", a.admin(a.saveConsent))
 	mux.HandleFunc("GET "+adminPath+"assignments",a.admin(func(w http.ResponseWriter,r *http.Request) error {
 		rows, err := a.assignments(r.Context(),"")
@@ -321,6 +323,7 @@ func (a *app) openAssignment(w http.ResponseWriter, r *http.Request) error {
 		Groups   []string       `json:"groups"`
 		Programs []programGroup `json:"programs"`
 		Minutes  int            `json:"minutes"`
+		TestID   string         `json:"testId"`
 	}
 	if err := readJSON(w, r, &req); err != nil {
 		return err
@@ -347,11 +350,10 @@ func (a *app) openAssignment(w http.ResponseWriter, r *http.Request) error {
 	slices.Sort(groups)
 	groups = slices.Compact(groups)
 
-	index := slices.IndexFunc(a.catalog, func(t test) bool { return t.ID == "general" })
-	if index < 0 {
-		return errors.New("общий тест отсутствует в банке вопросов")
+	selected, err := a.assignableTest(r.Context(), req.TestID)
+	if err != nil {
+		return err
 	}
-	selected := a.catalog[index]
 	questions, err := json.Marshal(selected.Questions)
 	if err != nil {
 		return err

@@ -90,3 +90,10 @@ CREATE TABLE IF NOT EXISTS quiz_consent (
     singleton BOOLEAN PRIMARY KEY DEFAULT true CHECK (singleton),
     body TEXT NOT NULL CHECK (octet_length(body) BETWEEN 1 AND 65536)
 );
+
+CREATE TABLE IF NOT EXISTS quiz_custom_tests (
+    id BIGSERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    questions JSONB NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS quiz_custom_test_title ON quiz_custom_tests (lower(title));

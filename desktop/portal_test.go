@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -84,6 +85,8 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	request(student,"GET","/admin.js",nil,404,nil)
 	request(admin,"GET","/student.js",nil,404,nil)
 	request(admin,"GET","/api/admin/results",nil,401,nil)
+	request(admin, "POST", "/api/admin/tests", map[string]any{}, 401, nil)
+	request(student, "POST", "/api/admin/tests", map[string]any{}, 404, nil)
 	const consentEndpoint = "/api/admin/consent"
 	request(admin, "POST", consentEndpoint, map[string]string{"text": "Без доступа"}, 401, nil)
 	request(student, "POST", consentEndpoint, map[string]string{"text": "Без доступа"}, 404, nil)
@@ -261,6 +264,57 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if len(stillOpen) != 1 {
 		t.Fatal("closing one group must leave the other group open")
 	}
+	const createTestPath = "/api/admin/tests"
+	customQuestion := map[string]any{
+		"text": "Сколько осей у робота?", "choices": []string{"Шесть", "Три", "Одна"},
+	}
+	customPayload := map[string]any{"title": "Механика " + group, "questions": []any{customQuestion}}
+	request(admin, "POST", createTestPath, customPayload, 400, nil)
+	customQuestion["correct"] = 0
+	var custom, savedAgain testOption
+	request(admin, "POST", createTestPath, customPayload, 201, &custom)
+	request(admin, "POST", createTestPath, customPayload, 201, &savedAgain)
+	if !custom.Custom || custom.Total != 1 || custom.ID == "" || custom != savedAgain {
+		t.Fatalf("custom test creation or retry: %+v, %+v", custom, savedAgain)
+	}
+	customQuestion["correct"] = 1
+	request(admin, "POST", createTestPath, customPayload, 409, nil)
+	var setup struct{ Tests []testOption }
+	request(admin, "GET", "/api/admin/setup", nil, 200, &setup)
+	if !slices.Contains(setup.Tests, custom) {
+		t.Fatalf("custom test missing from admin: %+v", setup.Tests)
+	}
+	customGroup := programs[0].code()
+	var customAssignment bulkAssignmentResult
+	request(admin, "POST", endpoint, map[string]any{"groups": []string{customGroup}, "minutes": 2, "testId": custom.ID}, 201, &customAssignment)
+	customID := customAssignment.Opened[customGroup]
+	request(student, "GET", "/api/student/tests?"+url.Values{"group": {customGroup}}.Encode(), nil, 200, &stillOpen)
+	if customID == 0 || !slices.ContainsFunc(stillOpen, func(item assignment) bool {
+		return item.ID == customID && item.Title == custom.Title && item.Total == 1
+	}) {
+		t.Fatalf("custom test not assigned to student group: %+v", stillOpen)
+	}
+	customToken, err := newToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	customAttempt := attemptAction{Operation: "start", Token: customToken, Assignment: customID, Group: customGroup,
+		Name: "Проверочный Колледжист", Consent: digest(newConsent), Rules: true}
+	request(student, "POST", studentAttempt, customAttempt, 200, &view)
+	choice := slices.Index(view.Choices, "Шесть")
+	if view.Total != 1 || choice < 0 {
+		t.Fatalf("question did not come from the selected test: %+v", view)
+	}
+	customAttempt.Operation, customAttempt.Position, customAttempt.Choice = "answer", 1, &choice
+	request(student, "POST", studentAttempt, customAttempt, 200, &view)
+	if view.Status != completed || view.Score != 1 {
+		t.Fatalf("custom answer was not graded: %+v", view)
+	}
+	request(admin, "GET", "/api/admin/results?"+url.Values{"test": {custom.ID}}.Encode(), nil, 200, &matches)
+	if len(matches.Rows) != 1 || matches.Rows[0].Test != custom.Title || matches.Rows[0].Percent != 100 {
+		t.Fatalf("custom test results: %+v", matches.Rows)
+	}
+
 	var reopened bulkAssignmentResult
 	request(admin, "POST", endpoint, map[string]any{"groups": []string{group}, "minutes": 2}, 201, &reopened)
 	id = reopened.Opened[group]
