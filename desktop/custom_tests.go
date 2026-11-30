@@ -12,7 +12,6 @@ import (
 )
 
 const (
-	generalTestID = "general"
 	customTestPrefix = "custom-"
 	maxCustomQuestions = 100
 	maxCustomChoices = 8
@@ -21,14 +20,14 @@ const (
 type testOption struct {
 	ID string `json:"id"`
 	Title string `json:"title"`
-	Total int `json:"total"`
+	Questions int `json:"questions"`
 	Custom bool `json:"custom"`
 }
 
 func (a *app) testOptions(ctx context.Context) ([]testOption, error) {
 	tests := make([]testOption, 0, len(a.catalog))
 	for _, t := range a.catalog {
-		tests = append(tests, testOption{ID: t.ID, Title: t.Title, Total: len(t.Questions)})
+		tests = append(tests, testOption{ID: t.ID, Title: t.Title, Questions: len(t.Questions)})
 	}
 	rows, err := a.db.QueryContext(ctx, `SELECT id, title, jsonb_array_length(questions)
 		FROM quiz_custom_tests ORDER BY lower(title), id`)
@@ -39,7 +38,7 @@ func (a *app) testOptions(ctx context.Context) ([]testOption, error) {
 	for rows.Next() {
 		var id int64
 		var entry testOption
-		if err := rows.Scan(&id, &entry.Title, &entry.Total); err != nil {
+		if err := rows.Scan(&id, &entry.Title, &entry.Questions); err != nil {
 			return nil, err
 		}
 		entry.ID = customTestPrefix + strconv.FormatInt(id, 10)
@@ -50,13 +49,13 @@ func (a *app) testOptions(ctx context.Context) ([]testOption, error) {
 }
 
 func (a *app) assignableTest(ctx context.Context, id string) (test, error) {
-	if id == "" || id == generalTestID {
-		for _, entry := range a.catalog {
-			if entry.ID == generalTestID {
-				return entry, nil
-			}
+	if id == "" {
+		id = generalTest
+	}
+	for _, entry := range a.catalog {
+		if entry.ID == id {
+			return entry, nil
 		}
-		return test{}, errors.New("общий тест отсутствует в банке вопросов")
 	}
 	number, prefixed := strings.CutPrefix(id, customTestPrefix)
 	key, err := strconv.ParseInt(number, 10, 64)
@@ -126,6 +125,6 @@ func (a *app) createTest(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	writeJSON(w, 201, testOption{ID: customTestPrefix + strconv.FormatInt(id, 10), Title: title, Total: len(bank), Custom: true})
+	writeJSON(w, 201, testOption{ID: customTestPrefix + strconv.FormatInt(id, 10), Title: title, Questions: len(bank), Custom: true})
 	return nil
 }

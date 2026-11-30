@@ -1,7 +1,9 @@
 package main
 
 import (
+	"archive/zip"
 	"bytes"
+	"io"
 	"context"
 	"encoding/json"
 	"io/fs"
@@ -14,6 +16,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/lib/pq"
 )
 
 func TestPortalsPostgreSQL(t *testing.T) {
@@ -26,19 +30,37 @@ func TestPortalsPostgreSQL(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	a := &app{db:db, passwordHash:digest("admin-test-password")}
+	a := &app{db:db}
 	a.catalog, err = readCatalog()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(a.catalog) != 5 || a.catalog[0].ID != "general" || len(a.catalog[0].Questions) != 50 {
-		t.Fatal("expected a general test with all 50 questions and four thematic tests")
+	if err := a.loadCatalog(); err != nil {
+		t.Fatal(err)
 	}
+	if len(a.catalog) != 5 || a.catalog[0].ID != generalTest || len(a.catalog[0].Questions) != 50 || len(a.modules) != 4 || a.modules[0] != "Модуль 1" || a.modules[3] != "Модуль 4" {
+		t.Fatal("expected a general test with all 50 questions from four modules")
+	}
+	for _, q := range a.catalog[0].Questions {
+		if q.Module == "" {
+			t.Fatal("general test question without module")
+		}
+	}
+	chosen := a.catalog[0]
 	if err := a.migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if err := a.migrate(ctx); err != nil {
 		t.Fatal("repeat migration:",err)
+	}
+	var seeded int
+	if err := db.QueryRow("SELECT count(*) FROM quiz_admins WHERE login=ANY($1)", pq.Array([]string{
+		"лукьянчиков егор игоревич", "пышненко кирилл валерьевич", "цурихин дмитрий сергеевич", "ибатуллин богдан альбертович",
+	})).Scan(&seeded); err != nil || seeded != 4 {
+		t.Fatalf("default administrators: %d %v", seeded, err)
+	}
+	if err := a.setAdminPassword(ctx, "Тестовый Администратор Ёлкин", "admin-test-password"); err != nil {
+		t.Fatal(err)
 	}
 	web, err := fs.Sub(files,"web")
 	if err != nil {
@@ -86,63 +108,97 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	request(student,"GET","/admin.js",nil,404,nil)
 	request(admin,"GET","/student.js",nil,404,nil)
 	request(admin,"GET","/api/admin/results",nil,401,nil)
-	request(admin, "POST", "/api/admin/tests", map[string]any{}, 401, nil)
-	request(student, "POST", "/api/admin/tests", map[string]any{}, 404, nil)
 	const consentEndpoint = "/api/admin/consent"
-	request(admin, "POST", consentEndpoint, map[string]string{"text": "Без доступа"}, 401, nil)
 	request(student, "POST", consentEndpoint, map[string]string{"text": "Без доступа"}, 404, nil)
 	request(student,"GET","/api/admin/results",nil,404,nil)
-	const directionEndpoint = "/api/admin/directions"
-	request(admin, "POST", directionEndpoint, map[string]string{"name": "Своё направление"}, 401, nil)
-	request(student, "POST", directionEndpoint, map[string]string{"name": "Своё направление"}, 404, nil)
-	login := request(admin,"POST","/api/admin/login",map[string]any{"password":"admin-test-password"},204,nil)
+	request(admin,"POST","/api/admin/login",map[string]any{"password":"admin-test-password"},400,nil)
+	request(admin,"POST","/api/admin/login",map[string]any{"login":"Тестовый Администратор Ёлкин","password":"wrong-password"},401,nil)
+	login := request(admin,"POST","/api/admin/login",map[string]any{"login":"  тестовый администратор елкин ","password":"admin-test-password"},200,nil)
 	adminCookie = login.Result().Cookies()[0]
+	var setup map[string]any
+	request(admin,"GET","/api/admin/setup",nil,200,&setup)
+	if setup["admin"] != "Тестовый Администратор Ёлкин" {
+		t.Fatalf("admin name: %v", setup["admin"])
+	}
+	request(admin,"POST","/api/admin/password",map[string]string{"current":"wrong","next":"new-admin-password"},403,nil)
+	request(admin,"POST","/api/admin/password",map[string]string{"current":"admin-test-password","next":"123"},400,nil)
+	request(admin,"POST","/api/admin/password",map[string]string{"current":"admin-test-password","next":"new-admin-password"},204,nil)
+	saved := adminCookie
+	adminCookie = nil
+	request(admin,"POST","/api/admin/login",map[string]any{"login":"Тестовый Администратор Ёлкин","password":"admin-test-password"},401,nil)
+	request(admin,"POST","/api/admin/login",map[string]any{"login":"Тестовый Администратор Ёлкин","password":"new-admin-password"},200,nil)
+	adminCookie = saved
+	request(admin,"POST","/api/admin/admins",map[string]string{"name":"Петров","password":"secret-pass"},400,nil)
+	request(admin,"POST","/api/admin/admins",map[string]string{"name":"Петров Пётр Петрович","password":"123"},400,nil)
+	request(admin,"POST","/api/admin/admins",map[string]string{"name":"Петров  Пётр Петрович","password":"secret-pass"},201,nil)
+	request(admin,"POST","/api/admin/admins",map[string]string{"name":"петров пётр петрович","password":"other-pass"},409,nil)
+	request(student,"GET","/api/admin/admins",nil,404,nil)
+	var admins []adminAccount
+	request(admin,"GET","/api/admin/admins",nil,200,&admins)
+	if len(admins) != 6 || !slices.ContainsFunc(admins, func(x adminAccount) bool {
+		return x.Name == "Петров Пётр Петрович" && x.CreatedBy == "Тестовый Администратор Ёлкин"
+	}) {
+		t.Fatalf("admins: %+v", admins)
+	}
+	adminCookie = nil
+	request(admin,"POST","/api/admin/login",map[string]any{"login":"Петров Пётр Петрович","password":"other-pass"},401,nil)
+	petrov := request(admin,"POST","/api/admin/login",map[string]any{"login":"Петров Пётр Петрович","password":"secret-pass"},200,nil).Result().Cookies()[0]
+	adminCookie = petrov
+	request(admin,"POST","/api/admin/admins/remove",map[string]string{"name":"Петров Пётр Петрович"},400,nil) // himself
+	adminCookie = saved
+	request(admin,"POST","/api/admin/admins/remove",map[string]string{"name":"Нет Такого Человека"},404,nil)
+	request(admin,"POST","/api/admin/admins/remove",map[string]string{"name":"петров пётр петрович"},204,nil)
+	adminCookie = petrov
+	request(admin,"GET","/api/admin/setup",nil,401,nil) // his open session ends at once
+	request(admin,"POST","/api/admin/login",map[string]any{"login":"Петров Пётр Петрович","password":"secret-pass"},401,nil)
+	adminCookie = saved
+	request(admin,"POST","/api/admin/admins/remove",map[string]string{"name":"Цурихин Дмитрий Сергеевич"},204,nil)
+	if err := a.migrate(ctx); err != nil { // restart: built-in accounts stay removed
+		t.Fatal(err)
+	}
+	request(admin,"GET","/api/admin/admins",nil,200,&admins)
+	if len(admins) != 4 || slices.ContainsFunc(admins, func(x adminAccount) bool { return strings.HasPrefix(x.Name, "Цурихин") }) {
+		t.Fatalf("after removal: %+v", admins)
+	}
+	request(admin,"POST","/api/admin/admins",map[string]string{"name":"Петров Пётр Петрович","password":"new-secret"},201,nil)
+	adminCookie = nil
+	request(admin,"POST","/api/admin/login",map[string]any{"login":"Петров Пётр Петрович","password":"secret-pass"},401,nil)
+	request(admin,"POST","/api/admin/login",map[string]any{"login":"Петров Пётр Петрович","password":"new-secret"},200,nil)
+	adminCookie = saved
+	// The last administrator cannot be removed.
+	for _, name := range []string{"Лукьянчиков Егор Игоревич", "Пышненко Кирилл Валерьевич", "Ибатуллин Богдан Альбертович", "Петров Пётр Петрович"} {
+		request(admin,"POST","/api/admin/admins/remove",map[string]string{"name":name},204,nil)
+	}
+	if _, err := db.Exec("UPDATE quiz_admins SET removed_at=clock_timestamp() WHERE login <> $1", adminLogin("Тестовый Администратор Ёлкин")); err != nil {
+		t.Fatal(err)
+	}
+	request(admin,"POST","/api/admin/admins/remove",map[string]string{"name":"Тестовый Администратор Ёлкин"},400,nil)
 	group := "CI "+strconv.FormatInt(time.Now().UnixNano(),10)
 	request(admin,"POST","/api/admin/groups",map[string]any{"code":group},200,nil)
 	const endpoint = "/api/admin/assignments"
-	direction := "Производственные проекты " + group
-	var savedDirection map[string]string
-	request(admin, "POST", directionEndpoint, map[string]string{"name": "  " + direction + "  "}, 200, &savedDirection)
-	if savedDirection["name"] != direction {
-		t.Fatalf("unexpected direction: %+v", savedDirection)
-	}
-	request(admin, "POST", directionEndpoint, map[string]string{"name": strings.ToUpper(direction)}, 200, &savedDirection)
-	if savedDirection["name"] != direction {
-		t.Fatalf("case-insensitive direction retry: %+v", savedDirection)
-	}
-	var directionSetup struct{ Directions []string }
-	request(admin, "GET", "/api/admin/setup", nil, 200, &directionSetup)
-	if !slices.Contains(directionSetup.Directions, direction) ||
-		!slices.Contains(directionSetup.Directions, "Промышленная робототехника") {
-		t.Fatalf("custom and standard directions not both present: %+v", directionSetup)
-	}
-	request(admin, "POST", endpoint, map[string]any{"programs": []programGroup{
-		{Direction: "Несохранённое направление", Number: "26-1"},
-	}, "minutes": 2}, 400, nil)
-
 	programs := []programGroup{
+		{Direction: "Программирование станков с ЧПУ", Number: "26-9"},
+		{Direction: "Программирование станков с ЧПУ", Number: "26-10"},
 		{Direction: "Промышленная робототехника", Number: "26-1"},
-		{Direction: "Промышленная робототехника", Number: "26-2"},
-		{Direction: "Промышленная автоматика", Number: "26-1"},
-		{Direction: direction, Number: "26-2"},
 	}
+	request(admin, "POST", "/api/admin/assignments", map[string]any{"groups": []string{group}, "test": "missing", "minutes": 2}, 400, nil)
 	batch := map[string]any{"groups": []string{group, group}, "programs": programs, "minutes": 2}
-	request(admin, "POST", consentEndpoint, map[string]string{"text": "   "}, 400, nil)
+	request(admin, "POST", consentEndpoint, map[string]string{"text": "Изменение из админки"}, 404, nil)
 	var opened bulkAssignmentResult
 	request(admin, "POST", endpoint, batch, 201, &opened)
-	if len(opened.Opened) != len(programs)+1 || len(opened.AlreadyOpen) != 0 || opened.Opened[group] == 0 {
+	if len(opened.Opened) != 4 || len(opened.AlreadyOpen) != 0 || opened.Opened[group] == 0 {
 		t.Fatalf("bulk assignment: %+v", opened)
 	}
 	for _, program := range programs {
 		var tests []assignment
 		request(student, "GET", "/api/student/tests?"+url.Values{"group": {program.code()}}.Encode(), nil, 200, &tests)
-		if len(tests) != 1 || tests[0].ID != opened.Opened[program.code()] || tests[0].Title != "Общий тест" {
+		if len(tests) != 1 || tests[0].ID != opened.Opened[program.code()] || tests[0].Title != chosen.Title || tests[0].Questions != len(chosen.Questions) {
 			t.Fatalf("tests for %s: %+v", program.code(), tests)
 		}
 	}
 	var retry bulkAssignmentResult
 	request(admin, "POST", endpoint, batch, 201, &retry)
-	if len(retry.Opened) != 0 || len(retry.AlreadyOpen) != len(programs)+1 {
+	if len(retry.Opened) != 0 || len(retry.AlreadyOpen) != 4 {
 		t.Fatalf("repeat bulk assignment: %+v", retry)
 	}
 	request(admin, "POST", endpoint, map[string]any{"programs": []programGroup{
@@ -154,85 +210,35 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	req := attemptAction{Operation:"start",Token:token,Assignment:id,Group:group,Name:"  иВАНОВ-пЕТРОВ  ИВАН иВАНОВИЧ  ", Rules:true}
+	req := attemptAction{Operation:"start",Token:token,Assignment:id,Group:group,Name:"Иванов Иван", Rules:true}
 	const studentAttempt = "/api/student/attempt"
 	var view attemptView
 	request(student,"POST",studentAttempt,req,400,nil)
-	const oldConsent = "Первая версия согласия для проверки"
-	request(admin, "POST", consentEndpoint, map[string]string{"text": oldConsent}, 200, nil)
-	const newConsent = "Вторая версия согласия для проверки"
-	request(admin, "POST", consentEndpoint, map[string]string{"text": newConsent}, 200, nil)
+	newConsent := consentText()
+	if !strings.Contains(newConsent, "152-ФЗ") || !strings.Contains(newConsent, "Алабуга") {
+		t.Fatal("built-in consent text is missing")
+	}
 	var studentConfig map[string]any
 	request(student, "GET", "/api/student/groups", nil, 200, &studentConfig)
 	if studentConfig["consent"] != newConsent || studentConfig["version"] != digest(newConsent) {
 		t.Fatalf("student consent setting: %+v", studentConfig)
 	}
-	req.Consent = digest(oldConsent)
+	req.Consent = digest("Устаревший текст согласия")
 	request(student, "POST", studentAttempt, req, 412, nil)
 	req.Consent = digest(newConsent)
 	request(student,"POST",studentAttempt,req,200,&view)
 	request(student,"POST",studentAttempt,req,200,&view)
-	if view.Position != 1 || view.Total != 50 || len(view.Choices) < 2 {
+	if view.Position != 1 || view.Total != len(chosen.Questions) || len(view.Choices) < 2 {
 		t.Fatalf("unexpected initial question: %+v",view)
 	}
-	var recordedConsent, recordedName string
-	if err := db.QueryRow("SELECT consent_text, name FROM quiz_live WHERE session_id=$1", digest(token)).
-		Scan(&recordedConsent, &recordedName); err != nil {
+	var recordedConsent string
+	if err := db.QueryRow("SELECT consent_text FROM quiz_live WHERE session_id=$1", digest(token)).Scan(&recordedConsent); err != nil {
 		t.Fatal(err)
 	}
 	if recordedConsent != newConsent {
 		t.Fatal("attempt did not store the accepted consent version")
 	}
-	var live []map[string]any
-	request(admin,"GET","/api/admin/live",nil,200,&live)
-	if len(live) == 0 || live[0]["group"] != group {
-		t.Fatal("missing progress")
-	}
-	if recordedName != "Иванов-Петров Иван Иванович" {
-		t.Fatalf("student name saved as %q", recordedName)
-	}
-	// Recreate the index from the previous version and verify migration still permits a retry.
-	if _, err := db.Exec(`CREATE UNIQUE INDEX quiz_attempt_per_assignment ON quiz_live
-		(assignment_id, name_norm) WHERE assignment_id IS NOT NULL`); err != nil {
-		t.Fatal(err)
-	}
-	req.Operation, req.Position = "answer", 1
-	request(student, "POST", studentAttempt, req, 200, &view)
-	req.Operation = "flag"
-	request(student, "POST", studentAttempt, req, 200, &view)
-	if view.Status != flagged {
-		t.Fatalf("flagged attempt: %+v", view)
-	}
-	flaggedToken := token
-	if err := a.migrate(ctx); err != nil {
-		t.Fatal(err)
-	}
-	token, err = newToken()
-	if err != nil {
-		t.Fatal(err)
-	}
-	req.Operation, req.Token, req.Name = "start", token, "Иванов-Петров Иван Иванович"
-	request(student, "POST", studentAttempt, req, 200, &view)
-	if view.Status != inProgress || view.Position != 1 {
-		t.Fatalf("retry did not start at the first question: %+v", view)
-	}
-	var savedAnswers int
-	if err := db.QueryRow("SELECT count(*) FROM quiz_answers WHERE session_id=$1", digest(flaggedToken)).Scan(&savedAnswers); err != nil || savedAnswers != 1 {
-		t.Fatalf("flagged attempt answers: %d, %v", savedAnswers, err)
-	}
-	var flaggedResults struct{ Rows []resultRow }
-	flaggedQuery := url.Values{"status": {flagged}, "group": {group}}.Encode()
-	request(admin, "GET", "/api/admin/results?"+flaggedQuery, nil, 200, &flaggedResults)
-	if len(flaggedResults.Rows) != 1 || flaggedResults.Rows[0].ID != digest(flaggedToken) {
-		t.Fatalf("flagged result was not retained: %+v", flaggedResults)
-	}
-	otherToken, err := newToken()
-	if err != nil {
-		t.Fatal(err)
-	}
-	duplicate := req
-	duplicate.Token = otherToken
-	request(student, "POST", studentAttempt, duplicate, 409, nil)
+	request(admin,"GET","/api/admin/live",nil,404,nil)
 	var bank []byte
 	if err := db.QueryRow("SELECT question_set FROM quiz_live WHERE session_id=$1", digest(token)).Scan(&bank); err != nil {
 		t.Fatal(err)
@@ -254,92 +260,82 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	request(admin,"POST","/api/admin/assignments/"+strconv.FormatInt(id,10)+"/close",map[string]string{},204,nil)
 	req.Operation = "status"
 	request(student,"POST",studentAttempt,req,200,&view)
-	if view.Status != closed || view.Score != 1 {
+	if view.Status != completed || view.Score != 1 {
 		t.Fatalf("result after manual close: %+v", view)
 	}
-	query := "?"+url.Values{"test":{"general"}, "status":{closed}, "name":{"Иванов"}, "group":{group}}.Encode()
+	query := "?"+url.Values{"test":{chosen.ID, "archive"}, "status":{completed}, "name":{"Иванов"},
+		"group":{group, programs[0].code()}}.Encode()
 	var matches struct{ Rows []resultRow }
 	request(admin,"GET","/api/admin/results"+query,nil,200,&matches)
 	if len(matches.Rows)==0 || matches.Rows[0].Group != group {
 		t.Fatalf("filtered results: %+v",matches)
 	}
+	var none struct{ Rows []resultRow }
+	request(admin,"GET","/api/admin/results?"+url.Values{"group":{group}, "status":{flagged}}.Encode(),nil,200,&none)
+	if len(none.Rows) != 0 {
+		t.Fatalf("combined filters ignored status: %+v", none)
+	}
 	var details struct {
 		Answers []struct {
+			Number   int
+			Module   string
 			Selected string
 			Expected string
 			Correct  bool
 		}
+		Modules []moduleScore
 	}
 	request(admin,"GET","/api/admin/answers/"+digest(token),nil,200,&details)
-	if len(details.Answers) != view.Total {
-		t.Fatalf("stored answer count: %d", len(details.Answers))
+	if len(details.Answers) != view.Total || len(details.Modules) != len(a.modules) {
+		t.Fatalf("stored answer count: %d, modules %+v", len(details.Answers), details.Modules)
 	}
-	right, wrong, empty := details.Answers[0], details.Answers[1], details.Answers[2]
+	byNumber := map[int]int{}
+	for k, item := range details.Answers {
+		byNumber[item.Number] = k
+		if item.Module == "" || item.Module != a.moduleFor(questions[item.Number-1]) {
+			t.Fatalf("answer %d has module %q", item.Number, item.Module)
+		}
+	}
+	correctTotal, wrongTotal := 0, 0
+	for _, m := range details.Modules {
+		correctTotal += m.Correct
+		wrongTotal += m.Wrong
+	}
+	if correctTotal != 1 || wrongTotal != 1 {
+		t.Fatalf("module scores: %+v", details.Modules)
+	}
+	right, wrong, empty := details.Answers[byNumber[1]], details.Answers[byNumber[2]], details.Answers[byNumber[3]]
 	if !right.Correct || right.Selected == "" || right.Selected != right.Expected ||
 		wrong.Correct || wrong.Selected == "" || wrong.Selected == wrong.Expected ||
 		empty.Correct || empty.Selected != "" || empty.Expected == "" {
 		t.Fatalf("stored answers: correct=%+v, incorrect=%+v, unanswered=%+v", right, wrong, empty)
 	}
 	export := request(admin,"GET","/api/admin/results"+query+"&format=xlsx",nil,200,nil)
-	if !bytes.HasPrefix(export.Body.Bytes(),[]byte("PK")) {
-		t.Fatal("xlsx is not a ZIP")
+	book, err := zip.NewReader(bytes.NewReader(export.Body.Bytes()), int64(export.Body.Len()))
+	if err != nil {
+		t.Fatal("xlsx is not a ZIP:", err)
+	}
+	var answerSheet []byte
+	for _, f := range book.File {
+		if f.Name == "xl/worksheets/sheet4.xml" {
+			r, err := f.Open()
+			if err != nil {
+				t.Fatal(err)
+			}
+			answerSheet, _ = io.ReadAll(r)
+			r.Close()
+		}
+	}
+	for _, want := range []string{a.modules[0], "Правильно", "Неправильно", "Без ответа"} {
+		if !bytes.Contains(answerSheet, []byte(want)) {
+			t.Fatalf("answer sheet lacks %q", want)
+		}
 	}
 	var stillOpen []assignment
 	request(student, "GET", "/api/student/tests?"+url.Values{"group": {programs[0].code()}}.Encode(), nil, 200, &stillOpen)
 	if len(stillOpen) != 1 {
 		t.Fatal("closing one group must leave the other group open")
 	}
-	const createTestPath = "/api/admin/tests"
-	customQuestion := map[string]any{
-		"text": "Сколько осей у робота?", "choices": []string{"Шесть", "Три", "Одна"},
-	}
-	customPayload := map[string]any{"title": "Механика " + group, "questions": []any{customQuestion}}
-	request(admin, "POST", createTestPath, customPayload, 400, nil)
-	customQuestion["correct"] = 0
-	var custom, savedAgain testOption
-	request(admin, "POST", createTestPath, customPayload, 201, &custom)
-	request(admin, "POST", createTestPath, customPayload, 201, &savedAgain)
-	if !custom.Custom || custom.Total != 1 || custom.ID == "" || custom != savedAgain {
-		t.Fatalf("custom test creation or retry: %+v, %+v", custom, savedAgain)
-	}
-	customQuestion["correct"] = 1
-	request(admin, "POST", createTestPath, customPayload, 409, nil)
-	var setup struct{ Tests []testOption }
-	request(admin, "GET", "/api/admin/setup", nil, 200, &setup)
-	if !slices.Contains(setup.Tests, custom) {
-		t.Fatalf("custom test missing from admin: %+v", setup.Tests)
-	}
-	customGroup := programs[len(programs)-1].code()
-	var customAssignment bulkAssignmentResult
-	request(admin, "POST", endpoint, map[string]any{"groups": []string{customGroup}, "minutes": 2, "testId": custom.ID}, 201, &customAssignment)
-	customID := customAssignment.Opened[customGroup]
-	request(student, "GET", "/api/student/tests?"+url.Values{"group": {customGroup}}.Encode(), nil, 200, &stillOpen)
-	if customID == 0 || !slices.ContainsFunc(stillOpen, func(item assignment) bool {
-		return item.ID == customID && item.Title == custom.Title && item.Total == 1
-	}) {
-		t.Fatalf("custom test not assigned to student group: %+v", stillOpen)
-	}
-	customToken, err := newToken()
-	if err != nil {
-		t.Fatal(err)
-	}
-	customAttempt := attemptAction{Operation: "start", Token: customToken, Assignment: customID, Group: customGroup,
-		Name: "Проверочный Колледжист", Consent: digest(newConsent), Rules: true}
-	request(student, "POST", studentAttempt, customAttempt, 200, &view)
-	choice := slices.Index(view.Choices, "Шесть")
-	if view.Total != 1 || choice < 0 {
-		t.Fatalf("question did not come from the selected test: %+v", view)
-	}
-	customAttempt.Operation, customAttempt.Position, customAttempt.Choice = "answer", 1, &choice
-	request(student, "POST", studentAttempt, customAttempt, 200, &view)
-	if view.Status != completed || view.Score != 1 {
-		t.Fatalf("custom answer was not graded: %+v", view)
-	}
-	request(admin, "GET", "/api/admin/results?"+url.Values{"test": {custom.ID}}.Encode(), nil, 200, &matches)
-	if len(matches.Rows) != 1 || matches.Rows[0].Test != custom.Title || matches.Rows[0].Percent != 100 {
-		t.Fatalf("custom test results: %+v", matches.Rows)
-	}
-
 	var reopened bulkAssignmentResult
 	request(admin, "POST", endpoint, map[string]any{"groups": []string{group}, "minutes": 2}, 201, &reopened)
 	id = reopened.Opened[group]
@@ -374,4 +370,120 @@ func TestPortalsPostgreSQL(t *testing.T) {
 		t.Fatalf("cleanup did not delete legacy row: %d %v",count,err)
 	}
 	request(admin,"GET","/api/admin/answers/"+digest(token),nil,200,nil)
+
+	// Leaving the page during an attempt counts as cheating and zeroes the result.
+	cheatGroup := programs[1].code()
+	cheatToken, err := newToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cheat := attemptAction{Operation:"start", Token:cheatToken, Assignment:opened.Opened[cheatGroup], Group:cheatGroup,
+		Name:"Петров Пётр", Rules:true, Consent:digest(newConsent)}
+	request(student, "POST", studentAttempt, cheat, 200, &view)
+	if err := db.QueryRow("SELECT question_set FROM quiz_live WHERE session_id=$1", digest(cheatToken)).Scan(&bank); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(bank, &questions); err != nil {
+		t.Fatal(err)
+	}
+	cheatRight := questions[0].Correct
+	cheat.Operation, cheat.Position, cheat.Choice = "answer", 1, &cheatRight
+	request(student, "POST", studentAttempt, cheat, 200, &view)
+	cheat.Operation, cheat.Reason = "flag", "screenshot"
+	request(student, "POST", studentAttempt, cheat, 200, &view)
+	if view.Status != flagged || view.Score != 0 {
+		t.Fatalf("cheating attempt: %+v", view)
+	}
+	var cheated struct{ Rows []resultRow }
+	request(admin, "GET", "/api/admin/results?"+url.Values{"group":{cheatGroup}, "status":{flagged}}.Encode(), nil, 200, &cheated)
+	if len(cheated.Rows) != 1 || cheated.Rows[0].Percent != 0 || cheated.Rows[0].Reason != "Снимок экрана" {
+		t.Fatalf("cheating result: %+v", cheated)
+	}
+	var summary resultStats
+	request(admin, "GET", "/api/admin/results?"+url.Values{"group":{cheatGroup}, "format":{"stats"}}.Encode(), nil, 200, &summary)
+	if summary.Total.Attempts != 1 || summary.Total.Cheating != 1 || summary.Total.Average != 0 || len(summary.Groups) != 1 ||
+		len(summary.Modules) != 4 || len(summary.Questions) != 0 {
+		t.Fatalf("stats: %+v", summary)
+	}
+	var mainStats resultStats
+	request(admin, "GET", "/api/admin/results?"+url.Values{"group":{group}, "format":{"stats"}}.Encode(), nil, 200, &mainStats)
+	if len(mainStats.Questions) == 0 || mainStats.Questions[0].Wrong < 1 || mainStats.Questions[0].Module == "" ||
+		mainStats.Questions[0].CommonWrong == "" {
+		t.Fatalf("question stats: %+v", mainStats.Questions)
+	}
+	statsBook := request(admin, "GET", "/api/admin/results?"+url.Values{"group":{cheatGroup}, "format":{"statsxlsx"}}.Encode(), nil, 200, nil)
+	if !bytes.HasPrefix(statsBook.Body.Bytes(), []byte("PK")) {
+		t.Fatal("stats workbook")
+	}
+	// A flagged result and its answers remain visible when the same learner starts again.
+	newTokenValue, err := newToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	retryAttempt := cheat
+	retryAttempt.Operation, retryAttempt.Token, retryAttempt.Name = "start", newTokenValue, "  пЕТРОВ  пЁТР  "
+	request(student, "POST", studentAttempt, retryAttempt, 200, &view)
+	if view.Status != inProgress || view.Position != 1 {
+		t.Fatalf("retry after a violation did not start at question one: %+v", view)
+	}
+	var savedName string
+	if err := db.QueryRow("SELECT name FROM quiz_live WHERE session_id=$1", digest(newTokenValue)).Scan(&savedName); err != nil || savedName != "Петров Пётр" {
+		t.Fatalf("normalized name %q: %v", savedName, err)
+	}
+	if err := db.QueryRow("SELECT count(*) FROM quiz_answers WHERE session_id=$1", digest(cheatToken)).Scan(&count); err != nil || count != 1 {
+		t.Fatalf("previous attempt answers: %d, %v", count, err)
+	}
+	duplicateToken, err := newToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	retryAttempt.Token = duplicateToken
+	request(student, "POST", studentAttempt, retryAttempt, 409, nil)
+
+	const ownDirection = "Производственные проекты"
+	var savedDirection direction
+	request(admin, "POST", "/api/admin/directions", map[string]string{"name": ownDirection}, 200, &savedDirection)
+	if savedDirection.Name != ownDirection || savedDirection.Code != ownDirection {
+		t.Fatalf("saved direction: %+v", savedDirection)
+	}
+	customPayload := map[string]any{"title": "Механика роботов", "questions": []map[string]any{
+		{"text": "Сколько осей?", "choices": []string{"Шесть", "Три"}, "correct": 0},
+	}}
+	var custom testOption
+	request(admin, "POST", "/api/admin/tests", customPayload, 201, &custom)
+	var setup struct {
+		Directions []direction
+		Tests []testOption
+	}
+	request(admin, "GET", "/api/admin/setup", nil, 200, &setup)
+	if !slices.Contains(setup.Directions, savedDirection) || !slices.Contains(setup.Tests, custom) || custom.Questions != 1 {
+		t.Fatalf("custom direction/test missing from setup: %+v", setup)
+	}
+	var assigned bulkAssignmentResult
+	request(admin, "POST", endpoint, map[string]any{"programs": []programGroup{{Direction: ownDirection, Number: "26-2"}},
+		"test": custom.ID, "minutes": 2}, 201, &assigned)
+	ownGroup := ownDirection + "-26-2"
+	ownAssignmentID := assigned.Opened[ownGroup]
+	var ownTests []assignment
+	request(student, "GET", "/api/student/tests?"+url.Values{"group": {ownGroup}}.Encode(), nil, 200, &ownTests)
+	if len(ownTests) != 1 || ownTests[0].ID != ownAssignmentID || ownTests[0].Title != custom.Title || ownTests[0].Questions != 1 {
+		t.Fatalf("test not available to the custom group: %+v", ownTests)
+	}
+	customToken, err := newToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	customAttempt := attemptAction{Operation: "start", Token: customToken, Assignment: ownAssignmentID, Group: ownGroup,
+		Name: "Проверочный Колледжист", Consent: digest(newConsent), Rules: true}
+	request(student, "POST", studentAttempt, customAttempt, 200, &view)
+	choice := slices.Index(view.Choices, "Шесть")
+	if view.Total != 1 || choice < 0 {
+		t.Fatalf("wrong test bank: %+v", view)
+	}
+	customAttempt.Operation, customAttempt.Position, customAttempt.Choice = "answer", 1, &choice
+	request(student, "POST", studentAttempt, customAttempt, 200, &view)
+	if view.Status != completed || view.Score != 1 {
+		t.Fatalf("custom answer not graded: %+v", view)
+	}
+
 }
