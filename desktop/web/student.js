@@ -219,7 +219,6 @@ async function send(operation, fields = {}) {
   if (!current || pending) return;
   pending = true;
   $("start").disabled = true;
-  $("skip").disabled = true;
   $("submitAnswer").disabled = true;
   try {
     showAttempt(await api(studentPath + "attempt", {...current, operation, ...fields}));
@@ -239,7 +238,6 @@ async function send(operation, fields = {}) {
     pending = false;
     nextPoll = Date.now() + 4000;
     $("start").disabled = false;
-    $("skip").disabled = false;
     $("submitAnswer").disabled = !$("answer").elements.choice?.value;
     if (flaggedDuringRequest && current && lastStatus === "Проходит") {
       flaggedDuringRequest = false;
@@ -292,7 +290,6 @@ $("answer").addEventListener("submit", event => {
   const choice = new FormData(event.currentTarget).get("choice");
   if (choice !== null) void send("answer", {position, choice: Number(choice)});
 });
-$("skip").addEventListener("click", () => { void send("answer", {position, choice: null}); });
 function hideCheat() {
   $("cheat").hidden = true;
   $("cheatRetry").hidden = true;
