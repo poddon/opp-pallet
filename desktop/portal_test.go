@@ -451,13 +451,13 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	}}
 	var custom testOption
 	request(admin, "POST", "/api/admin/tests", customPayload, 201, &custom)
-	var setup struct {
+	var customSetup struct {
 		Directions []direction
 		Tests []testOption
 	}
-	request(admin, "GET", "/api/admin/setup", nil, 200, &setup)
-	if !slices.Contains(setup.Directions, savedDirection) || !slices.Contains(setup.Tests, custom) || custom.Questions != 1 {
-		t.Fatalf("custom direction/test missing from setup: %+v", setup)
+	request(admin, "GET", "/api/admin/setup", nil, 200, &customSetup)
+	if !slices.Contains(customSetup.Directions, savedDirection) || !slices.Contains(customSetup.Tests, custom) || custom.Questions != 1 {
+		t.Fatalf("custom direction/test missing from setup: %+v", customSetup)
 	}
 	var assigned bulkAssignmentResult
 	request(admin, "POST", endpoint, map[string]any{"programs": []programGroup{{Direction: ownDirection, Number: "26-2"}},
