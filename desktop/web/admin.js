@@ -292,7 +292,7 @@ function submit(id, submitForm) {
     const form = event.currentTarget;
     const button = event.submitter || form.querySelector("button[type=submit], button:not([type])");
     button.disabled = true;
-    const errorMessage = $({openForm: "openTestError", customTestForm: "customTestError"}[id] || "message");
+    const errorMessage = $({openForm: "openTestError", customTestForm: "customTestError", directionForm: "directionError"}[id] || "message");
     errorMessage.textContent = "";
     try {
       await submitForm(new FormData(form), form);
@@ -311,6 +311,16 @@ submit("loginForm", async (data, form) => {
   await loadSetup();
   await selectTab("open");
 });
+$("directionForm").addEventListener("input", () => { $("directionSaved").textContent = ""; });
+submit("directionForm", async (data, form) => {
+  $("directionSaved").textContent = "";
+  const saved = await api(adminPath + "directions", {name: data.get("name")});
+  await loadSetup();
+  $("direction").value = saved.name;
+  form.reset();
+  $("directionSaved").textContent = "Выбрано направление «" + saved.name + "».";
+});
+
 submit("groupForm", async (data, form) => {
   const item = await api(adminPath + "groups", {code: data.get("code")});
   form.reset();

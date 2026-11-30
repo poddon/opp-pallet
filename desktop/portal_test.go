@@ -11,6 +11,7 @@ import (
 	"os"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -91,21 +92,45 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	request(admin, "POST", consentEndpoint, map[string]string{"text": "Без доступа"}, 401, nil)
 	request(student, "POST", consentEndpoint, map[string]string{"text": "Без доступа"}, 404, nil)
 	request(student,"GET","/api/admin/results",nil,404,nil)
+	const directionEndpoint = "/api/admin/directions"
+	request(admin, "POST", directionEndpoint, map[string]string{"name": "Своё направление"}, 401, nil)
+	request(student, "POST", directionEndpoint, map[string]string{"name": "Своё направление"}, 404, nil)
 	login := request(admin,"POST","/api/admin/login",map[string]any{"password":"admin-test-password"},204,nil)
 	adminCookie = login.Result().Cookies()[0]
 	group := "CI "+strconv.FormatInt(time.Now().UnixNano(),10)
 	request(admin,"POST","/api/admin/groups",map[string]any{"code":group},200,nil)
 	const endpoint = "/api/admin/assignments"
+	direction := "Производственные проекты " + group
+	var savedDirection map[string]string
+	request(admin, "POST", directionEndpoint, map[string]string{"name": "  " + direction + "  "}, 200, &savedDirection)
+	if savedDirection["name"] != direction {
+		t.Fatalf("unexpected direction: %+v", savedDirection)
+	}
+	request(admin, "POST", directionEndpoint, map[string]string{"name": strings.ToUpper(direction)}, 200, &savedDirection)
+	if savedDirection["name"] != direction {
+		t.Fatalf("case-insensitive direction retry: %+v", savedDirection)
+	}
+	var directionSetup struct{ Directions []string }
+	request(admin, "GET", "/api/admin/setup", nil, 200, &directionSetup)
+	if !slices.Contains(directionSetup.Directions, direction) ||
+		!slices.Contains(directionSetup.Directions, "Промышленная робототехника") {
+		t.Fatalf("custom and standard directions not both present: %+v", directionSetup)
+	}
+	request(admin, "POST", endpoint, map[string]any{"programs": []programGroup{
+		{Direction: "Несохранённое направление", Number: "26-1"},
+	}, "minutes": 2}, 400, nil)
+
 	programs := []programGroup{
 		{Direction: "Промышленная робототехника", Number: "26-1"},
 		{Direction: "Промышленная робототехника", Number: "26-2"},
 		{Direction: "Промышленная автоматика", Number: "26-1"},
+		{Direction: direction, Number: "26-2"},
 	}
 	batch := map[string]any{"groups": []string{group, group}, "programs": programs, "minutes": 2}
 	request(admin, "POST", consentEndpoint, map[string]string{"text": "   "}, 400, nil)
 	var opened bulkAssignmentResult
 	request(admin, "POST", endpoint, batch, 201, &opened)
-	if len(opened.Opened) != 4 || len(opened.AlreadyOpen) != 0 || opened.Opened[group] == 0 {
+	if len(opened.Opened) != len(programs)+1 || len(opened.AlreadyOpen) != 0 || opened.Opened[group] == 0 {
 		t.Fatalf("bulk assignment: %+v", opened)
 	}
 	for _, program := range programs {
@@ -117,7 +142,7 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	}
 	var retry bulkAssignmentResult
 	request(admin, "POST", endpoint, batch, 201, &retry)
-	if len(retry.Opened) != 0 || len(retry.AlreadyOpen) != 4 {
+	if len(retry.Opened) != 0 || len(retry.AlreadyOpen) != len(programs)+1 {
 		t.Fatalf("repeat bulk assignment: %+v", retry)
 	}
 	request(admin, "POST", endpoint, map[string]any{"programs": []programGroup{
@@ -284,7 +309,7 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if !slices.Contains(setup.Tests, custom) {
 		t.Fatalf("custom test missing from admin: %+v", setup.Tests)
 	}
-	customGroup := programs[0].code()
+	customGroup := programs[len(programs)-1].code()
 	var customAssignment bulkAssignmentResult
 	request(admin, "POST", endpoint, map[string]any{"groups": []string{customGroup}, "minutes": 2, "testId": custom.ID}, 201, &customAssignment)
 	customID := customAssignment.Opened[customGroup]

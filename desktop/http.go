@@ -275,10 +275,15 @@ func (a *app) adminPortal(web fs.FS) http.Handler {
 		if err != nil {
 			return err
 		}
-		writeJSON(w, 200, map[string]any{"groups": groups, "directions": directions, "tests": tests, "consent": consent})
+		names, err := a.directionList(r.Context())
+		if err != nil {
+			return err
+		}
+		writeJSON(w, 200, map[string]any{"groups": groups, "directions": names, "tests": tests, "consent": consent})
 		return nil
 	}))
 	mux.HandleFunc("POST "+adminPath+"groups",a.admin(a.addGroup))
+	mux.HandleFunc("POST "+adminPath+"directions", a.admin(a.addDirection))
 	mux.HandleFunc("POST "+adminPath+"tests", a.admin(a.createTest))
 	mux.HandleFunc("POST "+adminPath+"consent", a.admin(a.saveConsent))
 	mux.HandleFunc("GET "+adminPath+"assignments",a.admin(func(w http.ResponseWriter,r *http.Request) error {
@@ -339,13 +344,19 @@ func (a *app) openAssignment(w http.ResponseWriter, r *http.Request) error {
 		}
 		groups = append(groups, code)
 	}
-	for _, entry := range req.Programs {
-		code := entry.code()
-		if code == "" {
-			return problem{400, "Выберите направление и укажите номер группы в формате 26-1"}
+	if len(req.Programs) > 0 {
+		names, err := a.directionList(r.Context())
+		if err != nil {
+			return err
 		}
-		groups = append(groups, code)
-		createdGroups = append(createdGroups, code)
+		for _, entry := range req.Programs {
+			code := entry.code()
+			if !slices.Contains(names, entry.Direction) || code == "" {
+				return problem{400, "Выберите направление и укажите номер группы в формате 26-1"}
+			}
+			groups = append(groups, code)
+			createdGroups = append(createdGroups, code)
+		}
 	}
 	slices.Sort(groups)
 	groups = slices.Compact(groups)

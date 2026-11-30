@@ -97,3 +97,8 @@ CREATE TABLE IF NOT EXISTS quiz_custom_tests (
     questions JSONB NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS quiz_custom_test_title ON quiz_custom_tests (lower(title));
+
+CREATE TABLE IF NOT EXISTS quiz_custom_directions (
+    name_key TEXT PRIMARY KEY,
+    name TEXT NOT NULL
+);

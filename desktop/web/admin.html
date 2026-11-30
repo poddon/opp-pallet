@@ -58,6 +58,17 @@
           <div class="actions"><button type="submit">Сохранить согласие</button><span id="consentSaved" role="status"></span></div>
         </form>
       </details>
+      <details id="directionSettings">
+        <summary>Добавить своё направление</summary>
+        <form id="directionForm" class="stack">
+          <div class="fields">
+            <label>Название направления <input name="name" maxlength="75" required></label>
+            <div class="actions"><button type="submit" class="secondary">Сохранить направление</button></div>
+          </div>
+          <p id="directionError" class="error" role="alert"></p>
+          <span id="directionSaved" role="status"></span>
+        </form>
+      </details>
       <form id="openForm" class="stack">
         <label id="assignmentTestField" hidden>Тест
           <select id="assignmentTest" name="testId"></select>
