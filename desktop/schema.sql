@@ -19,7 +19,9 @@ CREATE TABLE IF NOT EXISTS quiz_groups (
 );
 INSERT INTO quiz_groups (code)
 SELECT DISTINCT upper(regexp_replace(btrim(group_code), '[[:space:]]+', ' ', 'g'))
-FROM quiz_results WHERE btrim(group_code) <> '' ON CONFLICT DO NOTHING;
+FROM quiz_results r WHERE btrim(group_code) <> ''
+AND NOT EXISTS (SELECT 1 FROM quiz_groups g WHERE g.code=r.group_code)
+ON CONFLICT DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS quiz_assignments (
     id BIGSERIAL PRIMARY KEY,
@@ -113,4 +115,14 @@ CREATE UNIQUE INDEX IF NOT EXISTS quiz_custom_test_title ON quiz_custom_tests (l
 CREATE TABLE IF NOT EXISTS quiz_custom_directions (
     name_key TEXT PRIMARY KEY,
     name TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS quiz_statement_exports (
+    id BIGSERIAL PRIMARY KEY,
+    group_codes TEXT[] NOT NULL,
+    exported_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    signed_at TIMESTAMPTZ,
+    uploaded_at TIMESTAMPTZ,
+    file_type TEXT,
+    file_data BYTEA
 );

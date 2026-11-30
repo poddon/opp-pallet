@@ -51,6 +51,8 @@
       <button type="button" class="secondary" data-tab="customTests">Свои тесты</button>
       <button type="button" class="secondary" data-tab="active">Активные тесты</button>
       <button type="button" class="secondary" data-tab="results">Результаты</button>
+      <button type="button" class="secondary" data-tab="groups">Группы</button>
+      <button type="button" class="secondary" data-tab="statements">Ведомости</button>
       <button type="button" class="secondary" data-tab="admins">Администраторы</button>
     </nav>
     <section id="open" class="card">
@@ -133,6 +135,21 @@
       <div class="table-box"><table>
         <thead><tr><th>Группа</th><th>Тест</th><th>Открыт, МСК</th><th>Закроется автоматически, МСК</th><th>Осталось</th><th>Действие</th></tr></thead>
         <tbody id="activeRows"></tbody>
+      </table></div>
+    </section>
+    <section id="groups" class="card" hidden>
+      <h1>Группы</h1>
+      <div class="table-box"><table>
+        <thead><tr><th>Направление</th><th>Номер группы</th><th>Действие</th></tr></thead>
+        <tbody id="editableGroups"></tbody>
+      </table></div>
+    </section>
+    <section id="statements" class="card" hidden>
+      <h1>Ведомости</h1>
+      <input id="signedStatementFile" type="file" accept=".pdf,.jpg,.jpeg,.png" hidden>
+      <div class="table-box"><table>
+        <thead><tr><th>№</th><th>Группы</th><th>Выгружена, МСК</th><th>Подписана, МСК</th><th>Загружена, МСК</th><th>Действие</th></tr></thead>
+        <tbody id="statementRows"></tbody>
       </table></div>
     </section>
     <section id="admins" class="card" hidden>
@@ -218,11 +235,28 @@
     </div>
   </form>
 </dialog>
+<dialog id="editGroupDialog" aria-labelledby="editGroupTitle">
+  <h2 id="editGroupTitle">Редактировать группу</h2>
+  <form id="editGroupForm" class="stack">
+    <input type="hidden" name="code">
+    <label>Направление <input name="direction" maxlength="75" required></label>
+    <label>Номер группы <input name="number" placeholder="26-1" maxlength="5" required></label>
+    <p id="editGroupError" class="error" role="alert"></p>
+    <div class="actions">
+      <button type="submit">Сохранить</button>
+      <button id="cancelGroupEdit" type="button" class="secondary">Отмена</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="answerDetails">
-  <form method="dialog" class="actions"><button class="secondary">Закрыть</button></form>
+  <form method="dialog" class="actions">
+    <button id="printAnswers" type="button">Печать</button>
+    <button class="secondary">Закрыть</button>
+  </form>
   <h2 id="answerHeading"></h2>
   <p id="answerStatus" class="error" hidden></p>
   <div id="answerModules"></div>
 </dialog>
+<article id="answersPrint" hidden></article>
 </body>
 </html>

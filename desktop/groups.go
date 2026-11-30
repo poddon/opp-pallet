@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 	"regexp"
 	"strings"
@@ -110,12 +111,21 @@ func (a *app) addDirection(w http.ResponseWriter, r *http.Request) error {
 		writeJSON(w, 200, existing)
 		return nil
 	}
-	err := a.db.QueryRowContext(r.Context(), `INSERT INTO quiz_custom_directions (name_key, name)
-		VALUES ($1, $2) ON CONFLICT (name_key) DO UPDATE SET name=quiz_custom_directions.name
-		RETURNING name`, strings.ToLower(name), name).Scan(&name)
+	saved, err := saveCustomDirection(r.Context(), a.db, name)
 	if err != nil {
 		return err
 	}
-	writeJSON(w, 200, direction{Name: name, Code: name})
+	writeJSON(w, 200, direction{Name: saved, Code: saved})
 	return nil
+}
+
+type directionWriter interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+func saveCustomDirection(ctx context.Context, db directionWriter, name string) (string, error) {
+	err := db.QueryRowContext(ctx, `INSERT INTO quiz_custom_directions (name_key, name)
+		VALUES ($1, $2) ON CONFLICT (name_key) DO UPDATE SET name=quiz_custom_directions.name
+		RETURNING name`, strings.ToLower(name), name).Scan(&name)
+	return name, err
 }

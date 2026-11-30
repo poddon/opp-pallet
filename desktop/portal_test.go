@@ -486,4 +486,57 @@ func TestPortalsPostgreSQL(t *testing.T) {
 		t.Fatalf("custom answer not graded: %+v", view)
 	}
 
+	// Generating a workbook creates a record that can be signed and given an attached scan.
+	trackerPath := "/api/admin/statements"
+	exported := request(admin, "POST", trackerPath+"?"+url.Values{"group": {ownGroup}}.Encode(), map[string]any{}, 200, nil)
+	if !bytes.HasPrefix(exported.Body.Bytes(), []byte("PK")) {
+		t.Fatal("expected the exported workbook")
+	}
+	var records []statementRecord
+	request(admin, "GET", trackerPath, nil, 200, &records)
+	if len(records) != 1 || len(records[0].Groups) != 1 || records[0].Groups[0] != ownGroup ||
+		records[0].Exported.IsZero() || records[0].Signed != nil || records[0].Uploaded != nil {
+		t.Fatalf("unexpected export record: %+v", records)
+	}
+	recordPath := trackerPath + "/" + strconv.FormatInt(records[0].ID, 10)
+	pdf := []byte("%PDF-1.4\nSample test upload")
+	sendFile := func(want int) {
+		r := httptest.NewRequest("POST", recordPath+"/file", bytes.NewReader(pdf))
+		r.Header.Set("Content-Type", "application/octet-stream")
+		r.AddCookie(adminCookie)
+		w := httptest.NewRecorder()
+		admin.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("file upload status %d, expected %d: %s", w.Code, want, w.Body.String())
+		}
+	}
+	sendFile(409)
+	request(admin, "POST", recordPath+"/sign", map[string]any{}, 204, nil)
+	sendFile(204)
+	request(admin, "GET", trackerPath, nil, 200, &records)
+	if records[0].Signed == nil || records[0].Uploaded == nil {
+		t.Fatalf("missing status dates: %+v", records[0])
+	}
+	scan := request(admin, "GET", recordPath+"/file", nil, 200, nil)
+	if !bytes.Equal(scan.Body.Bytes(), pdf) || scan.Header().Get("Content-Type") != "application/pdf" {
+		t.Fatal("signed scan was not returned")
+	}
+
+	renamedGroup := "Проекты ОПП-26-3"
+	request(admin, "POST", "/api/admin/groups/rename",
+		map[string]any{"code": ownGroup, "direction": "Проекты ОПП", "number": "26-3"}, 200, nil)
+	request(student, "GET", "/api/student/tests?"+url.Values{"group": {renamedGroup}}.Encode(), nil, 200, &ownTests)
+	if len(ownTests) != 1 || ownTests[0].ID != ownAssignmentID {
+		t.Fatalf("renaming lost the assignment: %+v", ownTests)
+	}
+	var renamedRows struct{ Rows []resultRow }
+	request(admin, "GET", "/api/admin/results?"+url.Values{"group": {renamedGroup}}.Encode(), nil, 200, &renamedRows)
+	if len(renamedRows.Rows) != 1 || renamedRows.Rows[0].Group != renamedGroup || renamedRows.Rows[0].Percent != 100 {
+		t.Fatalf("renaming lost the result: %+v", renamedRows.Rows)
+	}
+	request(admin, "GET", trackerPath, nil, 200, &records)
+	if records[0].Groups[0] != ownGroup {
+		t.Fatalf("historical workbook group was changed: %+v", records[0].Groups)
+	}
+
 }

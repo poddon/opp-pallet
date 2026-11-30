@@ -95,3 +95,17 @@
 #directionSettings { margin-bottom: 16px; }
 #directionForm { margin-top: 10px; }
 #directionSaved:empty { display: none; }
+
+@media screen {
+  #answersPrint { display: none; }
+}
+
+@media print {
+  body:has(#answersPrint:not([hidden])) { background: white; color: black; }
+  body:has(#answersPrint:not([hidden])) > :not(#answersPrint) { display: none !important; }
+  #answersPrint { font-size: 11pt; overflow-wrap: anywhere; }
+  #answersPrint h1 { font-size: 16pt; margin: 0 0 12pt; }
+  #answersPrint h3 { break-after: avoid; }
+  #answersPrint li { break-inside: avoid; margin-bottom: 8pt; }
+  #answersPrint .answer-module { border: 0; padding: 0; overflow: visible; }
+}

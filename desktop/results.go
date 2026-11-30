@@ -47,7 +47,8 @@ const resultCTE = `WITH result AS (
 	SELECT coalesce(fields->>'id', fields->>'submission_id'), to_char(created_at AT TIME ZONE 'Europe/Moscow','DD.MM.YYYY'),
 	to_char(created_at AT TIME ZONE 'Europe/Moscow','HH24:MI:SS'),
 	coalesce(fields->>'student_name', fields->>'name'),
-	upper(regexp_replace(btrim(group_code), '[[:space:]]+', ' ', 'g')),
+	coalesce((SELECT g.code FROM quiz_groups g WHERE g.code=r.group_code),
+		upper(regexp_replace(btrim(group_code), '[[:space:]]+', ' ', 'g'))),
 	'Архивный тест', 'archive', CASE WHEN status='Тест закрыт' THEN 'Пройден' ELSE status END, '', round(pct)::int, created_at, true
 	FROM quiz_results r CROSS JOIN LATERAL (SELECT to_jsonb(r) AS fields) legacy
 )`
@@ -163,6 +164,14 @@ func (a *app) results(w http.ResponseWriter, r *http.Request) error {
 			}
 			body, err = statement(items)
 			name, display = "Vedomost-OPP.xlsx", "Ведомость ОПП.xlsx"
+			if err == nil && r.Method == http.MethodPost {
+				id, logErr := a.recordStatement(r.Context(), items)
+				if logErr != nil {
+					return logErr
+				}
+				name = fmt.Sprintf("Vedomost-OPP-%d.xlsx", id)
+				display = fmt.Sprintf("Ведомость ОПП №%d.xlsx", id)
+			}
 		} else if format == "xlsx" {
 			body, err = a.exportResults(r.Context(), items)
 		}

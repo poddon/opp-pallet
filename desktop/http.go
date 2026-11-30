@@ -300,6 +300,12 @@ func (a *app) adminPortal(web fs.FS) http.Handler {
 	mux.HandleFunc("POST "+adminPath+"assignments",a.admin(a.openAssignment))
 	mux.HandleFunc("POST "+adminPath+"assignments/{id}/close",a.admin(a.closeAssignment))
 	mux.HandleFunc("GET "+adminPath+"results",a.admin(a.results))
+	mux.HandleFunc("POST "+adminPath+"groups/rename", a.admin(a.renameGroup))
+	mux.HandleFunc("GET "+adminPath+"statements", a.admin(a.listStatements))
+	mux.HandleFunc("POST "+adminPath+"statements", a.admin(a.exportStatement))
+	mux.HandleFunc("POST "+adminPath+"statements/{id}/sign", a.admin(a.signStatement))
+	mux.HandleFunc("POST "+adminPath+"statements/{id}/file", a.admin(a.uploadStatement))
+	mux.HandleFunc("GET "+adminPath+"statements/{id}/file", a.admin(a.downloadSignedStatement))
 	mux.HandleFunc("GET "+adminPath+"answers/{id}",a.admin(a.answers))
 	return protect(mux)
 }

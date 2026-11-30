@@ -20,7 +20,11 @@ function showDashboard(visible) {
   $("dashboard").hidden = !visible;
   $("adminHeader").hidden = !visible;
   $("login").hidden = visible;
-  if (!visible && $("answerDetails").open) $("answerDetails").close();
+  if (!visible) {
+    for (const id of ["answerDetails", "editGroupDialog"]) {
+      if ($(id).open) $(id).close();
+    }
+  }
 }
 
 function reportError(error) {
@@ -470,7 +474,110 @@ $("adminForm").addEventListener("submit", async event => {
   }
 });
 
-const refresh = {active: loadActive, results: loadResults, admins: loadAdmins};
+function loadEditableGroups() {
+  table("editableGroups", savedGroups.map(code => {
+    const group = splitGroup(code);
+    const edit = action("✎", () => {
+      const form = $("editGroupForm");
+      form.elements.code.value = code;
+      form.elements.direction.value = group.direction === "Другие группы" ? code : group.direction;
+      form.elements.number.value = group.direction === "Другие группы" ? "" : group.number;
+      $("editGroupError").textContent = "";
+      $("editGroupDialog").showModal();
+    });
+    edit.title = "Редактировать группу " + code;
+    edit.setAttribute("aria-label", edit.title);
+    return [group.direction, group.number, edit];
+  }), 3, "В базе пока нет групп.");
+}
+
+let statementUploadId = 0;
+async function loadStatements() {
+  const records = await api(adminPath + "statements");
+  const date = value => value ? dateFormat.format(new Date(value)) : "—";
+  table("statementRows", records.map(item => {
+    const path = adminPath + "statements/" + item.id;
+    let control;
+    if (item.uploaded) {
+      control = document.createElement("a");
+      control.className = "button secondary";
+      control.href = path + "/file";
+      control.textContent = "Скачать файл";
+    } else if (item.signed) {
+      control = action("Загрузить файл", () => {
+        statementUploadId = item.id;
+        $("signedStatementFile").value = "";
+        $("signedStatementFile").click();
+      });
+    } else {
+      control = action("Отметить: подписана", async () => {
+        try {
+          control.disabled = true;
+          await api(path + "/sign", {});
+          await loadStatements();
+        } catch (error) {
+          control.disabled = false;
+          reportError(error);
+        }
+      });
+    }
+    return [item.id, item.groups.join(", "), date(item.exported), date(item.signed), date(item.uploaded), control];
+  }), 6, "Выгрузите ведомость в разделе «Результаты», чтобы она появилась здесь.");
+}
+
+async function checkedResponse(response) {
+  if (response.ok) return response;
+  const body = await response.json().catch(() => ({}));
+  const error = new Error(body.error || "Не удалось выполнить запрос");
+  error.status = response.status;
+  throw error;
+}
+
+$("signedStatementFile").addEventListener("change", async event => {
+  const file = event.currentTarget.files[0];
+  const id = statementUploadId;
+  if (!file || !id) return;
+  $("message").textContent = "";
+  try {
+    await checkedResponse(await fetch(adminPath + "statements/" + id + "/file", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {"Content-Type": "application/octet-stream"},
+      body: file
+    }));
+    if (tab === "statements") await loadStatements();
+  } catch (error) {
+    reportError(error);
+  }
+});
+
+$("printAnswers").addEventListener("click", () => {
+  const printArea = $("answersPrint");
+  const heading = document.createElement("h1");
+  heading.textContent = $("answerHeading").textContent;
+  const status = document.createElement("p");
+  status.textContent = $("answerStatus").textContent;
+  status.hidden = $("answerStatus").hidden;
+  printArea.replaceChildren(heading, status,
+    ...Array.from($("answerModules").children, section => section.cloneNode(true)));
+  printArea.hidden = false;
+  $("answerDetails").close();
+  const restore = () => {
+    printArea.hidden = true;
+    printArea.replaceChildren();
+    $("answerDetails").showModal();
+  };
+  window.addEventListener("afterprint", restore, {once: true});
+  try {
+    window.print();
+  } catch (error) {
+    window.removeEventListener("afterprint", restore);
+    restore();
+    reportError(error);
+  }
+});
+
+const refresh = {active: loadActive, results: loadResults, groups: loadEditableGroups, statements: loadStatements, admins: loadAdmins};
 async function selectTab(next) {
   tab = next;
   for (const button of tabs) {
@@ -493,7 +600,7 @@ function submit(id, submitForm) {
     const form = event.currentTarget;
     const button = event.submitter || form.querySelector("button[type=submit], button:not([type])");
     button.disabled = true;
-    const errorMessage = $({openForm: "openTestError", customTestForm: "customTestError", directionForm: "directionError"}[id] || "message");
+    const errorMessage = $({openForm: "openTestError", customTestForm: "customTestError", directionForm: "directionError", editGroupForm: "editGroupError"}[id] || "message");
     errorMessage.textContent = "";
     try {
       await submitForm(new FormData(form), form);
@@ -508,6 +615,22 @@ function submit(id, submitForm) {
 
 enableLiveNameFormatting($("loginForm").elements.login);
 enableLiveNameFormatting($("adminForm").elements.name);
+
+$("cancelGroupEdit").addEventListener("click", () => $("editGroupDialog").close());
+submit("editGroupForm", async data => {
+  const code = data.get("code");
+  const edited = await api(adminPath + "groups/rename", {
+    code, direction: data.get("direction"), number: data.get("number")
+  });
+  if (selectedGroups.delete(code)) selectedGroups.set(edited.code, null);
+  renderSelectedGroups();
+  for (const input of $("groupTree").querySelectorAll("input[name=group]")) {
+    if (input.value === code) input.value = edited.code;
+  }
+  $("editGroupDialog").close();
+  await loadSetup();
+  await selectTab("groups");
+});
 
 submit("loginForm", async (data, form) => {
   await api(adminPath + "login", {login: data.get("login"), password: data.get("password")});
@@ -636,19 +759,19 @@ async function download(event, format) {
   filters = new URLSearchParams(params);
   page = 1;
   void selectTab("results");
-  params.set("format", format);
+  const statement = format === "statement";
+  if (!statement) params.set("format", format);
   try {
-    const response = await fetch(adminPath + "results?" + params, {credentials: "same-origin"});
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}));
-      const error = new Error(body.error || "Не удалось сформировать файл");
-      error.status = response.status;
-      throw error;
-    }
+    const response = await checkedResponse(await fetch(
+      adminPath + (statement ? "statements?" : "results?") + params,
+      statement ? {method: "POST", credentials: "same-origin",
+        headers: {"Content-Type": "application/json"}, body: "{}"} : {credentials: "same-origin"}
+    ));
     const blob = await response.blob();
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = {statement: "Ведомость ОПП.xlsx", statsxlsx: "Статистика ОПП.xlsx"}[format] || "Результаты ОПП.xlsx";
+    const generatedName = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1];
+    link.download = generatedName || ({statement: "Ведомость ОПП.xlsx", statsxlsx: "Статистика ОПП.xlsx"}[format] || "Результаты ОПП.xlsx");
     document.body.append(link);
     link.click();
     link.remove();
