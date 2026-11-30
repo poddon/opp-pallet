@@ -13,6 +13,7 @@ import (
 	mathrand "math/rand"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -84,6 +85,21 @@ func validToken(s string) bool {
 
 func normalize(s string) string {
 	return strings.Join(strings.Fields(s), " ")
+}
+
+func capitalizeName(name string) string {
+	beginning := true
+	return strings.Map(func(r rune) rune {
+		if r == ' ' || unicode.Is(unicode.Pd, r) || r == '\'' || r == '’' {
+			beginning = true
+			return r
+		}
+		if beginning && unicode.IsLetter(r) {
+			beginning = false
+			return unicode.ToUpper(r)
+		}
+		return r
+	}, strings.ToLower(name))
 }
 
 func validLength(s string, max int) bool {
@@ -301,12 +317,12 @@ func (a *app) advance(ctx context.Context, req attemptAction) (attemptView, erro
 			started_at,deadline,question_set,consent_at,consent_text)
 			VALUES ($1,$2,$3,1,$4,$5,$6,$7,$8,$9,$7,$10,$11,$7,$12)
 			ON CONFLICT DO NOTHING RETURNING session_id`,
-			hash, name, group, s.Total, s.view(now).Seconds, s.Status, now, req.Assignment,
+			hash, capitalizeName(name), group, s.Total, s.view(now).Seconds, s.Status, now, req.Assignment,
 			strings.ToLower(name), s.Deadline, string(questions), consent).Scan(&id)
 		if errors.Is(err, sql.ErrNoRows) {
 			s, err = loadAttempt(ctx, tx, hash, req.Assignment)
 			if errors.Is(err, sql.ErrNoRows) {
-				return attemptView{}, problem{409, "Попытка для этого ФИО и теста уже зарегистрирована"}
+				return attemptView{}, problem{409, "Для этого ФИО уже есть текущая или завершённая попытка"}
 			}
 		}
 		if err != nil {

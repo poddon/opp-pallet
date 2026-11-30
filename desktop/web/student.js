@@ -65,7 +65,10 @@ function showAttempt(data) {
   $("finished").hidden = live;
   lastStatus = data.status;
   if (!live) {
-    $("resultTitle").textContent = data.status === "СПИСЫВАНИЕ" ? "Попытка завершена. Зафиксирован выход со страницы" : data.status;
+    const flagged = data.status === "СПИСЫВАНИЕ";
+    flaggedDuringRequest = false;
+    $("back").textContent = flagged ? "К новой попытке" : "К списку тестов";
+    $("resultTitle").textContent = flagged ? "Попытка завершена. Зафиксирован выход со страницы" : data.status;
     $("score").textContent = "Верных ответов — " + data.score + " из " + data.total +
       " (" + Math.round(100 * data.score / data.total) + "%)";
     sessionStorage.removeItem(storeKey);
@@ -131,10 +134,20 @@ function paintClock() {
   return left;
 }
 
+function formatName(input) {
+  input.value = input.value.trim().replace(/\s+/gu, " ").toLowerCase()
+    .split(/([ \p{Pd}'’])/u)
+    .map(part => part.replace(/\p{L}/u, letter => letter.toUpperCase()))
+    .join("");
+}
+
+const nameField = $("entry").elements.name;
+nameField.addEventListener("blur", () => formatName(nameField));
 $("refreshGroups").addEventListener("click", loadGroups);
 studentGroup.addEventListener("change", loadTests);
 $("entry").addEventListener("submit", event => {
   event.preventDefault();
+  formatName(nameField);
   const form = new FormData(event.currentTarget);
   const assignment = Number(form.get("assignment"));
   if (!assignment) {
@@ -161,6 +174,7 @@ $("back").addEventListener("click", () => {
   current = null;
   position = 0;
   lastStatus = "";
+  flaggedDuringRequest = false;
   $("finished").hidden = true;
   $("registration").hidden = false;
   void loadGroups();

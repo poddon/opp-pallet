@@ -66,8 +66,10 @@ ALTER TABLE quiz_live
     ADD COLUMN IF NOT EXISTS question_set JSONB,
     ADD COLUMN IF NOT EXISTS consent_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS consent_text TEXT;
-CREATE UNIQUE INDEX IF NOT EXISTS quiz_attempt_per_assignment
-ON quiz_live (assignment_id, name_norm) WHERE assignment_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS quiz_non_flagged_attempt_per_assignment
+ON quiz_live (assignment_id, name_norm)
+WHERE assignment_id IS NOT NULL AND status <> 'СПИСЫВАНИЕ';
+DROP INDEX IF EXISTS quiz_attempt_per_assignment;
 CREATE INDEX IF NOT EXISTS quiz_live_recent
 ON quiz_live (updated_at DESC) WHERE assignment_id IS NOT NULL AND finished_at IS NULL;
 

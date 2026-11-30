@@ -126,7 +126,7 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	req := attemptAction{Operation:"start",Token:token,Assignment:id,Group:group,Name:"Иванов Иван", Rules:true}
+	req := attemptAction{Operation:"start",Token:token,Assignment:id,Group:group,Name:"  иВАНОВ-пЕТРОВ  ИВАН иВАНОВИЧ  ", Rules:true}
 	const studentAttempt = "/api/student/attempt"
 	var view attemptView
 	request(student,"POST",studentAttempt,req,400,nil)
@@ -147,8 +147,9 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if view.Position != 1 || view.Total != 50 || len(view.Choices) < 2 {
 		t.Fatalf("unexpected initial question: %+v",view)
 	}
-	var recordedConsent string
-	if err := db.QueryRow("SELECT consent_text FROM quiz_live WHERE session_id=$1", digest(token)).Scan(&recordedConsent); err != nil {
+	var recordedConsent, recordedName string
+	if err := db.QueryRow("SELECT consent_text, name FROM quiz_live WHERE session_id=$1", digest(token)).
+		Scan(&recordedConsent, &recordedName); err != nil {
 		t.Fatal(err)
 	}
 	if recordedConsent != newConsent {
@@ -159,6 +160,51 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if len(live) == 0 || live[0]["group"] != group {
 		t.Fatal("missing progress")
 	}
+	if recordedName != "Иванов-Петров Иван Иванович" {
+		t.Fatalf("student name saved as %q", recordedName)
+	}
+	// Recreate the index from the previous version and verify migration still permits a retry.
+	if _, err := db.Exec(`CREATE UNIQUE INDEX quiz_attempt_per_assignment ON quiz_live
+		(assignment_id, name_norm) WHERE assignment_id IS NOT NULL`); err != nil {
+		t.Fatal(err)
+	}
+	req.Operation, req.Position = "answer", 1
+	request(student, "POST", studentAttempt, req, 200, &view)
+	req.Operation = "flag"
+	request(student, "POST", studentAttempt, req, 200, &view)
+	if view.Status != flagged {
+		t.Fatalf("flagged attempt: %+v", view)
+	}
+	flaggedToken := token
+	if err := a.migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	token, err = newToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Operation, req.Token, req.Name = "start", token, "Иванов-Петров Иван Иванович"
+	request(student, "POST", studentAttempt, req, 200, &view)
+	if view.Status != inProgress || view.Position != 1 {
+		t.Fatalf("retry did not start at the first question: %+v", view)
+	}
+	var savedAnswers int
+	if err := db.QueryRow("SELECT count(*) FROM quiz_answers WHERE session_id=$1", digest(flaggedToken)).Scan(&savedAnswers); err != nil || savedAnswers != 1 {
+		t.Fatalf("flagged attempt answers: %d, %v", savedAnswers, err)
+	}
+	var flaggedResults struct{ Rows []resultRow }
+	flaggedQuery := url.Values{"status": {flagged}, "group": {group}}.Encode()
+	request(admin, "GET", "/api/admin/results?"+flaggedQuery, nil, 200, &flaggedResults)
+	if len(flaggedResults.Rows) != 1 || flaggedResults.Rows[0].ID != digest(flaggedToken) {
+		t.Fatalf("flagged result was not retained: %+v", flaggedResults)
+	}
+	otherToken, err := newToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	duplicate := req
+	duplicate.Token = otherToken
+	request(student, "POST", studentAttempt, duplicate, 409, nil)
 	var bank []byte
 	if err := db.QueryRow("SELECT question_set FROM quiz_live WHERE session_id=$1", digest(token)).Scan(&bank); err != nil {
 		t.Fatal(err)
