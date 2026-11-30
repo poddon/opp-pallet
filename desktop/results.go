@@ -4,7 +4,6 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
-	"sort"
 	"database/sql"
 	"encoding/json"
 	"encoding/xml"
@@ -12,6 +11,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -105,7 +105,41 @@ func (a *app) results(w http.ResponseWriter, r *http.Request) error {
 		args = append(args,day)
 		query += fmt.Sprintf(filter.condition,len(args))
 	}
-	query += " ORDER BY event_at DESC, archived, id DESC"
+	minimum, maximum := 0, 100
+	for _, bound := range []struct {
+		name string
+		value *int
+	}{{"scoreMin", &minimum}, {"scoreMax", &maximum}} {
+		if raw := q.Get(bound.name); raw != "" {
+			value, err := strconv.Atoi(raw)
+			if err != nil || value < 0 || value > 100 {
+				return problem{400, "Укажите результат от 0 до 100%"}
+			}
+			*bound.value = value
+		}
+	}
+	if minimum > maximum {
+		return problem{400, "Минимальный результат не может превышать максимальный"}
+	}
+	if q.Get("scoreMin") != "" || q.Get("scoreMax") != "" {
+		query += fmt.Sprintf(" AND pct BETWEEN $%d AND $%d", len(args)+1, len(args)+2)
+		args = append(args, minimum, maximum)
+	}
+	order := "event_at DESC"
+	switch q.Get("sort") {
+	case "", "newest":
+	case "oldest":
+		order = "event_at ASC"
+	case "scoreDesc":
+		order = "pct DESC, event_at DESC"
+	case "scoreAsc":
+		order = "pct ASC, event_at DESC"
+	case "name":
+		order = "lower(name), event_at DESC"
+	default:
+		return problem{400, "Некорректная сортировка"}
+	}
+	query += " ORDER BY " + order + ", archived, id DESC"
 	const pageSize = 100
 	page := 1
 	format := q.Get("format")
@@ -218,7 +252,7 @@ func verdict(q questionAnswer) string {
 	return "Неправильно"
 }
 
-// attemptAnswers returns every question of the given attempts in module order,
+// attemptAnswers returns every question in the order it appeared in the attempt,
 // with the student's choice and whether it was right.
 func (a *app) attemptAnswers(ctx context.Context, ids []string) (map[string][]questionAnswer, error) {
 	out := map[string][]questionAnswer{}
@@ -278,34 +312,20 @@ func (a *app) attemptAnswers(ctx context.Context, ids []string) (map[string][]qu
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	order := map[string]int{}
-	for k, m := range a.modules {
-		order[m] = k
-	}
-	for id, list := range out {
-		sort.SliceStable(list, func(i, j int) bool {
-			oi, ok := order[list[i].Module]
-			if !ok {
-				oi = len(order)
-			}
-			oj, ok := order[list[j].Module]
-			if !ok {
-				oj = len(order)
-			}
-			return oi < oj
-		})
-		out[id] = list
-	}
 	return out, nil
 }
 
 func scores(list []questionAnswer) []moduleScore {
-	var out []moduleScore
+	byModule := map[string]int{}
+	out := []moduleScore{}
 	for _, q := range list {
-		if len(out) == 0 || out[len(out)-1].Module != q.Module {
+		i, exists := byModule[q.Module]
+		if !exists {
+			i = len(out)
+			byModule[q.Module] = i
 			out = append(out, moduleScore{Module: q.Module})
 		}
-		m := &out[len(out)-1]
+		m := &out[i]
 		m.Total++
 		switch verdict(q) {
 		case "Правильно":
@@ -316,6 +336,7 @@ func scores(list []questionAnswer) []moduleScore {
 			m.Empty++
 		}
 	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Module < out[j].Module })
 	return out
 }
 
@@ -365,9 +386,9 @@ type sheetData struct {
 func workbook(sheets []sheetData) ([]byte,error) {
 	var buf bytes.Buffer
 	book := zip.NewWriter(&buf)
-	types := `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>`
-	list := `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>`
-	rels := `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`
+	types := `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>`
+	list := `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>`
+	rels := `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`
 	parts := map[string]string{}
 	for k, sh := range sheets {
 		n := k + 1
@@ -378,7 +399,7 @@ func workbook(sheets []sheetData) ([]byte,error) {
 		rels += fmt.Sprintf(`<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet%d.xml"/>`, n, n)
 		var sheet bytes.Buffer
 		sheet.WriteString(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`)
-		sheet.WriteString(`<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`)
+		sheet.WriteString(`<sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`)
 		if len(sh.widths) > 0 {
 			sheet.WriteString("<cols>")
 			for k, w := range sh.widths {
@@ -388,19 +409,25 @@ func workbook(sheets []sheetData) ([]byte,error) {
 		}
 		sheet.WriteString("<sheetData>")
 		width := 0
-		for _, row := range sh.rows {
+		for rowIndex, row := range sh.rows {
 			width = max(width, len(row))
-			sheet.WriteString("<row>")
+			style := 2 + rowIndex%2
+			if rowIndex == 0 {
+				style = 1
+				sheet.WriteString(`<row ht="32" customHeight="1">`)
+			} else {
+				sheet.WriteString("<row>")
+			}
 			for _, value := range row {
 				switch v := value.(type) {
 				case int:
-					fmt.Fprintf(&sheet, "<c><v>%d</v></c>", v)
+					fmt.Fprintf(&sheet, `<c s="%d"><v>%d</v></c>`, style, v)
 				case float64:
-					fmt.Fprintf(&sheet, "<c><v>%s</v></c>", strconv.FormatFloat(v, 'f', -1, 64))
+					fmt.Fprintf(&sheet, `<c s="%d"><v>%s</v></c>`, style, strconv.FormatFloat(v, 'f', -1, 64))
 				case nil:
-					sheet.WriteString("<c/>")
+					fmt.Fprintf(&sheet, `<c s="%d"/>`, style)
 				default:
-					sheet.WriteString(`<c t="inlineStr"><is><t xml:space="preserve">`)
+					fmt.Fprintf(&sheet, `<c s="%d" t="inlineStr"><is><t xml:space="preserve">`, style)
 					xml.EscapeText(&sheet, []byte(fmt.Sprint(v)))
 					sheet.WriteString("</t></is></c>")
 				}
@@ -419,6 +446,7 @@ func workbook(sheets []sheetData) ([]byte,error) {
 		{"_rels/.rels",`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
 		{"xl/workbook.xml", list + `</sheets></workbook>`},
 		{"xl/_rels/workbook.xml.rels", rels + `</Relationships>`},
+		{"xl/styles.xml", resultsWorkbookStyles},
 	}
 	for k := range sheets {
 		name := fmt.Sprintf("xl/worksheets/sheet%d.xml", k+1)
@@ -438,6 +466,29 @@ func workbook(sheets []sheetData) ([]byte,error) {
 	}
 	return buf.Bytes(),nil
 }
+
+const resultsWorkbookStyles = `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="2">
+  <font><sz val="11"/><color rgb="FF172B47"/><name val="Calibri"/></font>
+  <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+</fonts>
+<fills count="4">
+  <fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
+  <fill><patternFill patternType="solid"><fgColor rgb="FF062A6B"/><bgColor indexed="64"/></patternFill></fill>
+  <fill><patternFill patternType="solid"><fgColor rgb="FFEDF4FF"/><bgColor indexed="64"/></patternFill></fill>
+</fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>
+  <border><left/><right/><top/><bottom style="thin"><color rgb="FFD4DEEE"/></bottom><diagonal/></border>
+</borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="4">
+  <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+  <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+  <xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+  <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`
 
 func column(n int) string {
 	name := ""
@@ -462,14 +513,14 @@ func (a *app) exportResults(ctx context.Context, items []resultRow) ([]byte, err
 	if err != nil {
 		return nil, err
 	}
-	head := []any{"Дата", "Время", "ФИО", "Группа", "Тест", "Статус", "Причина списывания", "Результат, %"}
+	head := []any{"Дата", "Время", "ФИО", "Группа", "Тест", "Результат, %", "Статус", "Причина списывания"}
 	for _, m := range a.modules {
 		head = append(head, m+": правильно", m+": неправильно", m+": без ответа")
 	}
 	summary := [][]any{head}
-	detail := [][]any{{"Дата", "Время", "ФИО", "Группа", "Статус", "Модуль", "№ вопроса в попытке", "Вопрос", "Ответ студента", "Правильный ответ", "Итог"}}
+	detail := [][]any{{"Дата", "Время", "ФИО", "Группа", "Тест", "Статус", "№ вопроса", "Вопрос", "Модуль", "Ответ студента", "Правильный ответ", "Итог"}}
 	for _, row := range items {
-		line := []any{row.Date, row.Time, row.Name, row.Group, row.Test, row.Status, row.Reason, row.Percent}
+		line := []any{row.Date, row.Time, row.Name, row.Group, row.Test, row.Percent, row.Status, row.Reason}
 		list := answers[row.ID]
 		byModule := map[string]moduleScore{}
 		for _, m := range scores(list) {
@@ -485,11 +536,11 @@ func (a *app) exportResults(ctx context.Context, items []resultRow) ([]byte, err
 		}
 		summary = append(summary, line)
 		for _, q := range list {
-			detail = append(detail, []any{row.Date, row.Time, row.Name, row.Group, row.Status,
-				q.Module, q.Number, q.Text, q.Selected, q.Expected, verdict(q)})
+			detail = append(detail, []any{row.Date, row.Time, row.Name, row.Group, row.Test, row.Status,
+				q.Number, q.Text, q.Module, q.Selected, q.Expected, verdict(q)})
 		}
 	}
-	summaryWidths := []int{11, 9, 32, 36, 14, 14, 40, 12}
+	summaryWidths := []int{12, 10, 32, 34, 22, 14, 17, 40}
 	for range a.modules {
 		summaryWidths = append(summaryWidths, 16, 16, 16)
 	}
@@ -498,6 +549,6 @@ func (a *app) exportResults(ctx context.Context, items []resultRow) ([]byte, err
 		return nil, err
 	}
 	sheets := append([]sheetData{{"Результаты", summary, summaryWidths}}, statsSheets(overview)...)
-	sheets = append(sheets, sheetData{"Ответы по модулям", detail, []int{11, 9, 32, 36, 14, 30, 10, 70, 45, 45, 14}})
+	sheets = append(sheets, sheetData{"Ответы по порядку", detail, []int{12, 10, 32, 34, 22, 17, 12, 64, 18, 40, 40, 16}})
 	return workbook(sheets)
 }

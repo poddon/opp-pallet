@@ -109,3 +109,23 @@
   #answersPrint li { break-inside: avoid; margin-bottom: 8pt; }
   #answersPrint .answer-module { border: 0; padding: 0; overflow: visible; }
 }
+
+.question-stats { margin-top: 16px; }
+.question-stats > .table-box { margin-top: 10px; }
+
+.answer-list { padding-inline-start: 28px; }
+.answer-list > li { padding: 12px 2px; }
+.answer-question { display: flex; align-items: start; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.answer-question > strong { min-width: 0; overflow-wrap: anywhere; }
+.answer-module-label {
+  flex: none;
+  max-width: 40%;
+  margin-inline-start: auto;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--navy);
+  background: #eef3fb;
+  font-size: .8rem;
+  text-align: right;
+}

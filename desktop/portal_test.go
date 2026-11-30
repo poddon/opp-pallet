@@ -247,6 +247,8 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if err := json.Unmarshal(bank, &questions); err != nil {
 		t.Fatal(err)
 	}
+	req.Operation, req.Position, req.Choice = "answer", 1, nil
+	request(student, "POST", studentAttempt, req, 400, nil)
 	correctChoice := questions[0].Correct
 	req.Operation, req.Position, req.Choice = "answer", 1, &correctChoice
 	request(student,"POST",studentAttempt,req,200,&view)
@@ -289,9 +291,10 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if len(details.Answers) != view.Total || len(details.Modules) != len(a.modules) {
 		t.Fatalf("stored answer count: %d, modules %+v", len(details.Answers), details.Modules)
 	}
-	byNumber := map[int]int{}
 	for k, item := range details.Answers {
-		byNumber[item.Number] = k
+		if item.Number != k+1 {
+			t.Fatalf("answer at index %d has number %d", k, item.Number)
+		}
 		if item.Module == "" || item.Module != a.moduleFor(questions[item.Number-1]) {
 			t.Fatalf("answer %d has module %q", item.Number, item.Module)
 		}
@@ -304,7 +307,7 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if correctTotal != 1 || wrongTotal != 1 {
 		t.Fatalf("module scores: %+v", details.Modules)
 	}
-	right, wrong, empty := details.Answers[byNumber[1]], details.Answers[byNumber[2]], details.Answers[byNumber[3]]
+	right, wrong, empty := details.Answers[0], details.Answers[1], details.Answers[2]
 	if !right.Correct || right.Selected == "" || right.Selected != right.Expected ||
 		wrong.Correct || wrong.Selected == "" || wrong.Selected == wrong.Expected ||
 		empty.Correct || empty.Selected != "" || empty.Expected == "" {
@@ -315,21 +318,32 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if err != nil {
 		t.Fatal("xlsx is not a ZIP:", err)
 	}
-	var answerSheet []byte
+	var answerSheet, styles []byte
 	for _, f := range book.File {
-		if f.Name == "xl/worksheets/sheet4.xml" {
+		if f.Name == "xl/worksheets/sheet4.xml" || f.Name == "xl/styles.xml" {
 			r, err := f.Open()
 			if err != nil {
 				t.Fatal(err)
 			}
-			answerSheet, _ = io.ReadAll(r)
+			data, err := io.ReadAll(r)
 			r.Close()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if f.Name == "xl/styles.xml" {
+				styles = data
+			} else {
+				answerSheet = data
+			}
 		}
 	}
-	for _, want := range []string{a.modules[0], "Правильно", "Неправильно", "Без ответа"} {
+	for _, want := range []string{a.modules[0], "Правильно", "Неправильно", "Без ответа", "<pane", "<autoFilter", `s="1"`} {
 		if !bytes.Contains(answerSheet, []byte(want)) {
 			t.Fatalf("answer sheet lacks %q", want)
 		}
+	}
+	if !bytes.Contains(styles, []byte(`<cellXfs count="4">`)) {
+		t.Fatal("answer workbook lacks cell styles")
 	}
 	var stillOpen []assignment
 	request(student, "GET", "/api/student/tests?"+url.Values{"group": {programs[0].code()}}.Encode(), nil, 200, &stillOpen)
@@ -485,6 +499,20 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if view.Status != completed || view.Score != 1 {
 		t.Fatalf("custom answer not graded: %+v", view)
 	}
+
+	resultPath := "/api/admin/results?"
+	scoreFilter := url.Values{"group": {ownGroup}, "scoreMin": {"90"}, "sort": {"scoreDesc"}}
+	request(admin, "GET", resultPath+scoreFilter.Encode(), nil, 200, &matches)
+	if len(matches.Rows) != 1 || matches.Rows[0].Percent != 100 {
+		t.Fatalf("score filter omitted 100%%: %+v", matches.Rows)
+	}
+	scoreFilter.Set("scoreMax", "99")
+	request(admin, "GET", resultPath+scoreFilter.Encode(), nil, 200, &matches)
+	if len(matches.Rows) != 0 {
+		t.Fatalf("score filter ignored maximum: %+v", matches.Rows)
+	}
+	scoreFilter.Set("scoreMax", "89")
+	request(admin, "GET", resultPath+scoreFilter.Encode(), nil, 400, nil)
 
 	// Generating a workbook creates a record that can be signed and given an attached scan.
 	trackerPath := "/api/admin/statements"

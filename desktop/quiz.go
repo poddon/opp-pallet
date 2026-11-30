@@ -441,6 +441,9 @@ func (a *app) advance(ctx context.Context, req attemptAction) (attemptView, erro
 			var choice *int
 			if now.Before(s.Deadline) {
 				choice = req.Choice
+				if choice == nil {
+					return attemptView{}, problem{400, "Выберите вариант ответа"}
+				}
 			}
 			if choice != nil && (*choice < 0 || *choice >= len(q.Choices)) {
 				return attemptView{}, problem{400, "Вариант ответа не найден"}

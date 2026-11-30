@@ -175,11 +175,31 @@
       <form id="filters" class="stack">
         <div class="fields">
           <label>ФИО <input name="name" type="search" maxlength="160"></label>
-          <label id="customFilterField" hidden>Тест <select id="filterTest" name="test"></select></label>
+          <label>Тест <select id="filterTest" name="test"></select></label>
           <label>Статус <select name="status">
             <option value="">Все статусы</option><option>Пройден</option>
             <option>СПИСЫВАНИЕ</option>
           </select></label>
+          <label>Готовый диапазон
+            <select id="scorePreset">
+              <option value="">Выбрать диапазон</option>
+              <option value="90:100">90% и выше</option>
+              <option value="80:100">80% и выше</option>
+              <option value="70:100">70% и выше</option>
+              <option value="0:69">Ниже 70%</option>
+              <option value="100:100">Ровно 100%</option>
+              <option value="all">Любой результат</option>
+            </select>
+          </label>
+          <label>Результат от, % <input id="scoreMin" name="scoreMin" type="number" min="0" max="100" step="1"></label>
+          <label>Результат до, % <input id="scoreMax" name="scoreMax" type="number" min="0" max="100" step="1"></label>
+          <label>Сортировка
+            <select name="sort">
+              <option value="">Сначала новые</option><option value="oldest">Сначала ранние</option>
+              <option value="scoreDesc">Сначала высокий балл</option><option value="scoreAsc">Сначала низкий балл</option>
+              <option value="name">По ФИО</option>
+            </select>
+          </label>
           <label>Дата с <input name="from" type="date"></label>
           <label>Дата по <input name="to" type="date"></label>
         </div>
@@ -193,7 +213,6 @@
           <button class="secondary" type="reset">Сбросить</button>
           <a id="export" class="button secondary" href="/api/admin/results?format=xlsx">Скачать Excel</a>
           <a id="statement" class="button secondary" href="/api/admin/results?format=statement">Сформировать ведомость</a>
-          <a id="statsExport" class="button secondary" href="/api/admin/results?format=statsxlsx">Скачать статистику</a>
         </div>
       </form>
       <details id="statsBox" class="stats-box" open>
@@ -204,11 +223,12 @@
           <tbody id="statRows"></tbody>
         </table></div>
         <div id="moduleStats" class="module-stats"></div>
-        <h2 class="stats-heading">Топ вопросов с ошибками</h2>
-        <div class="table-box"><table>
-          <thead><tr><th>№</th><th>Модуль</th><th>Вопрос</th><th>Неправильно</th><th>Доля ошибок</th><th>Частый неверный ответ</th></tr></thead>
-          <tbody id="questionStats"></tbody>
-        </table></div>
+        <details class="question-stats"><summary>Топ вопросов с ошибками</summary>
+          <div class="table-box"><table>
+            <thead><tr><th>№</th><th>Модуль</th><th>Вопрос</th><th>Неправильно</th><th>Доля ошибок</th><th>Частый неверный ответ</th></tr></thead>
+            <tbody id="questionStats"></tbody>
+          </table></div>
+        </details>
       </details>
       <div class="table-box"><table>
         <thead><tr><th>Дата, МСК</th><th>Время</th><th>ФИО</th><th>Группа</th><th>Тест</th><th>Статус</th><th>Результат</th><th>Ответы</th></tr></thead>
@@ -255,7 +275,7 @@
   </form>
   <h2 id="answerHeading"></h2>
   <p id="answerStatus" class="error" hidden></p>
-  <div id="answerModules"></div>
+  <ol id="answerList" class="answer-list"></ol>
 </dialog>
 <article id="answersPrint" hidden></article>
 </body>

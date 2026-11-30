@@ -119,8 +119,8 @@ async function loadSetup() {
     $("assignmentTest").value = item.id;
     void selectTab("open");
   })]), 3, "Своих тестов пока нет.");
-  options($("filterTest"), setup.tests.map(item => ({label: item.title, value: item.id})), "Все тесты");
-  $("customFilterField").hidden = customTests.length === 0;
+  options($("filterTest"), [...setup.tests.map(item => ({label: item.title, value: item.id})),
+    {label: "Архивный тест", value: "archive"}], "Все тесты");
   directionCodes = new Map(setup.directions.map(item => [item.name, item.code]));
   options($("direction"), setup.directions.map(item => ({
     label: item.code === item.name ? item.name : item.name + " (" + item.code + ")", value: item.name
@@ -385,7 +385,13 @@ function answerItem(item) {
     status.textContent = "Неправильно";
     status.classList.add("answer-incorrect");
   }
-  li.append(status, question);
+  const headline = document.createElement("div");
+  headline.className = "answer-question";
+  const module = document.createElement("span");
+  module.className = "answer-module-label";
+  module.textContent = item.module;
+  headline.append(question, module);
+  li.append(headline, status);
   if (item.selected) {
     const selected = document.createElement("p");
     selected.textContent = "Ответ студента — " + item.selected;
@@ -404,20 +410,8 @@ async function loadAnswers(id) {
     $("answerHeading").textContent = data.name + " · " + data.group + " · " + data.title;
     $("answerStatus").hidden = !data.reason;
     $("answerStatus").textContent = data.reason ? "Списывание: " + data.reason + "." : "";
-    $("answerModules").replaceChildren(...data.modules.map(module => {
-      const section = document.createElement("section");
-      section.className = "answer-module";
-      const heading = document.createElement("h3");
-      heading.textContent = module.module;
-      const summary = document.createElement("p");
-      summary.className = "module-score";
-      summary.textContent = "Правильно " + module.correct + " · неправильно " + module.wrong +
-        " · без ответа " + module.empty + " · всего " + module.total;
-      const list = document.createElement("ol");
-      list.append(...data.answers.filter(item => item.module === module.module).map(answerItem));
-      section.append(heading, summary, list);
-      return section;
-    }));
+    const ordered = [...data.answers].sort((a, b) => a.number - b.number);
+    $("answerList").replaceChildren(...ordered.map(answerItem));
     if (!$("answerDetails").open) $("answerDetails").showModal();
   } catch (error) {
     reportError(error);
@@ -558,8 +552,9 @@ $("printAnswers").addEventListener("click", () => {
   const status = document.createElement("p");
   status.textContent = $("answerStatus").textContent;
   status.hidden = $("answerStatus").hidden;
-  printArea.replaceChildren(heading, status,
-    ...Array.from($("answerModules").children, section => section.cloneNode(true)));
+  const answers = $("answerList").cloneNode(true);
+  answers.removeAttribute("id");
+  printArea.replaceChildren(heading, status, answers);
   printArea.hidden = false;
   $("answerDetails").close();
   const restore = () => {
@@ -708,6 +703,16 @@ function setFilters() {
   page = 1;
   void selectTab("results");
 }
+$("scorePreset").addEventListener("change", event => {
+  if (!event.target.value) return;
+  const [min, max] = event.target.value === "all" ? ["", ""] : event.target.value.split(":");
+  $("scoreMin").value = min;
+  $("scoreMax").value = max;
+});
+for (const id of ["scoreMin", "scoreMax"]) {
+  $(id).addEventListener("input", () => { $("scorePreset").value = ""; });
+}
+
 $("filters").addEventListener("submit", event => {
   event.preventDefault();
   setFilters();
@@ -771,7 +776,7 @@ async function download(event, format) {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     const generatedName = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1];
-    link.download = generatedName || ({statement: "Ведомость ОПП.xlsx", statsxlsx: "Статистика ОПП.xlsx"}[format] || "Результаты ОПП.xlsx");
+    link.download = generatedName || (statement ? "Ведомость ОПП.xlsx" : "Результаты ОПП.xlsx");
     document.body.append(link);
     link.click();
     link.remove();
@@ -782,7 +787,6 @@ async function download(event, format) {
 }
 $("statement").addEventListener("click", event => void download(event, "statement"));
 $("export").addEventListener("click", event => void download(event, "xlsx"));
-$("statsExport").addEventListener("click", event => void download(event, "statsxlsx"));
 
 $("openPassword").addEventListener("click", () => {
   $("passwordForm").reset();
