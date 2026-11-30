@@ -332,7 +332,7 @@ func (a *app) openAssignment(w http.ResponseWriter, r *http.Request) error {
 		Test     string         `json:"test"`
 		Minutes  int            `json:"minutes"`
 	}
-	if err := readJSON(w, r, &req); err != nil {
+	if err := readJSONLimit(w, r, &req, 1<<20); err != nil {
 		return err
 	}
 	if req.Minutes < 1 || req.Minutes > 1440 || len(req.Groups)+len(req.Programs) == 0 {

@@ -34,3 +34,28 @@ function options(select, values, placeholder) {
   }
   if (Array.from(select.options).some(item => item.value === saved)) select.value = saved;
 }
+
+function nameCase(value) {
+  return value.toLowerCase().split(/([\s\p{Pd}'’])/u)
+    .map(part => part.replace(/\p{L}/u, letter => letter.toUpperCase()))
+    .join("");
+}
+
+function enableLiveNameFormatting(input) {
+  function format() {
+    const original = input.value;
+    const formatted = nameCase(original);
+    if (formatted === original) return;
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const direction = input.selectionDirection;
+    input.value = formatted;
+    if (start !== null && end !== null) {
+      input.setSelectionRange(nameCase(original.slice(0, start)).length,
+        nameCase(original.slice(0, end)).length, direction);
+    }
+  }
+  input.addEventListener("input", event => { if (!event.isComposing) format(); });
+  input.addEventListener("compositionend", format);
+  input.addEventListener("blur", format);
+}

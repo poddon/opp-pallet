@@ -9,6 +9,7 @@ let resultsRequest = 0;
 let refreshing = false;
 let resultCount = 0;
 const selectedGroups = new Map();
+let savedGroups = [];
 const maxQuestions = 100;
 const maxChoices = 8;
 let questionSequence = 0;
@@ -95,6 +96,10 @@ function updateGroupCounts() {
     all.checked = checked === boxes.length;
     all.indeterminate = checked > 0 && checked < boxes.length;
   }
+  const allGroups = $("allResultGroups");
+  allGroups.disabled = savedGroups.length === 0;
+  allGroups.checked = total > 0 && total === savedGroups.length;
+  allGroups.indeterminate = total > 0 && total < savedGroups.length;
   $("groupCount").textContent = total ? "(выбрано " + total + ")" : "(все)";
 }
 
@@ -116,7 +121,9 @@ async function loadSetup() {
   options($("direction"), setup.directions.map(item => ({
     label: item.code === item.name ? item.name : item.name + " (" + item.code + ")", value: item.name
   })), "Выберите направление");
-  renderGroupTree(setup.groups);
+  savedGroups = setup.groups;
+  $("addAllGroups").disabled = savedGroups.length === 0;
+  renderGroupTree(savedGroups);
   $("adminName").textContent = setup.admin;
   showDashboard(true);
 }
@@ -218,6 +225,14 @@ function renderSelectedGroups() {
   });
   $("selectedGroups").replaceChildren(...items);
 }
+
+$("addAllGroups").addEventListener("click", () => {
+  for (const code of savedGroups) {
+    if (!selectedGroups.has(code)) selectedGroups.set(code, null);
+  }
+  renderSelectedGroups();
+  $("openTestError").textContent = "";
+});
 
 function addProgramGroups() {
   const direction = $("direction").value;
@@ -491,6 +506,9 @@ function submit(id, submitForm) {
   });
 }
 
+enableLiveNameFormatting($("loginForm").elements.login);
+enableLiveNameFormatting($("adminForm").elements.name);
+
 submit("loginForm", async (data, form) => {
   await api(adminPath + "login", {login: data.get("login"), password: data.get("password")});
   form.reset();
@@ -563,10 +581,7 @@ for (const button of tabs) {
   button.addEventListener("click", () => void selectTab(button.dataset.tab));
 }
 function setFilters() {
-  filters = new URLSearchParams();
-  for (const [key, value] of new FormData($("filters"))) {
-    if (value) filters.append(key, value);
-  }
+  filters = formFilters();
   page = 1;
   void selectTab("results");
 }
@@ -575,6 +590,12 @@ $("filters").addEventListener("submit", event => {
   setFilters();
 });
 $("filters").addEventListener("reset", () => setTimeout(() => { updateGroupCounts(); setFilters(); }, 0));
+$("allResultGroups").addEventListener("change", event => {
+  for (const box of $("groupTree").querySelectorAll("input[name=group]")) {
+    box.checked = event.target.checked;
+  }
+  updateGroupCounts();
+});
 $("groupTree").addEventListener("change", event => { if (event.target.name === "group") updateGroupCounts(); });
 $("prev").addEventListener("click", () => { page--; void selectTab("results"); });
 $("next").addEventListener("click", () => { page++; void selectTab("results"); });
@@ -599,7 +620,7 @@ loadSetup().then(() => selectTab("open")).catch(error => {
 function formFilters() {
   const params = new URLSearchParams();
   for (const [key, value] of new FormData($("filters"))) {
-    if (value) params.append(key, value);
+    if (value && (key !== "group" || !$("allResultGroups").checked)) params.append(key, value);
   }
   return params;
 }
@@ -607,7 +628,7 @@ function formFilters() {
 async function download(event, format) {
   event.preventDefault();
   const params = formFilters();
-  if (format === "statement" && !params.getAll("group").length) {
+  if (format === "statement" && !$("allResultGroups").checked && !params.getAll("group").length) {
     $("groupFilter").open = true;
     $("message").textContent = "Отметьте группы, для которых нужна ведомость.";
     return;

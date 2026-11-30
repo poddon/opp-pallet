@@ -252,21 +252,14 @@ function paintClock() {
   return left;
 }
 
-function formatName(input) {
-  input.value = input.value.trim().replace(/\s+/gu, " ").toLowerCase()
-    .split(/([ \p{Pd}'’])/u)
-    .map(part => part.replace(/\p{L}/u, letter => letter.toUpperCase()))
-    .join("");
-}
-
 const nameField = $("entry").elements.name;
-nameField.addEventListener("blur", () => formatName(nameField));
+enableLiveNameFormatting(nameField);
 $("refreshGroups").addEventListener("click", loadGroups);
 studentGroup.addEventListener("change", loadTests);
 studentTest.addEventListener("change", showQuestionCount);
 $("entry").addEventListener("submit", event => {
   event.preventDefault();
-  formatName(nameField);
+  nameField.value = nameField.value.trim().replace(/\s+/gu, " ");
   const form = new FormData(event.currentTarget);
   const assignment = Number(form.get("assignment"));
   if (!assignment) {

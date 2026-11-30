@@ -75,7 +75,10 @@
           <label>Год группы <input id="groupYear" inputmode="numeric" maxlength="2" value="26" placeholder="26"></label>
           <label>Номер группы <input id="groupNumber" inputmode="numeric" maxlength="2" placeholder="8"></label>
         </div>
-        <div class="actions"><button class="secondary" id="addProgramGroups" type="button">Добавить в список</button></div>
+        <div class="actions">
+          <button class="secondary" id="addProgramGroups" type="button">Добавить в список</button>
+          <button class="secondary" id="addAllGroups" type="button" disabled>Выбрать все группы из базы</button>
+        </div>
         <div>
           <h2>Выбранные группы</h2>
           <p id="emptyGroups" class="muted">Выберите направление, впишите год и номер группы и нажмите «Добавить в список».</p>
@@ -165,6 +168,7 @@
         </div>
         <details id="groupFilter" class="group-filter">
           <summary>Группы <span id="groupCount" class="muted"></span></summary>
+          <label class="check"><input id="allResultGroups" type="checkbox" disabled> Выбрать все группы</label>
           <div id="groupTree" class="group-tree"></div>
         </details>
         <div class="actions">
