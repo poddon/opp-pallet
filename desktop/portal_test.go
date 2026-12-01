@@ -348,9 +348,9 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if err != nil {
 		t.Fatal("xlsx is not a ZIP:", err)
 	}
-	var answerSheet, styles, workbookXML []byte
+	var answerSheet, matrixSheet, styles, workbookXML []byte
 	for _, f := range book.File {
-		if f.Name == "xl/worksheets/sheet4.xml" || f.Name == "xl/styles.xml" || f.Name == "xl/workbook.xml" {
+		if f.Name == "xl/worksheets/sheet4.xml" || f.Name == "xl/worksheets/sheet5.xml" || f.Name == "xl/styles.xml" || f.Name == "xl/workbook.xml" {
 			r, err := f.Open()
 			if err != nil {
 				t.Fatal(err)
@@ -365,6 +365,8 @@ func TestPortalsPostgreSQL(t *testing.T) {
 				styles = data
 			case "xl/workbook.xml":
 				workbookXML = data
+			case "xl/worksheets/sheet4.xml":
+				matrixSheet = data
 			default:
 				answerSheet = data
 			}
@@ -394,7 +396,7 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if !bytes.Contains(workbookXML, []byte(`name="Ответы по порядку"`)) {
 		t.Fatal("workbook lacks the shared answers sheet")
 	}
-	if !bytes.Contains(workbookXML, []byte(`name="_xlnm.Print_Area" localSheetId="3"`)) ||
+	if !bytes.Contains(workbookXML, []byte(`name="_xlnm.Print_Area" localSheetId="4"`)) ||
 		!bytes.Contains(workbookXML, []byte(fmt.Sprintf("$A$1:$F$%d", len(questions)+4))) {
 		t.Fatal("expected a print area covering the full attempt")
 	}
@@ -411,6 +413,29 @@ func TestPortalsPostgreSQL(t *testing.T) {
 		if len(cells) != 6 || cells[0].Number != i+1 || cells[1].Text != questions[i].Text ||
 			cells[2].Text != answer.Module || cells[3].Text != answer.Selected || cells[4].Text != answer.Expected {
 			t.Fatalf("answer %d is in the wrong row or columns", i+1)
+		}
+	}
+	matrixGrid := answerGrid
+	matrixGrid.Rows = nil
+	if err := xml.Unmarshal(matrixSheet, &matrixGrid); err != nil {
+		t.Fatal(err)
+	}
+	if len(matrixGrid.Rows) != 2 || len(matrixGrid.Rows[0].Cells) != len(chosen.Questions)+1 ||
+		len(matrixGrid.Rows[1].Cells) != len(chosen.Questions)+1 ||
+		matrixGrid.Rows[0].Cells[0].Text != "ФИО" || matrixGrid.Rows[1].Cells[0].Text != "Иванов Иван" {
+		t.Fatal("expected one matrix row for the student and one column per question")
+	}
+	selectedByQuestion := map[answerQuestion]string{}
+	for i, stored := range questions {
+		selectedByQuestion[answerQuestionKey(a.moduleFor(stored), stored)] = details.Answers[i].Selected
+	}
+	for i, canonical := range chosen.Questions {
+		module := a.moduleFor(canonical)
+		heading := fmt.Sprintf("%d) %s (%s)", i+1, canonical.Text, module)
+		selection := selectedByQuestion[answerQuestionKey(module, canonical)]
+		want := slices.Index(canonical.Choices, selection) + 1
+		if matrixGrid.Rows[0].Cells[i+1].Text != heading || matrixGrid.Rows[1].Cells[i+1].Number != want {
+			t.Fatalf("matrix column %d has a mismatched question or option number", i+1)
 		}
 	}
 	if !bytes.Contains(styles, []byte(`<cellXfs count="5">`)) {
@@ -606,7 +631,7 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	// Attempts with the same student name remain separate blocks on one sheet.
 	multiExport, err := a.exportResults(ctx, []resultRow{
 		{ID: digest(token), Name: "Иванов Иван", Group: group},
-		{ID: digest(customToken), Name: "Иванов Иван", Group: ownGroup},
+		{ID: digest(customToken), Name: "Иванов Иван", Group: ownGroup, testID: custom.ID},
 	}, "")
 	if err != nil {
 		t.Fatal(err)
@@ -615,7 +640,7 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	answersFile, err := multiBook.Open("xl/worksheets/sheet4.xml")
+	answersFile, err := multiBook.Open("xl/worksheets/sheet5.xml")
 	if err != nil {
 		t.Fatal(err)
 	}

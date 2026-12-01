@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -30,6 +31,7 @@ type resultRow struct {
 	Reason string `json:"reason,omitempty"`
 	Percent int `json:"percent"`
 	Archived bool `json:"archived"`
+	testID string
 }
 
 const resultCTE = `WITH result AS (
@@ -116,7 +118,7 @@ func (a *app) results(w http.ResponseWriter, r *http.Request) error {
 			WHERE module_score.total > 0
 		) AS scoped`
 	}
-	query := resultCTE + " SELECT id,date,time,name,group_code,title,status,reason,pct,archived FROM " + source + `
+	query := resultCTE + " SELECT id,date,time,name,group_code,title,status,reason,pct,archived,test_id FROM " + source + `
 		WHERE ($1='' OR strpos(lower(name), lower($1)) > 0)
 		AND (cardinality($2::text[])=0 OR group_code=ANY($2::text[]))
 		AND (cardinality($3::text[])=0 OR test_id=ANY($3::text[]))
@@ -207,7 +209,7 @@ func (a *app) results(w http.ResponseWriter, r *http.Request) error {
 	items := []resultRow{}
 	for rows.Next() {
 		var item resultRow
-		if err := rows.Scan(&item.ID,&item.Date,&item.Time,&item.Name,&item.Group,&item.Test,&item.Status,&item.Reason,&item.Percent,&item.Archived); err != nil {
+		if err := rows.Scan(&item.ID,&item.Date,&item.Time,&item.Name,&item.Group,&item.Test,&item.Status,&item.Reason,&item.Percent,&item.Archived,&item.testID); err != nil {
 			return err
 		}
 		items = append(items,item)
@@ -276,6 +278,7 @@ type questionAnswer struct {
 	Expected string `json:"expected"`
 	Selected string `json:"selected,omitempty"`
 	Correct bool `json:"correct"`
+	key answerQuestion
 }
 
 type moduleScore struct {
@@ -325,6 +328,7 @@ func (a *app) attemptAnswers(ctx context.Context, ids []string) (map[string][]qu
 		list := make([]questionAnswer, len(qs))
 		for k, q := range qs {
 			list[k] = questionAnswer{Number: k + 1, Module: a.moduleFor(q), Text: q.Text, Expected: q.Choices[q.Correct]}
+			list[k].key = answerQuestionKey(list[k].Module, q)
 		}
 		out[id] = list
 	}
@@ -428,6 +432,7 @@ type sheetData struct {
 	merges []string // merged cell ranges in the answer blocks
 	rowStyles map[int]int // style overrides by zero-based row index
 	printAreas []string // absolute cell ranges, one per printed attempt
+	freezeNameColumn bool
 }
 
 func workbook(sheets []sheetData) ([]byte,error) {
@@ -459,7 +464,9 @@ func workbook(sheets []sheetData) ([]byte,error) {
 			sheet.WriteString(`<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>`)
 		}
 		sheet.WriteString(`<sheetViews><sheetView showGridLines="0" workbookViewId="0">`)
-		if len(sh.merges) == 0 {
+		if sh.freezeNameColumn {
+			sheet.WriteString(`<pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/>`)
+		} else if len(sh.merges) == 0 {
 			sheet.WriteString(`<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>`)
 		}
 		sheet.WriteString("</sheetView></sheetViews>")
@@ -483,7 +490,11 @@ func workbook(sheets []sheetData) ([]byte,error) {
 			}
 			switch style {
 			case workbookHeader:
-				sheet.WriteString(`<row ht="23" customHeight="1">`)
+				if sh.freezeNameColumn {
+					sheet.WriteString("<row>")
+				} else {
+					sheet.WriteString(`<row ht="23" customHeight="1">`)
+				}
 			case workbookTitle:
 				sheet.WriteString(`<row ht="28" customHeight="1">`)
 			case workbookMetadata:
@@ -597,7 +608,7 @@ func column(n int) string {
 }
 
 // exportResults builds the Excel file: a summary with a score per module and
-// an answer sheet with an identifying heading above each attempt.
+// a matrix of selected option numbers, and a detailed sheet for printing.
 func (a *app) exportResults(ctx context.Context, items []resultRow, module string) ([]byte, error) {
 	ids := []string{}
 	for _, row := range items {
@@ -621,7 +632,7 @@ func (a *app) exportResults(ctx context.Context, items []resultRow, module strin
 	summary := [][]any{head}
 	detailHead := []any{"№", "Вопрос", "Модуль", "Ответ студента", "Правильный ответ", "Итог"}
 	detail := sheetData{
-		name: "Ответы по порядку",
+		name: "Ответы для печати",
 		widths: []int{8, 64, 15, 33, 38, 17},
 		rowStyles: map[int]int{},
 	}
@@ -682,5 +693,133 @@ func (a *app) exportResults(ctx context.Context, items []resultRow, module strin
 		return nil, err
 	}
 	sheets := append([]sheetData{{name: "Результаты", rows: summary, widths: summaryWidths}}, statsSheets(overview)...)
-	return workbook(append(sheets, detail))
+	matrix, err := a.answerMatrix(ctx, items, answers, module)
+	if err != nil {
+		return nil, err
+	}
+	return workbook(append(sheets, matrix, detail))
+}
+
+// answerQuestion identifies a question even after its choices have been shuffled.
+type answerQuestion struct {
+	module, text, expected, choices string
+	occurrence int
+}
+
+func answerQuestionKey(module string, q question) answerQuestion {
+	choices := slices.Clone(q.Choices)
+	sort.Strings(choices)
+	return answerQuestion{module: module, text: q.Text, expected: q.Choices[q.Correct], choices: strings.Join(choices, "\x00")}
+}
+
+func (a *app) answerMatrix(ctx context.Context, items []resultRow, answers map[string][]questionAnswer, module string) (sheetData, error) {
+	matrix := sheetData{name: "Ответы по порядку", widths: []int{34}, freezeNameColumn: true}
+	type attempt struct {
+		name string
+		selected map[answerQuestion]string
+	}
+	var attempts []attempt
+	remaining := map[answerQuestion]bool{}
+	customIDs := map[string]bool{}
+	for _, row := range items {
+		list := answers[row.ID]
+		if len(list) == 0 {
+			continue
+		}
+		if strings.HasPrefix(row.testID, customTestPrefix) {
+			customIDs[row.testID] = true
+		}
+		selected := map[answerQuestion]string{}
+		occurrences := map[answerQuestion]int{}
+		for _, answer := range list {
+			if module != "" && answer.Module != module {
+				continue
+			}
+			key := answer.key
+			key.occurrence = occurrences[answer.key]
+			occurrences[answer.key]++
+			selected[key] = answer.Selected
+			remaining[key] = true
+		}
+		if len(selected) > 0 {
+			attempts = append(attempts, attempt{name: row.Name, selected: selected})
+		}
+	}
+
+	type answerColumn struct {
+		key answerQuestion
+		choices []string
+	}
+	columns := make([]answerColumn, 0, len(remaining))
+	addBank := func(bank []question) {
+		occurrences := map[answerQuestion]int{}
+		for _, q := range bank {
+			base := answerQuestionKey(a.moduleFor(q), q)
+			key := base
+			key.occurrence = occurrences[base]
+			occurrences[base]++
+			if remaining[key] {
+				columns = append(columns, answerColumn{key, q.Choices})
+				delete(remaining, key)
+			}
+		}
+	}
+	if len(a.catalog) > 0 {
+		addBank(a.catalog[0].Questions)
+	}
+	customOrder := make([]string, 0, len(customIDs))
+	for id := range customIDs {
+		customOrder = append(customOrder, id)
+	}
+	sort.Strings(customOrder)
+	for _, id := range customOrder {
+		entry, err := a.assignableTest(ctx, id)
+		if err != nil {
+			var p problem
+			if errors.As(err, &p) && p.code == http.StatusNotFound {
+				continue
+			}
+			return sheetData{}, err
+		}
+		addBank(entry.Questions)
+	}
+
+	// Older question snapshots can outlive the corresponding bank entry.
+	// Use a stable order for those questions and their options as well.
+	fallback := make([]answerQuestion, 0, len(remaining))
+	for key := range remaining {
+		fallback = append(fallback, key)
+	}
+	sort.Slice(fallback, func(i, j int) bool {
+		x, y := fallback[i], fallback[j]
+		for _, pair := range [][2]string{{x.module, y.module}, {x.text, y.text}, {x.choices, y.choices}, {x.expected, y.expected}} {
+			if pair[0] != pair[1] {
+				return pair[0] < pair[1]
+			}
+		}
+		return x.occurrence < y.occurrence
+	})
+	for _, key := range fallback {
+		columns = append(columns, answerColumn{key, strings.Split(key.choices, "\x00")})
+	}
+
+	head := []any{"ФИО"}
+	for i, col := range columns {
+		head = append(head, fmt.Sprintf("%d) %s (%s)", i+1, col.key.text, col.key.module))
+		matrix.widths = append(matrix.widths, 30)
+	}
+	matrix.rows = [][]any{head}
+	for _, entry := range attempts {
+		row := make([]any, len(head))
+		row[0] = entry.name
+		for i, col := range columns {
+			if selected := entry.selected[col.key]; selected != "" {
+				if choice := slices.Index(col.choices, selected); choice >= 0 {
+					row[i+1] = choice + 1
+				}
+			}
+		}
+		matrix.rows = append(matrix.rows, row)
+	}
+	return matrix, nil
 }
