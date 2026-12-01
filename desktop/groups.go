@@ -79,43 +79,143 @@ func (g programGroup) codeIn(catalogue []direction) string {
 	return code
 }
 
-func (a *app) directionList(ctx context.Context) ([]direction, error) {
-	rows, err := a.db.QueryContext(ctx, "SELECT name FROM quiz_custom_directions ORDER BY name_key")
+type catalogueDirection struct {
+	direction
+	removed bool
+}
+
+type directionReader interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}
+
+func directionCatalogue(ctx context.Context, db directionReader) ([]catalogueDirection, error) {
+	rows, err := db.QueryContext(ctx, `SELECT name, name, false, false FROM quiz_custom_directions
+		UNION ALL SELECT code, name, removed, true FROM quiz_direction_overrides
+		ORDER BY 4, 1`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	catalogue := append([]direction(nil), directions...)
+	catalogue := make([]catalogueDirection, 0, len(directions))
+	index := map[string]int{}
+	for _, d := range directions {
+		index[d.Code] = len(catalogue)
+		catalogue = append(catalogue, catalogueDirection{direction: d})
+	}
 	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
+		var d catalogueDirection
+		var override bool
+		if err := rows.Scan(&d.Code, &d.Name, &d.removed, &override); err != nil {
 			return nil, err
 		}
-		catalogue = append(catalogue, direction{Name: name, Code: name})
+		if override {
+			if i, ok := index[d.Code]; ok {
+				catalogue[i] = d
+			}
+		} else {
+			index[d.Code] = len(catalogue)
+			catalogue = append(catalogue, d)
+		}
 	}
 	return catalogue, rows.Err()
 }
 
+func (a *app) directionList(ctx context.Context) ([]direction, error) {
+	catalogue, err := directionCatalogue(ctx, a.db)
+	if err != nil {
+		return nil, err
+	}
+	active := make([]direction, 0, len(catalogue))
+	for _, d := range catalogue {
+		if !d.removed {
+			active = append(active, d.direction)
+		}
+	}
+	return active, nil
+}
+
 func (a *app) addDirection(w http.ResponseWriter, r *http.Request) error {
+	return a.changeDirection(w, r, "add")
+}
+
+func (a *app) renameDirection(w http.ResponseWriter, r *http.Request) error {
+	return a.changeDirection(w, r, "rename")
+}
+
+func (a *app) removeDirection(w http.ResponseWriter, r *http.Request) error {
+	return a.changeDirection(w, r, "remove")
+}
+
+func (a *app) changeDirection(w http.ResponseWriter, r *http.Request, action string) error {
 	var req struct {
+		Code string `json:"code"`
 		Name string `json:"name"`
 	}
 	if err := readJSON(w, r, &req); err != nil {
 		return err
 	}
 	name := normalize(req.Name)
-	if !validLength(name, 75) {
+	if action != "remove" && !validLength(name, 75) {
 		return problem{400, "Введите название направления длиной до 75 символов"}
 	}
-	if existing, ok := findDirection(name); ok {
-		writeJSON(w, 200, existing)
-		return nil
-	}
-	saved, err := saveCustomDirection(r.Context(), a.db, name)
+	ctx := r.Context()
+	tx, err := a.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
-	writeJSON(w, 200, direction{Name: saved, Code: saved})
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, "LOCK TABLE quiz_direction_overrides IN SHARE ROW EXCLUSIVE MODE"); err != nil {
+		return err
+	}
+	catalogue, err := directionCatalogue(ctx, tx)
+	if err != nil {
+		return err
+	}
+	var target catalogueDirection
+	for _, d := range catalogue {
+		if action == "add" {
+			if strings.EqualFold(name, d.Name) || strings.EqualFold(name, d.Code) {
+				target = d
+				break
+			}
+		} else if strings.EqualFold(req.Code, d.Code) {
+			target = d
+		}
+	}
+	if action == "add" && target.Code == "" {
+		saved, err := saveCustomDirection(ctx, tx, name)
+		if err != nil {
+			return err
+		}
+		target.direction = direction{Name: saved, Code: saved}
+	} else {
+		if target.Code == "" || (target.removed && action == "rename") {
+			return problem{404, "Направление не найдено"}
+		}
+		if action == "rename" {
+			for _, d := range catalogue {
+				if d.Code != target.Code && (strings.EqualFold(name, d.Code) || strings.EqualFold(name, d.Name)) {
+					return problem{409, "Направление с таким названием уже существует"}
+				}
+			}
+			target.Name = name
+		}
+		if action != "add" || target.removed {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO quiz_direction_overrides(code, name, removed)
+				VALUES ($1, $2, $3) ON CONFLICT (code) DO UPDATE SET name=EXCLUDED.name, removed=EXCLUDED.removed`,
+				target.Code, target.Name, action == "remove"); err != nil {
+				return err
+			}
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	if action == "remove" {
+		w.WriteHeader(http.StatusNoContent)
+	} else {
+		writeJSON(w, 200, target.direction)
+	}
 	return nil
 }
 

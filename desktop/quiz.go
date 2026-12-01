@@ -41,6 +41,7 @@ type question struct {
 }
 
 type test struct {
+	removed bool
 	ID string `json:"id"`
 	Title string `json:"title"`
 	Questions []question `json:"questions"`

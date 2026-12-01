@@ -289,6 +289,13 @@ func (a *app) adminPortal(web fs.FS) http.Handler {
 	mux.HandleFunc("POST "+adminPath+"groups",a.admin(a.addGroup))
 	mux.HandleFunc("POST "+adminPath+"directions", a.admin(a.addDirection))
 	mux.HandleFunc("POST "+adminPath+"tests", a.admin(a.createTest))
+	mux.HandleFunc("POST "+adminPath+"tests/{id}/rename", a.admin(a.renameTest))
+	mux.HandleFunc("POST "+adminPath+"tests/{id}/remove", a.admin(a.removeTest))
+	mux.HandleFunc("GET "+adminPath+"tests/template", a.admin(a.testTemplate))
+	mux.HandleFunc("GET "+adminPath+"tests/{id}/export", a.admin(a.exportTest))
+	mux.HandleFunc("POST "+adminPath+"tests/import", a.admin(a.importTest))
+	mux.HandleFunc("POST "+adminPath+"directions/rename", a.admin(a.renameDirection))
+	mux.HandleFunc("POST "+adminPath+"directions/remove", a.admin(a.removeDirection))
 	mux.HandleFunc("GET "+adminPath+"assignments",a.admin(func(w http.ResponseWriter,r *http.Request) error {
 		rows, err := a.assignments(r.Context(),"")
 		if err != nil {
@@ -369,14 +376,6 @@ func (a *app) openAssignment(w http.ResponseWriter, r *http.Request) error {
 	slices.Sort(groups)
 	groups = slices.Compact(groups)
 
-	selected, err := a.assignableTest(r.Context(), req.Test)
-	if err != nil {
-		return err
-	}
-	questions, err := json.Marshal(selected.Questions)
-	if err != nil {
-		return err
-	}
 
 	ctx := r.Context()
 	if err := a.expire(ctx); err != nil {
@@ -387,6 +386,18 @@ func (a *app) openAssignment(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	defer tx.Rollback()
+	selected, err := a.loadTest(ctx, tx, req.Test)
+	if err != nil {
+		return err
+	}
+	if selected.removed {
+		return problem{404, "Тест удалён"}
+	}
+	questions, err := json.Marshal(selected.Questions)
+	if err != nil {
+		return err
+	}
+
 	if _, err := tx.ExecContext(ctx, `INSERT INTO quiz_groups(code)
 		SELECT code FROM unnest($1::text[]) AS names(code) ORDER BY code
 		ON CONFLICT DO NOTHING`, pq.Array(createdGroups)); err != nil {

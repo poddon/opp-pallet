@@ -111,10 +111,30 @@ async function loadSetup() {
   $("assignmentTestField").hidden = customTests.length === 0;
   $("assignmentTest").required = customTests.length > 0;
   $("assignmentTest").value ||= "general";
-  table("customTestRows", customTests.map(item => [item.title, item.questions, action("Назначить", () => {
-    $("assignmentTest").value = item.id;
-    void selectTab("open");
-  })]), 3, "Своих тестов пока нет.");
+  table("customTestRows", customTests.map(item => {
+    const target = "tests/" + encodeURIComponent(item.id);
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const download = document.createElement("a");
+    download.className = "button secondary";
+    download.href = adminPath + target + "/export";
+    download.textContent = "Экспортировать";
+    actions.append(
+      action("Переименовать", () => openRename("Переименовать тест", item.title, 120, target, {})),
+      download,
+      action("Удалить", () => void removeItem("Удалить тест «" + item.title + "»?", target, {}))
+    );
+    return [item.title, item.questions, actions];
+  }), 3, "Своих тестов пока нет.");
+  table("directionRows", setup.directions.map(item => {
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    actions.append(
+      action("Переименовать", () => openRename("Переименовать направление", item.name, 75, "directions", {code: item.code})),
+      action("Удалить", () => void removeItem("Удалить направление «" + item.name + "»?", "directions", {code: item.code}))
+    );
+    return [item.name, actions];
+  }), 2, "Направлений пока нет.");
   options($("filterModule"), setup.modules.map(module => ({label: module, value: module})), "Все модули");
   directionCodes = new Map(setup.directions.map(item => [item.name, item.code]));
   options($("direction"), setup.directions.map(item => ({
@@ -241,7 +261,7 @@ function addProgramGroups() {
   if (!/^\d{2}$/.test(year)) throw new Error("Год группы — две цифры, например 26.");
   if (!/^[1-9]\d?$/.test(number)) throw new Error("Впишите номер группы, например 8.");
   const code = (directionCodes.get(direction) || direction) + "-" + year + "-" + number;
-  selectedGroups.set(code, {direction, number: year + "-" + number});
+  selectedGroups.set(code, {direction: directionCodes.get(direction) || direction, number: year + "-" + number});
   $("groupNumber").value = "";
   renderSelectedGroups();
 }
@@ -522,7 +542,7 @@ function submit(id, submitForm) {
     const form = event.currentTarget;
     const button = event.submitter || form.querySelector("button[type=submit], button:not([type])");
     button.disabled = true;
-    const errorMessage = $({openForm: "openTestError", customTestForm: "customTestError", directionForm: "directionError"}[id] || "message");
+    const errorMessage = $({openForm: "openTestError", customTestForm: "customTestError", directionForm: "directionError", renameItemForm: "renameItemError", importTestForm: "importTestError"}[id] || "message");
     errorMessage.textContent = "";
     try {
       await submitForm(new FormData(form), form);
@@ -553,6 +573,56 @@ submit("directionForm", async (data, form) => {
   $("direction").value = saved.name;
   form.reset();
   $("directionSaved").textContent = "Выбрано направление «" + saved.name + "».";
+});
+
+let renameItem;
+function openRename(heading, name, maxLength, target, payload) {
+  renameItem = {target, payload};
+  $("renameItemHeading").textContent = heading;
+  $("renameItemError").textContent = "";
+  const input = $("renameItemForm").elements.name;
+  input.maxLength = maxLength;
+  input.value = name;
+  $("renameItemDialog").showModal();
+  input.select();
+}
+
+$("cancelRenameItem").addEventListener("click", () => $("renameItemDialog").close());
+submit("renameItemForm", async data => {
+  const {target, payload} = renameItem;
+  const name = data.get("name");
+  await api(adminPath + target + "/rename", target === "directions" ? {...payload, name} : {title: name});
+  $("renameItemDialog").close();
+  await loadSetup();
+});
+
+async function removeItem(message, target, payload) {
+  if (!window.confirm(message)) return;
+  try {
+    await api(adminPath + target + "/remove", payload);
+    if (target === "directions") {
+      for (const [code, selection] of selectedGroups) {
+        if (selection?.direction === payload.code) selectedGroups.delete(code);
+      }
+      renderSelectedGroups();
+    }
+    await loadSetup();
+  } catch (error) {
+    reportError(error);
+  }
+}
+
+submit("importTestForm", async (_, form) => {
+  $("importTestMessage").textContent = "";
+  const file = $("testCSV").files[0];
+  if (!file) return;
+  const response = await checkedResponse(await fetch(adminPath + "tests/import", {
+    method: "POST", credentials: "same-origin", headers: {"Content-Type": "text/csv"}, body: file
+  }));
+  const saved = await response.json();
+  form.reset();
+  await loadSetup();
+  $("importTestMessage").textContent = "Тест «" + saved.title + "» импортирован.";
 });
 
 submit("customTestForm", async (data, form) => {

@@ -733,4 +733,72 @@ func TestPortalsPostgreSQL(t *testing.T) {
 		t.Fatalf("historical workbook group was changed: %+v", records[0].Groups)
 	}
 
+	const testsPath = "/api/admin/tests"
+	const directionsPath = "/api/admin/directions"
+	template := request(admin, "GET", testsPath+"/template", nil, 200, nil)
+	if !bytes.HasPrefix(template.Body.Bytes(), []byte("\xEF\xBB\xBF")) {
+		t.Fatal("missing UTF-8 BOM in the Excel template")
+	}
+	importCSV := func(data []byte, want int, saved *testOption) {
+		r := httptest.NewRequest("POST", testsPath+"/import", bytes.NewReader(data))
+		r.Header.Set("Content-Type", "text/csv")
+		r.AddCookie(adminCookie)
+		w := httptest.NewRecorder()
+		admin.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("CSV import status %d, expected %d: %s", w.Code, want, w.Body.String())
+		}
+		if saved != nil {
+			if err := json.Unmarshal(w.Body.Bytes(), saved); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	var imported testOption
+	inputCSV := template.Body.String() + "Тест из Excel;Сколько осей?;Шесть;Три;;;;;;;1\r\n"
+	importCSV([]byte(inputCSV), 201, &imported)
+	if imported.Questions != 1 || imported.Title != "Тест из Excel" {
+		t.Fatalf("bad imported test: %+v", imported)
+	}
+	importCSV([]byte(strings.Replace(inputCSV, ";1\r\n", ";9\r\n", 1)), 400, nil)
+	importedCSV := request(admin, "GET", testsPath+"/"+imported.ID+"/export", nil, 200, nil)
+	var roundTrip testOption
+	importCSV(importedCSV.Body.Bytes(), 201, &roundTrip)
+	if roundTrip.ID != imported.ID {
+		t.Fatal("reimporting the exported test should return the same test")
+	}
+	request(admin, "POST", testsPath+"/"+custom.ID+"/rename", map[string]string{"title": imported.Title}, 409, nil)
+	request(admin, "POST", testsPath+"/"+custom.ID+"/rename", map[string]string{"title": "Механика и роботы"}, 200, nil)
+	request(admin, "POST", testsPath+"/"+custom.ID+"/remove", map[string]string{}, 204, nil)
+	request(admin, "GET", testsPath+"/"+custom.ID+"/export", nil, 404, nil)
+	request(admin, "POST", endpoint, map[string]any{"groups": []string{group}, "test": custom.ID, "minutes": 2}, 404, nil)
+	request(student, "GET", "/api/student/tests?"+url.Values{"group": {renamedGroup}}.Encode(), nil, 200, &ownTests)
+	if len(ownTests) != 1 || ownTests[0].ID != ownAssignmentID {
+		t.Fatal("deleting the original test removed an existing assignment")
+	}
+	request(admin, "GET", "/api/admin/results?"+url.Values{"group": {renamedGroup}, "format": {"xlsx"}}.Encode(), nil, 200, nil)
+
+	const changedDirection = "Проектирование производств"
+	var renamedDirection direction
+	request(admin, "POST", directionsPath+"/rename",
+		map[string]string{"name": changedDirection, "code": savedDirection.Code}, 200, &renamedDirection)
+	if renamedDirection.Code != savedDirection.Code || renamedDirection.Name != changedDirection {
+		t.Fatal("renaming a direction changed its group prefix")
+	}
+	request(admin, "POST", directionsPath+"/remove", map[string]string{"code": savedDirection.Code}, 204, nil)
+	request(admin, "POST", endpoint, map[string]any{"programs": []programGroup{
+		{Direction: savedDirection.Code, Number: "26-9"},
+	}, "minutes": 2}, 400, nil)
+	request(admin, "GET", "/api/admin/setup", nil, 200, &customSetup)
+	for _, entry := range customSetup.Tests {
+		if entry.ID == custom.ID {
+			t.Fatal("removed test still listed")
+		}
+	}
+	for _, entry := range customSetup.Directions {
+		if entry.Code == savedDirection.Code {
+			t.Fatal("removed direction still listed")
+		}
+	}
+
 }

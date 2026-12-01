@@ -110,11 +110,19 @@ CREATE TABLE IF NOT EXISTS quiz_custom_tests (
     title TEXT NOT NULL,
     questions JSONB NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS quiz_custom_test_title ON quiz_custom_tests (lower(title));
+ALTER TABLE quiz_custom_tests ADD COLUMN IF NOT EXISTS removed_at TIMESTAMPTZ;
+DROP INDEX IF EXISTS quiz_custom_test_title;
+CREATE UNIQUE INDEX IF NOT EXISTS quiz_custom_active_test_title ON quiz_custom_tests (lower(title)) WHERE removed_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS quiz_custom_directions (
     name_key TEXT PRIMARY KEY,
     name TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS quiz_direction_overrides (
+    code TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    removed BOOLEAN NOT NULL DEFAULT false
 );
 
 CREATE TABLE IF NOT EXISTS quiz_statement_exports (
