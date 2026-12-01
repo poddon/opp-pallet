@@ -10,9 +10,6 @@ let refreshing = false;
 let resultCount = 0;
 const selectedGroups = new Map();
 let savedGroups = [];
-const maxQuestions = 100;
-const maxChoices = 10;
-let questionSequence = 0;
 let directionCodes = new Map();
 
 
@@ -177,56 +174,6 @@ function action(label, handler, kind = "secondary") {
   button.addEventListener("click", handler);
   return button;
 }
-
-function updateQuestionNumbers() {
-  const questions = Array.from($("testQuestions").children);
-  questions.forEach((question, index) => {
-    question.querySelector("legend").textContent = "Вопрос " + (index + 1);
-    question.querySelector(".remove-test-question").disabled = questions.length === 1;
-  });
-  $("addTestQuestion").disabled = questions.length >= maxQuestions;
-}
-
-function updateChoiceNumbers(question) {
-  const choices = Array.from(question.querySelector(".test-choices").children);
-  choices.forEach((choice, index) => {
-    const label = "Вариант " + (index + 1);
-    choice.querySelector("span").textContent = label;
-    choice.querySelector("[type=radio]").setAttribute("aria-label", "Отметить верным " + label.toLowerCase());
-    choice.querySelector("button").disabled = choices.length <= 2;
-  });
-  question.querySelector(".add-test-choice").disabled = choices.length >= maxChoices;
-}
-
-function addTestChoice(question, focus = false) {
-  const choice = $("testChoiceTemplate").content.firstElementChild.cloneNode(true);
-  choice.querySelector("[type=radio]").name = question.dataset.answerName;
-  choice.querySelector("button").addEventListener("click", () => {
-    choice.remove();
-    updateChoiceNumbers(question);
-  });
-  question.querySelector(".test-choices").append(choice);
-  updateChoiceNumbers(question);
-  if (focus) choice.querySelector("[type=text]").focus();
-}
-
-function addTestQuestion(focus = false) {
-  const question = $("testQuestionTemplate").content.firstElementChild.cloneNode(true);
-  question.dataset.answerName = "correct-" + (++questionSequence);
-  question.querySelector(".add-test-choice").addEventListener("click", () => addTestChoice(question, true));
-  question.querySelector(".remove-test-question").addEventListener("click", () => {
-    question.remove();
-    updateQuestionNumbers();
-  });
-  addTestChoice(question);
-  addTestChoice(question);
-  $("testQuestions").append(question);
-  updateQuestionNumbers();
-  if (focus) question.querySelector("textarea").focus();
-}
-
-$("addTestQuestion").addEventListener("click", () => addTestQuestion(true));
-addTestQuestion();
 
 function renderSelectedGroups() {
   $("emptyGroups").hidden = selectedGroups.size > 0;
@@ -542,7 +489,7 @@ function submit(id, submitForm) {
     const form = event.currentTarget;
     const button = event.submitter || form.querySelector("button[type=submit], button:not([type])");
     button.disabled = true;
-    const errorMessage = $({openForm: "openTestError", customTestForm: "customTestError", directionForm: "directionError", renameItemForm: "renameItemError", importTestForm: "importTestError"}[id] || "message");
+    const errorMessage = $({openForm: "openTestError", directionForm: "directionError", renameItemForm: "renameItemError", importTestForm: "importTestError"}[id] || "message");
     errorMessage.textContent = "";
     try {
       await submitForm(new FormData(form), form);
@@ -628,24 +575,6 @@ submit("importTestForm", async (data, form) => {
   form.reset();
   await loadSetup();
   $("importTestMessage").textContent = "Тест «" + saved.title + "» импортирован.";
-});
-
-submit("customTestForm", async (data, form) => {
-  $("testSaved").textContent = "";
-  const questions = Array.from($("testQuestions").children, question => {
-    const choices = Array.from(question.querySelector(".test-choices").children);
-    return {
-      text: question.querySelector("textarea").value,
-      choices: choices.map(choice => choice.querySelector("[type=text]").value),
-      correct: choices.findIndex(choice => choice.querySelector("[type=radio]").checked)
-    };
-  });
-  const saved = await api(adminPath + "tests", {title: data.get("title"), questions});
-  form.reset();
-  $("testQuestions").replaceChildren();
-  addTestQuestion();
-  $("testSaved").textContent = "Тест «" + saved.title + "» сохранён.";
-  await loadSetup();
 });
 
 submit("openForm", async data => {

@@ -108,41 +108,12 @@
         <p id="importTestError" class="error" role="alert"></p>
         <p id="importTestMessage" role="status"></p>
       </form>
-      <h2>Создать тест вручную</h2>
-      <form id="customTestForm" class="stack">
-        <label>Название теста <input name="title" maxlength="120" required></label>
-        <div id="testQuestions" class="stack"></div>
-        <p id="customTestError" class="error" role="alert"></p>
-        <div class="actions">
-          <button id="addTestQuestion" type="button" class="secondary">Добавить вопрос</button>
-          <button type="submit">Сохранить тест</button>
-          <span id="testSaved" role="status"></span>
-        </div>
-      </form>
       <h2>Сохранённые тесты</h2>
       <div class="table-box"><table>
         <thead><tr><th>Название</th><th>Вопросов</th><th>Действия</th></tr></thead>
         <tbody id="customTestRows"></tbody>
       </table></div>
     </section>
-    <template id="testQuestionTemplate">
-      <fieldset class="test-question stack">
-        <legend></legend>
-        <label>Текст вопроса <textarea rows="2" maxlength="1000" required></textarea></label>
-        <div class="test-choices stack"></div>
-        <div class="actions">
-          <button type="button" class="secondary add-test-choice">Добавить вариант</button>
-          <button type="button" class="secondary remove-test-question">Удалить вопрос</button>
-        </div>
-      </fieldset>
-    </template>
-    <template id="testChoiceTemplate">
-      <div class="test-choice">
-        <label class="check"><input type="radio" required> Верный</label>
-        <label><span></span><input type="text" maxlength="400" required></label>
-        <button type="button" class="secondary">Удалить</button>
-      </div>
-    </template>
     <section id="active" class="card" hidden>
       <h1>Активные тесты</h1>
       <p id="openingSummary" class="muted" role="status" hidden></p>
