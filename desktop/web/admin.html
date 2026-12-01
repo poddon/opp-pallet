@@ -99,7 +99,18 @@
       <h1>Свои тесты</h1>
       <form id="importTestForm" class="stack">
         <label>Название теста <input name="title" maxlength="120"></label>
-        <label>Файл с тестом <input id="testFile" type="file" accept=".xlsx,.csv" required></label>
+        <div class="test-file-field">
+          <span id="testFileLabel">Файл с тестом</span>
+          <label class="test-file-picker" for="testFile" id="testFilePicker">
+            <input id="testFile" name="testFile" type="file" accept=".xlsx,.csv" required
+              aria-labelledby="testFileLabel" aria-describedby="testFileHint testFileName">
+            <span class="test-file-action" aria-hidden="true">Выбрать файл</span>
+            <span class="test-file-description">
+              <span id="testFileName" class="test-file-name" aria-live="polite"></span>
+              <span id="testFileHint" class="test-file-hint">Можно перетащить файл сюда. Форматы XLSX и CSV.</span>
+            </span>
+          </label>
+        </div>
         <p class="muted">Для Excel укажите название теста здесь. В шаблоне запишите вопрос, правильные ответы из списка вариантов через запятую и сами варианты.</p>
         <div class="actions">
           <button type="submit">Импортировать тест</button>

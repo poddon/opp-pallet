@@ -559,9 +559,42 @@ async function removeItem(message, target, payload) {
   }
 }
 
+const testFile = $("testFile");
+const testFilePicker = $("testFilePicker");
+testFile.addEventListener("change", () => {
+  const file = testFile.files[0];
+  const valid = !file || /\.(xlsx|csv)$/i.test(file.name);
+  testFile.setCustomValidity(valid ? "" : "Выберите файл .xlsx или .csv.");
+  $("testFileName").textContent = file?.name || "";
+  $("importTestError").textContent = testFile.validationMessage && !valid ? testFile.validationMessage : "";
+});
+$("importTestForm").addEventListener("reset", () => {
+  testFile.setCustomValidity("");
+  $("testFileName").textContent = "";
+});
+testFilePicker.addEventListener("dragover", event => {
+  if (!event.dataTransfer.types.includes("Files")) return;
+  event.preventDefault();
+  testFilePicker.dataset.dragging = "true";
+});
+testFilePicker.addEventListener("dragleave", event => {
+  if (!testFilePicker.contains(event.relatedTarget)) delete testFilePicker.dataset.dragging;
+});
+testFilePicker.addEventListener("drop", event => {
+  if (!event.dataTransfer.files.length) return;
+  event.preventDefault();
+  delete testFilePicker.dataset.dragging;
+  if (event.dataTransfer.files.length !== 1) {
+    $("importTestError").textContent = "Загрузите один файл с тестом.";
+    return;
+  }
+  testFile.files = event.dataTransfer.files;
+  testFile.dispatchEvent(new Event("change"));
+});
+
 submit("importTestForm", async (data, form) => {
   $("importTestMessage").textContent = "";
-  const file = $("testFile").files[0];
+  const file = testFile.files[0];
   if (!file) return;
   const excel = file.name.toLowerCase().endsWith(".xlsx");
   const title = data.get("title").trim();
