@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"encoding/xml"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -369,7 +370,7 @@ func TestPortalsPostgreSQL(t *testing.T) {
 			}
 		}
 	}
-	for _, want := range []string{a.modules[0], "Правильно", "Неправильно", "Без ответа", `<pane ySplit="6" topLeftCell="A7"`, `<autoFilter ref="A6:`, `s="1"`} {
+	for _, want := range []string{a.modules[0], "Правильно", "Неправильно", "Без ответа", `<pane ySplit="1" topLeftCell="A2"`, fmt.Sprintf(`<mergeCell ref="C2:C%d"/>`, len(questions)+1), `s="1"`} {
 		if !bytes.Contains(answerSheet, []byte(want)) {
 			t.Fatalf("answer sheet lacks %q", want)
 		}
@@ -385,16 +386,23 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if err := xml.Unmarshal(answerSheet, &answerGrid); err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(workbookXML, []byte(`name="Иванов Иван"`)) {
-		t.Fatal("workbook lacks a tab named for the student")
+	if !bytes.Contains(workbookXML, []byte(`name="Ответы по порядку"`)) {
+		t.Fatal("workbook lacks the shared answers sheet")
 	}
-	const detailsStart = 6
-	if len(answerGrid.Rows) != detailsStart+len(questions) || answerGrid.Rows[0].Cells[1].Text != "Иванов Иван" {
-		t.Fatalf("expected the student details and %d rows of answers on the student's sheet", len(questions))
+	const detailsStart, metadataColumns = 1, 8
+	if len(answerGrid.Rows) != detailsStart+len(questions) || answerGrid.Rows[1].Cells[2].Text != "Иванов Иван" {
+		t.Fatalf("expected a single block of %d answers for the student", len(questions))
 	}
 	for i, answer := range details.Answers {
-		cells := answerGrid.Rows[detailsStart+i].Cells
-		if len(cells) != 6 || cells[0].Number != i+1 || cells[1].Text != questions[i].Text ||
+		row := answerGrid.Rows[detailsStart+i].Cells
+		if len(row) != metadataColumns+6 {
+			t.Fatalf("answer %d has %d columns", i+1, len(row))
+		}
+		if i > 0 && row[2].Text != "" {
+			t.Fatalf("student name was repeated on answer %d", i+1)
+		}
+		cells := row[metadataColumns:]
+		if cells[0].Number != i+1 || cells[1].Text != questions[i].Text ||
 			cells[2].Text != answer.Module || cells[3].Text != answer.Selected || cells[4].Text != answer.Expected {
 			t.Fatalf("answer %d is in the wrong row or columns", i+1)
 		}
@@ -557,7 +565,7 @@ func TestPortalsPostgreSQL(t *testing.T) {
 		t.Fatalf("custom answer not graded: %+v", view)
 	}
 
-	// Attempts with the same student name get separate, uniquely named sheets.
+	// Attempts with the same student name remain separate blocks on one sheet.
 	multiExport, err := a.exportResults(ctx, []resultRow{
 		{ID: digest(token), Name: "Иванов Иван", Group: group},
 		{ID: digest(customToken), Name: "Иванов Иван", Group: ownGroup},
@@ -569,18 +577,17 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	manifest, err := multiBook.Open("xl/workbook.xml")
+	answersFile, err := multiBook.Open("xl/worksheets/sheet4.xml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	manifestXML, err := io.ReadAll(manifest)
-	manifest.Close()
+	multiAnswersXML, err := io.ReadAll(answersFile)
+	answersFile.Close()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(manifestXML, []byte(`name="Иванов Иван" sheetId="4"`)) ||
-		!bytes.Contains(manifestXML, []byte(`name="Иванов Иван (2)" sheetId="5"`)) {
-		t.Fatal("expected separate worksheets for the two attempts")
+	if bytes.Count(multiAnswersXML, []byte("Иванов Иван")) != 2 {
+		t.Fatal("expected both attempts on the same worksheet, with one name per block")
 	}
 
 	resultPath := "/api/admin/results?"
