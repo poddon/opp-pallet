@@ -175,6 +175,11 @@ func (a *app) results(w http.ResponseWriter, r *http.Request) error {
 		return problem{400, "Некорректная сортировка"}
 	}
 	format := q.Get("format")
+	download := format == "xlsx" || format == "statement" || format == "statsxlsx"
+	if download {
+		args = append(args, flagged)
+		query += fmt.Sprintf(" AND status <> $%d", len(args))
+	}
 	if format == "statement" {
 		// The statement keeps the latest result for each student.
 		order = newest
@@ -182,7 +187,7 @@ func (a *app) results(w http.ResponseWriter, r *http.Request) error {
 	query += " ORDER BY " + order + ", archived, id DESC"
 	const pageSize = 100
 	page := 1
-	export := format == "xlsx" || format == "statement" || format == "stats" || format == "statsxlsx"
+	export := download || format == "stats"
 	if !export {
 		if raw := q.Get("page"); raw != "" {
 			var err error

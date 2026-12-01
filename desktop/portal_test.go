@@ -490,10 +490,42 @@ func TestPortalsPostgreSQL(t *testing.T) {
 		mainStats.Questions[0].CommonWrong == "" {
 		t.Fatalf("question stats: %+v", mainStats.Questions)
 	}
-	statsBook := request(admin, "GET", "/api/admin/results?"+url.Values{"group":{cheatGroup}, "format":{"statsxlsx"}}.Encode(), nil, 200, nil)
-	if !bytes.HasPrefix(statsBook.Body.Bytes(), []byte("PK")) {
-		t.Fatal("stats workbook")
+	for _, format := range []string{"xlsx", "statsxlsx", "statement"} {
+		params := url.Values{"group": {group, cheatGroup}, "format": {format}}
+		exported := request(admin, "GET", "/api/admin/results?"+params.Encode(), nil, 200, nil)
+		book, err := zip.NewReader(bytes.NewReader(exported.Body.Bytes()), int64(exported.Body.Len()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := "Иванов Иван"
+		if format == "statsxlsx" {
+			want = group
+		}
+		foundCompleted := false
+		for _, f := range book.File {
+			if !strings.HasPrefix(f.Name, "xl/worksheets/sheet") {
+				continue
+			}
+			reader, err := f.Open()
+			if err != nil {
+				t.Fatal(err)
+			}
+			contents, err := io.ReadAll(reader)
+			reader.Close()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if bytes.Contains(contents, []byte(cheatGroup)) || bytes.Contains(contents, []byte("Петров Пётр")) ||
+				bytes.Contains(contents, []byte(flagged)) {
+				t.Fatalf("flagged attempt exported in %s (%s)", f.Name, format)
+			}
+			foundCompleted = foundCompleted || bytes.Contains(contents, []byte(want))
+		}
+		if !foundCompleted {
+			t.Fatalf("completed attempt missing from %s export", format)
+		}
 	}
+	request(admin, "GET", "/api/admin/results?"+url.Values{"group": {cheatGroup}, "format": {"statement"}}.Encode(), nil, 404, nil)
 	// A flagged result and its answers remain visible when the same learner starts again.
 	newTokenValue, err := newToken()
 	if err != nil {
