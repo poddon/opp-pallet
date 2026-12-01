@@ -107,7 +107,7 @@ async function loadSetup() {
   const setup = await api(adminPath + "setup");
   const customTests = setup.tests.filter(item => item.custom);
   options($("assignmentTest"), setup.tests.filter(item => item.custom || item.id === "general")
-    .map(item => ({label: item.custom ? item.title + " · свой тест" : item.title, value: item.id})), "Выберите тест");
+    .map(item => ({label: item.title, value: item.id})), "Выберите тест");
   $("assignmentTestField").hidden = customTests.length === 0;
   $("assignmentTest").required = customTests.length > 0;
   $("assignmentTest").value ||= "general";
