@@ -6,6 +6,7 @@ import (
 	"io"
 	"context"
 	"encoding/json"
+	"encoding/xml"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -365,9 +366,33 @@ func TestPortalsPostgreSQL(t *testing.T) {
 			}
 		}
 	}
-	for _, want := range []string{a.modules[0], "Правильно", "Неправильно", "Без ответа", "<pane", "<autoFilter", `s="1"`} {
+	for _, want := range []string{a.modules[0], "Правильно", "Неправильно", "Без ответа", `<pane xSplit="3" ySplit="1"`, "<autoFilter", `s="1"`} {
 		if !bytes.Contains(answerSheet, []byte(want)) {
 			t.Fatalf("answer sheet lacks %q", want)
+		}
+	}
+	var answerGrid struct {
+		Rows []struct {
+			Cells []struct {
+				Text string `xml:"is>t"`
+			} `xml:"c"`
+		} `xml:"sheetData>row"`
+	}
+	if err := xml.Unmarshal(answerSheet, &answerGrid); err != nil {
+		t.Fatal(err)
+	}
+	const detailsStart, columnsPerQuestion = 6, 5
+	width := detailsStart + len(questions)*columnsPerQuestion
+	if len(answerGrid.Rows) != 2 || len(answerGrid.Rows[0].Cells) != width || len(answerGrid.Rows[1].Cells) != width {
+		t.Fatalf("expected a header and one row containing all %d answers", len(questions))
+	}
+	for i, answer := range details.Answers {
+		start := detailsStart + i*columnsPerQuestion
+		header := answerGrid.Rows[0].Cells[start].Text
+		cells := answerGrid.Rows[1].Cells[start:]
+		if header != strconv.Itoa(i+1)+" · Вопрос" || cells[0].Text != questions[i].Text ||
+			cells[1].Text != answer.Module || cells[2].Text != answer.Selected || cells[3].Text != answer.Expected {
+			t.Fatalf("answer %d is in the wrong columns", i+1)
 		}
 	}
 	if !bytes.Contains(styles, []byte(`<cellXfs count="4">`)) {

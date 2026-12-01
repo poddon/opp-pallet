@@ -187,7 +187,7 @@ func statsSheets(s resultStats) []sheetData {
 		errors = append(errors, []any{q.Module, q.Text, q.Wrong, q.Empty, q.Total, q.WrongRate, q.CommonWrong, q.CommonCount})
 	}
 	return []sheetData{
-		{"Статистика", rows, []int{36, 14, 12, 20, 20, 16, 12}},
-		{"Ошибки по вопросам", errors, []int{12, 70, 13, 12, 14, 15, 50, 12}},
+		{name: "Статистика", rows: rows, widths: []int{36, 14, 12, 20, 20, 16, 12}},
+		{name: "Ошибки по вопросам", rows: errors, widths: []int{12, 70, 13, 12, 14, 15, 50, 12}},
 	}
 }

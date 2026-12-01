@@ -420,6 +420,7 @@ type sheetData struct {
 	name string
 	rows [][]any // string or int cells
 	widths []int // column widths in characters
+	frozenColumns int
 }
 
 func workbook(sheets []sheetData) ([]byte,error) {
@@ -438,7 +439,14 @@ func workbook(sheets []sheetData) ([]byte,error) {
 		rels += fmt.Sprintf(`<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet%d.xml"/>`, n, n)
 		var sheet bytes.Buffer
 		sheet.WriteString(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`)
-		sheet.WriteString(`<sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`)
+		sheet.WriteString(`<sheetViews><sheetView showGridLines="0" workbookViewId="0">`)
+		if sh.frozenColumns > 0 {
+			fmt.Fprintf(&sheet, `<pane xSplit="%d" ySplit="1" topLeftCell="%s2" activePane="bottomRight" state="frozen"/>`,
+				sh.frozenColumns, column(sh.frozenColumns+1))
+		} else {
+			sheet.WriteString(`<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>`)
+		}
+		sheet.WriteString(`</sheetView></sheetViews>`)
 		if len(sh.widths) > 0 {
 			sheet.WriteString("<cols>")
 			for k, w := range sh.widths {
@@ -540,7 +548,7 @@ func column(n int) string {
 }
 
 // exportResults builds the Excel file: a summary with a score per module and
-// a sheet with every answer labelled with its module and verdict.
+// a sheet with one row per attempt and a group of columns per question.
 func (a *app) exportResults(ctx context.Context, items []resultRow, module string) ([]byte, error) {
 	ids := []string{}
 	for _, row := range items {
@@ -562,7 +570,12 @@ func (a *app) exportResults(ctx context.Context, items []resultRow, module strin
 		head = append(head, m+": правильно", m+": неправильно", m+": без ответа")
 	}
 	summary := [][]any{head}
-	detail := [][]any{{"Дата", "Время", "ФИО", "Группа", "Тест", "Статус", "№ вопроса", "Вопрос", "Модуль", "Ответ студента", "Правильный ответ", "Итог"}}
+	detail := [][]any{nil}
+	detailHead := []any{"Дата", "Время", "ФИО", "Группа", "Тест", "Статус"}
+	detailWidths := []int{12, 10, 32, 29, 22, 17}
+	questionHead := [...]string{"Вопрос", "Модуль", "Ответ студента", "Правильный ответ", "Итог"}
+	metadataColumns := len(detailHead)
+	lastQuestion := 0
 	for _, row := range items {
 		line := []any{row.Date, row.Time, row.Name, row.Group, row.Test, row.Percent, row.Status, row.Reason}
 		list := answers[row.ID]
@@ -579,14 +592,29 @@ func (a *app) exportResults(ctx context.Context, items []resultRow, module strin
 			line = append(line, s.Correct, s.Wrong, s.Empty)
 		}
 		summary = append(summary, line)
+		if len(list) == 0 {
+			continue
+		}
+		attempt := make([]any, metadataColumns+len(list)*len(questionHead))
+		copy(attempt, []any{row.Date, row.Time, row.Name, row.Group, row.Test, row.Status})
+		lastCell := metadataColumns
 		for _, q := range list {
 			if module != "" && q.Module != module {
 				continue
 			}
-			detail = append(detail, []any{row.Date, row.Time, row.Name, row.Group, row.Test, row.Status,
-				q.Number, q.Text, q.Module, q.Selected, q.Expected, verdict(q)})
+			first := metadataColumns + (q.Number-1)*len(questionHead)
+			lastCell = first + copy(attempt[first:], []any{q.Text, q.Module, q.Selected, q.Expected, verdict(q)})
+			lastQuestion = max(lastQuestion, q.Number)
 		}
+		detail = append(detail, attempt[:lastCell])
 	}
+	for n := 1; n <= lastQuestion; n++ {
+		for _, title := range questionHead {
+			detailHead = append(detailHead, fmt.Sprintf("%d · %s", n, title))
+		}
+		detailWidths = append(detailWidths, 46, 13, 30, 30, 16)
+	}
+	detail[0] = detailHead
 	summaryWidths := []int{12, 10, 32, 34, 22, 14, 17, 40}
 	for range modules {
 		summaryWidths = append(summaryWidths, 16, 16, 16)
@@ -595,7 +623,7 @@ func (a *app) exportResults(ctx context.Context, items []resultRow, module strin
 	if err != nil {
 		return nil, err
 	}
-	sheets := append([]sheetData{{"Результаты", summary, summaryWidths}}, statsSheets(overview)...)
-	sheets = append(sheets, sheetData{"Ответы по порядку", detail, []int{12, 10, 32, 34, 22, 17, 12, 64, 18, 40, 40, 16}})
+	sheets := append([]sheetData{{name: "Результаты", rows: summary, widths: summaryWidths}}, statsSheets(overview)...)
+	sheets = append(sheets, sheetData{name: "Ответы по порядку", rows: detail, widths: detailWidths, frozenColumns: 3})
 	return workbook(sheets)
 }
