@@ -7,7 +7,6 @@ import (
 	"context"
 	"encoding/json"
 	"encoding/xml"
-	"fmt"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -370,7 +369,7 @@ func TestPortalsPostgreSQL(t *testing.T) {
 			}
 		}
 	}
-	for _, want := range []string{a.modules[0], "Правильно", "Неправильно", "Без ответа", `<pane ySplit="1" topLeftCell="A2"`, fmt.Sprintf(`<mergeCell ref="C2:C%d"/>`, len(questions)+1), `s="1"`} {
+	for _, want := range []string{a.modules[0], "Правильно", "Неправильно", "Без ответа", `<mergeCell ref="A1:F1"/>`, `<mergeCell ref="A2:F2"/>`, `s="1"`} {
 		if !bytes.Contains(answerSheet, []byte(want)) {
 			t.Fatalf("answer sheet lacks %q", want)
 		}
@@ -389,20 +388,17 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if !bytes.Contains(workbookXML, []byte(`name="Ответы по порядку"`)) {
 		t.Fatal("workbook lacks the shared answers sheet")
 	}
-	const detailsStart, metadataColumns = 1, 8
-	if len(answerGrid.Rows) != detailsStart+len(questions) || answerGrid.Rows[1].Cells[2].Text != "Иванов Иван" {
-		t.Fatalf("expected a single block of %d answers for the student", len(questions))
+	const detailsStart = 3
+	if len(answerGrid.Rows) != detailsStart+len(questions) || len(answerGrid.Rows[0].Cells) != 6 ||
+		answerGrid.Rows[0].Cells[0].Text != "Иванов Иван" {
+		t.Fatalf("expected the student name at the top and %d answers below", len(questions))
+	}
+	if !strings.Contains(answerGrid.Rows[1].Cells[0].Text, group) || answerGrid.Rows[2].Cells[1].Text != "Вопрос" {
+		t.Fatal("expected the group and the table headings above the answers")
 	}
 	for i, answer := range details.Answers {
-		row := answerGrid.Rows[detailsStart+i].Cells
-		if len(row) != metadataColumns+6 {
-			t.Fatalf("answer %d has %d columns", i+1, len(row))
-		}
-		if i > 0 && row[2].Text != "" {
-			t.Fatalf("student name was repeated on answer %d", i+1)
-		}
-		cells := row[metadataColumns:]
-		if cells[0].Number != i+1 || cells[1].Text != questions[i].Text ||
+		cells := answerGrid.Rows[detailsStart+i].Cells
+		if len(cells) != 6 || cells[0].Number != i+1 || cells[1].Text != questions[i].Text ||
 			cells[2].Text != answer.Module || cells[3].Text != answer.Selected || cells[4].Text != answer.Expected {
 			t.Fatalf("answer %d is in the wrong row or columns", i+1)
 		}
@@ -619,7 +615,7 @@ func TestPortalsPostgreSQL(t *testing.T) {
 		t.Fatal(err)
 	}
 	if bytes.Count(multiAnswersXML, []byte("Иванов Иван")) != 2 {
-		t.Fatal("expected both attempts on the same worksheet, with one name per block")
+		t.Fatal("expected both attempts on the same worksheet, each headed by a name")
 	}
 
 	resultPath := "/api/admin/results?"

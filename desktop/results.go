@@ -426,6 +426,7 @@ type sheetData struct {
 	rows [][]any // string or int cells
 	widths []int // column widths in characters
 	merges []string // merged cell ranges in the answer blocks
+	headingRows map[int]bool // additional table headers, indexed from zero
 }
 
 func workbook(sheets []sheetData) ([]byte,error) {
@@ -444,7 +445,11 @@ func workbook(sheets []sheetData) ([]byte,error) {
 		rels += fmt.Sprintf(`<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet%d.xml"/>`, n, n)
 		var sheet bytes.Buffer
 		sheet.WriteString(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`)
-		sheet.WriteString(`<sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`)
+		sheet.WriteString(`<sheetViews><sheetView showGridLines="0" workbookViewId="0">`)
+		if len(sh.merges) == 0 {
+			sheet.WriteString(`<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>`)
+		}
+		sheet.WriteString("</sheetView></sheetViews>")
 		if len(sh.widths) > 0 {
 			sheet.WriteString("<cols>")
 			for k, w := range sh.widths {
@@ -457,7 +462,7 @@ func workbook(sheets []sheetData) ([]byte,error) {
 		for rowIndex, row := range sh.rows {
 			width = max(width, len(row))
 			style := 2 + rowIndex%2
-			if rowIndex == 0 {
+			if rowIndex == 0 || sh.headingRows[rowIndex] {
 				style = 1
 				sheet.WriteString(`<row ht="32" customHeight="1">`)
 			} else {
@@ -552,7 +557,7 @@ func column(n int) string {
 }
 
 // exportResults builds the Excel file: a summary with a score per module and
-// an answer sheet with a vertically merged block for each attempt.
+// an answer sheet with an identifying heading above each attempt.
 func (a *app) exportResults(ctx context.Context, items []resultRow, module string) ([]byte, error) {
 	ids := []string{}
 	for _, row := range items {
@@ -574,12 +579,11 @@ func (a *app) exportResults(ctx context.Context, items []resultRow, module strin
 		head = append(head, m+": правильно", m+": неправильно", m+": без ответа")
 	}
 	summary := [][]any{head}
-	const attemptColumns = 8
-	detailHead := append(append([]any(nil), head[:attemptColumns]...), "№", "Вопрос", "Модуль", "Ответ студента", "Правильный ответ", "Итог")
+	detailHead := []any{"№", "Вопрос", "Модуль", "Ответ студента", "Правильный ответ", "Итог"}
 	detail := sheetData{
 		name: "Ответы по порядку",
-		rows: [][]any{detailHead},
-		widths: []int{12, 10, 28, 26, 19, 14, 17, 26, 6, 55, 13, 30, 34, 16},
+		widths: []int{8, 64, 15, 33, 38, 17},
+		headingRows: map[int]bool{},
 	}
 	for _, row := range items {
 		line := []any{row.Date, row.Time, row.Name, row.Group, row.Test, row.Percent, row.Status, row.Reason}
@@ -597,24 +601,31 @@ func (a *app) exportResults(ctx context.Context, items []resultRow, module strin
 			line = append(line, s.Correct, s.Wrong, s.Empty)
 		}
 		summary = append(summary, line)
+		if len(list) == 0 {
+			continue
+		}
+		if len(detail.rows) > 0 {
+			detail.rows = append(detail.rows, nil)
+		}
 		firstRow := len(detail.rows) + 1
+		detail.headingRows[firstRow-1] = true
+		info := fmt.Sprintf("Группа %s   ·   %s   ·   %s %s   ·   Результат %d%%   ·   %s",
+			row.Group, row.Test, row.Date, row.Time, row.Percent, row.Status)
+		titleRow, infoRow := make([]any, len(detailHead)), make([]any, len(detailHead))
+		titleRow[0], infoRow[0] = row.Name, info
+		detail.rows = append(detail.rows, titleRow, infoRow, detailHead)
+		detail.headingRows[firstRow+1] = true
+		detail.merges = append(detail.merges,
+			fmt.Sprintf("A%d:F%d", firstRow, firstRow),
+			fmt.Sprintf("A%d:F%d", firstRow+1, firstRow+1))
 		for _, q := range list {
-			if module != "" && q.Module != module {
-				continue
-			}
-			metadata := make([]any, attemptColumns, len(detailHead))
-			if len(detail.rows)+1 == firstRow {
-				copy(metadata, line[:attemptColumns])
-			}
-			detail.rows = append(detail.rows, append(metadata, q.Number, q.Text, q.Module, q.Selected, q.Expected, verdict(q)))
-		}
-		lastRow := len(detail.rows)
-		if lastRow > firstRow {
-			for i := 1; i <= attemptColumns; i++ {
-				col := column(i)
-				detail.merges = append(detail.merges, fmt.Sprintf("%s%d:%s%d", col, firstRow, col, lastRow))
+			if module == "" || q.Module == module {
+				detail.rows = append(detail.rows, []any{q.Number, q.Text, q.Module, q.Selected, q.Expected, verdict(q)})
 			}
 		}
+	}
+	if len(detail.rows) == 0 {
+		detail.rows = [][]any{detailHead}
 	}
 	summaryWidths := []int{12, 10, 32, 34, 22, 14, 17, 40}
 	for range modules {
