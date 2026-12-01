@@ -203,11 +203,12 @@ function showAttempt(data) {
   $("progress").value = position;
   $("question").textContent = data.text;
   $("submitAnswer").disabled = true;
+  $("multipleAdvice").hidden = !data.multiple;
   $("choices").replaceChildren(...data.choices.map((text, i) => {
     const label = document.createElement("label");
     label.className = "choice";
     const field = document.createElement("input");
-    field.type = "radio";
+    field.type = data.multiple ? "checkbox" : "radio";
     field.name = "choice";
     field.value = i;
     label.append(field, document.createTextNode(text));
@@ -238,7 +239,7 @@ async function send(operation, fields = {}) {
     pending = false;
     nextPoll = Date.now() + 4000;
     $("start").disabled = false;
-    $("submitAnswer").disabled = !$("answer").elements.choice?.value;
+    $("submitAnswer").disabled = !$("choices").querySelector("input:checked");
     if (flaggedDuringRequest && current && lastStatus === "Проходит") {
       flaggedDuringRequest = false;
       void send("flag", {reason: flagReason});
@@ -277,11 +278,11 @@ $("entry").addEventListener("submit", event => {
   }
   void send("start", {name, group: form.get("group"), consent: form.get("consent") === "on" ? consentVersion : "", rules: form.get("rules") === "on"});
 });
-$("choices").addEventListener("change", () => { $("submitAnswer").disabled = pending; });
+$("choices").addEventListener("change", () => { $("submitAnswer").disabled = pending || !$("choices").querySelector("input:checked"); });
 $("answer").addEventListener("submit", event => {
   event.preventDefault();
-  const choice = new FormData(event.currentTarget).get("choice");
-  if (choice !== null) void send("answer", {position, choice: Number(choice)});
+  const choices = new FormData(event.currentTarget).getAll("choice").map(Number);
+  if (choices.length) void send("answer", {position, choices});
 });
 function hideCheat() {
   $("cheat").hidden = true;

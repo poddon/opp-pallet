@@ -11,7 +11,7 @@ let resultCount = 0;
 const selectedGroups = new Map();
 let savedGroups = [];
 const maxQuestions = 100;
-const maxChoices = 8;
+const maxChoices = 10;
 let questionSequence = 0;
 let directionCodes = new Map();
 
@@ -612,12 +612,17 @@ async function removeItem(message, target, payload) {
   }
 }
 
-submit("importTestForm", async (_, form) => {
+submit("importTestForm", async (data, form) => {
   $("importTestMessage").textContent = "";
-  const file = $("testCSV").files[0];
+  const file = $("testFile").files[0];
   if (!file) return;
-  const response = await checkedResponse(await fetch(adminPath + "tests/import", {
-    method: "POST", credentials: "same-origin", headers: {"Content-Type": "text/csv"}, body: file
+  const excel = file.name.toLowerCase().endsWith(".xlsx");
+  const title = data.get("title").trim();
+  if (excel && !title) throw new Error("Введите название теста.");
+  const params = new URLSearchParams({title});
+  const response = await checkedResponse(await fetch(adminPath + "tests/import?" + params, {
+    method: "POST", credentials: "same-origin",
+    headers: {"Content-Type": excel ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv"}, body: file
   }));
   const saved = await response.json();
   form.reset();

@@ -83,6 +83,7 @@ CREATE TABLE IF NOT EXISTS quiz_answers (
     answered_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
     PRIMARY KEY (session_id, question)
 );
+ALTER TABLE quiz_answers ADD COLUMN IF NOT EXISTS choices INTEGER[];
 CREATE TABLE IF NOT EXISTS quiz_admin_sessions (
     token_hash TEXT PRIMARY KEY,
     expires_at TIMESTAMPTZ NOT NULL

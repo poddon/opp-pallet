@@ -21,7 +21,8 @@ import (
 const (
 	customTestPrefix = "custom-"
 	maxCustomQuestions = 100
-	maxCustomChoices = 8
+	maxCustomChoices = 10
+	maxCSVChoices = 8
 )
 
 type testOption struct {
@@ -93,6 +94,7 @@ type customQuestionInput struct {
 	Text string `json:"text"`
 	Choices []string `json:"choices"`
 	Correct *int `json:"correct"`
+	CorrectMany []int `json:"-"`
 }
 
 func (a *app) createTest(w http.ResponseWriter, r *http.Request) error {
@@ -114,9 +116,17 @@ func (a *app) saveTest(w http.ResponseWriter, r *http.Request, input customTestI
 	bank := make([]question, 0, len(input.Questions))
 	for i, item := range input.Questions {
 		text := strings.TrimSpace(item.Text)
-		if !validLength(text, 1000) || len(item.Choices) < 2 || len(item.Choices) > maxCustomChoices ||
-			item.Correct == nil || *item.Correct < 0 || *item.Correct >= len(item.Choices) {
-			return problem{400, fmt.Sprintf("Вопрос %d: заполните текст, добавьте 2–8 вариантов и отметьте правильный", i+1)}
+		correct := item.CorrectMany
+		if item.Correct != nil {
+			correct = []int{*item.Correct}
+		}
+		if !validLength(text, 1000) || len(item.Choices) < 2 || len(item.Choices) > maxCustomChoices || len(correct) == 0 {
+			return problem{400, fmt.Sprintf("Вопрос %d: заполните текст, добавьте 2–10 вариантов и отметьте правильные", i+1)}
+		}
+		for _, index := range correct {
+			if index < 0 || index >= len(item.Choices) {
+				return problem{400, fmt.Sprintf("Вопрос %d: правильный ответ отсутствует среди вариантов", i+1)}
+			}
 		}
 		for j, choice := range item.Choices {
 			item.Choices[j] = strings.TrimSpace(choice)
@@ -124,7 +134,11 @@ func (a *app) saveTest(w http.ResponseWriter, r *http.Request, input customTestI
 				return problem{400, fmt.Sprintf("Вопрос %d: заполните вариант %d длиной до 400 символов", i+1, j+1)}
 			}
 		}
-		bank = append(bank, question{Text: text, Choices: item.Choices, Correct: *item.Correct})
+		q := question{Text: text, Choices: item.Choices, Correct: correct[0]}
+		if len(correct) > 1 {
+			q.CorrectMany = correct
+		}
+		bank = append(bank, q)
 	}
 	encoded, err := json.Marshal(bank)
 	if err != nil {
@@ -204,7 +218,10 @@ var testCSVHeader = []string{
 }
 
 func (a *app) testTemplate(w http.ResponseWriter, r *http.Request) error {
-	return downloadTestCSV(w, "OPP-test-template.csv", test{})
+	if r.URL.Query().Get("format") == "csv" {
+		return downloadTestCSV(w, "OPP-test-template.csv", test{})
+	}
+	return downloadTestXLSX(w, "OPP-test-template.xlsx", test{})
 }
 
 func (a *app) exportTest(w http.ResponseWriter, r *http.Request) error {
@@ -215,7 +232,10 @@ func (a *app) exportTest(w http.ResponseWriter, r *http.Request) error {
 	if entry.removed {
 		return problem{404, "Тест удалён"}
 	}
-	return downloadTestCSV(w, "OPP-test.csv", entry)
+	if r.URL.Query().Get("format") == "csv" {
+		return downloadTestCSV(w, "OPP-test.csv", entry)
+	}
+	return downloadTestXLSX(w, "OPP-test.xlsx", entry)
 }
 
 func downloadTestCSV(w http.ResponseWriter, filename string, entry test) error {
@@ -227,9 +247,12 @@ func downloadTestCSV(w http.ResponseWriter, filename string, entry test) error {
 		return err
 	}
 	for _, question := range entry.Questions {
+		if len(question.Choices) > maxCSVChoices || len(question.CorrectMany) > 1 {
+			return problem{400, "Для этого теста используйте экспорт в Excel"}
+		}
 		row := make([]string, len(testCSVHeader))
 		row[0], row[1] = entry.Title, question.Text
-		copy(row[2:2+maxCustomChoices], question.Choices)
+		copy(row[2:2+maxCSVChoices], question.Choices)
 		row[len(row)-1] = strconv.Itoa(question.Correct + 1)
 		for i, value := range row {
 			if spreadsheetPrefix(value) {
@@ -257,6 +280,9 @@ func spreadsheetPrefix(value string) bool {
 
 func (a *app) importTest(w http.ResponseWriter, r *http.Request) error {
 	contentType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if contentType == testXLSXType {
+		return a.importTestXLSX(w, r)
+	}
 	if contentType != "text/csv" {
 		return problem{415, "Ожидается CSV-файл"}
 	}
@@ -311,7 +337,7 @@ func (a *app) importTest(w http.ResponseWriter, r *http.Request) error {
 		if title != "" && title != input.Title {
 			return problem{400, fmt.Sprintf("Строка %d: один файл должен содержать один тест", line)}
 		}
-		choices := row[2:2+maxCustomChoices]
+		choices := row[2:2+maxCSVChoices]
 		for len(choices) > 0 && strings.TrimSpace(choices[len(choices)-1]) == "" {
 			choices = choices[:len(choices)-1]
 		}

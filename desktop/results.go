@@ -279,6 +279,7 @@ type questionAnswer struct {
 	Selected string `json:"selected,omitempty"`
 	Correct bool `json:"correct"`
 	key answerQuestion
+	selectedOptions []string
 }
 
 type moduleScore struct {
@@ -327,7 +328,7 @@ func (a *app) attemptAnswers(ctx context.Context, ids []string) (map[string][]qu
 		banks[id] = qs
 		list := make([]questionAnswer, len(qs))
 		for k, q := range qs {
-			list[k] = questionAnswer{Number: k + 1, Module: a.moduleFor(q), Text: q.Text, Expected: q.Choices[q.Correct]}
+			list[k] = questionAnswer{Number: k + 1, Module: a.moduleFor(q), Text: q.Text, Expected: q.correctText()}
 			list[k].key = answerQuestionKey(list[k].Module, q)
 		}
 		out[id] = list
@@ -336,7 +337,7 @@ func (a *app) attemptAnswers(ctx context.Context, ids []string) (map[string][]qu
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	rows, err = a.db.QueryContext(ctx, `SELECT session_id,question,choice,correct FROM quiz_answers
+	rows, err = a.db.QueryContext(ctx, `SELECT session_id,question,choice,correct,choices FROM quiz_answers
 		WHERE session_id=ANY($1::text[])`, pq.Array(ids))
 	if err != nil {
 		return nil, err
@@ -347,15 +348,26 @@ func (a *app) attemptAnswers(ctx context.Context, ids []string) (map[string][]qu
 		var pos int
 		var choice sql.NullInt64
 		var right bool
-		if err := rows.Scan(&id, &pos, &choice, &right); err != nil {
+		var many pq.Int64Array
+		if err := rows.Scan(&id, &pos, &choice, &right, &many); err != nil {
 			return nil, err
 		}
 		qs, list := banks[id], out[id] // still in attempt order here
-		if pos < 1 || pos > len(list) || !choice.Valid || int(choice.Int64) >= len(qs[pos-1].Choices) {
+		if pos < 1 || pos > len(list) {
 			continue
 		}
-		list[pos-1].Selected = qs[pos-1].Choices[choice.Int64]
-		list[pos-1].Correct = right
+		if choice.Valid {
+			many = append(many, choice.Int64)
+		}
+		options := qs[pos-1].Choices
+		answer := &list[pos-1]
+		for _, index := range many {
+			if index >= 0 && index < int64(len(options)) {
+				answer.selectedOptions = append(answer.selectedOptions, options[index])
+			}
+		}
+		answer.Selected = strings.Join(answer.selectedOptions, ", ")
+		answer.Correct = right
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -433,6 +445,7 @@ type sheetData struct {
 	rowStyles map[int]int // style overrides by zero-based row index
 	printAreas []string // absolute cell ranges, one per printed attempt
 	freezeNameColumn bool
+	textColumns bool
 }
 
 func workbook(sheets []sheetData) ([]byte,error) {
@@ -473,7 +486,11 @@ func workbook(sheets []sheetData) ([]byte,error) {
 		if len(sh.widths) > 0 {
 			sheet.WriteString("<cols>")
 			for k, w := range sh.widths {
-				fmt.Fprintf(&sheet, `<col min="%d" max="%d" width="%d" customWidth="1"/>`, k+1, k+1, w)
+				if sh.textColumns {
+					fmt.Fprintf(&sheet, `<col min="%d" max="%d" width="%d" customWidth="1" style="5"/>`, k+1, k+1, w)
+				} else {
+					fmt.Fprintf(&sheet, `<col min="%d" max="%d" width="%d" customWidth="1"/>`, k+1, k+1, w)
+				}
 			}
 			sheet.WriteString("</cols>")
 		}
@@ -587,12 +604,13 @@ const resultsWorkbookStyles = `<styleSheet xmlns="http://schemas.openxmlformats.
   <border><left/><right/><top/><bottom style="thin"><color rgb="FF9C9C9C"/></bottom><diagonal/></border>
 </borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="5">
+<cellXfs count="6">
   <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
   <xf numFmtId="0" fontId="1" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
   <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
   <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
   <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+  <xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`
@@ -709,14 +727,14 @@ type answerQuestion struct {
 func answerQuestionKey(module string, q question) answerQuestion {
 	choices := slices.Clone(q.Choices)
 	sort.Strings(choices)
-	return answerQuestion{module: module, text: q.Text, expected: q.Choices[q.Correct], choices: strings.Join(choices, "\x00")}
+	return answerQuestion{module: module, text: q.Text, expected: q.correctText(), choices: strings.Join(choices, "\x00")}
 }
 
 func (a *app) answerMatrix(ctx context.Context, items []resultRow, answers map[string][]questionAnswer, module string) (sheetData, error) {
 	matrix := sheetData{name: "Ответы по порядку", widths: []int{34}, freezeNameColumn: true}
 	type attempt struct {
 		name string
-		selected map[answerQuestion]string
+		selected map[answerQuestion][]string
 	}
 	var attempts []attempt
 	remaining := map[answerQuestion]bool{}
@@ -729,7 +747,7 @@ func (a *app) answerMatrix(ctx context.Context, items []resultRow, answers map[s
 		if strings.HasPrefix(row.testID, customTestPrefix) {
 			customIDs[row.testID] = true
 		}
-		selected := map[answerQuestion]string{}
+		selected := map[answerQuestion][]string{}
 		occurrences := map[answerQuestion]int{}
 		for _, answer := range list {
 			if module != "" && answer.Module != module {
@@ -738,7 +756,7 @@ func (a *app) answerMatrix(ctx context.Context, items []resultRow, answers map[s
 			key := answer.key
 			key.occurrence = occurrences[answer.key]
 			occurrences[answer.key]++
-			selected[key] = answer.Selected
+			selected[key] = answer.selectedOptions
 			remaining[key] = true
 		}
 		if len(selected) > 0 {
@@ -813,10 +831,21 @@ func (a *app) answerMatrix(ctx context.Context, items []resultRow, answers map[s
 		row := make([]any, len(head))
 		row[0] = entry.name
 		for i, col := range columns {
-			if selected := entry.selected[col.key]; selected != "" {
+			var numbers []int
+			for _, selected := range entry.selected[col.key] {
 				if choice := slices.Index(col.choices, selected); choice >= 0 {
-					row[i+1] = choice + 1
+					numbers = append(numbers, choice+1)
 				}
+			}
+			if len(numbers) == 1 {
+				row[i+1] = numbers[0]
+			} else if len(numbers) > 1 {
+				slices.Sort(numbers)
+				labels := make([]string, len(numbers))
+				for k, number := range numbers {
+					labels[k] = strconv.Itoa(number)
+				}
+				row[i+1] = strings.Join(labels, ", ")
 			}
 		}
 		matrix.rows = append(matrix.rows, row)

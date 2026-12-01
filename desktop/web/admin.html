@@ -98,8 +98,9 @@
     <section id="customTests" class="card" hidden>
       <h1>Свои тесты</h1>
       <form id="importTestForm" class="stack">
-        <label>Файл с тестом <input id="testCSV" type="file" accept=".csv,text/csv" required></label>
-        <p class="muted">Одна строка CSV — один вопрос. Укажите название теста, варианты и номер правильного ответа. Сохраните файл как CSV UTF-8.</p>
+        <label>Название теста <input name="title" maxlength="120"></label>
+        <label>Файл с тестом <input id="testFile" type="file" accept=".xlsx,.csv" required></label>
+        <p class="muted">Для Excel укажите название теста здесь. В шаблоне запишите вопрос, правильные ответы из списка вариантов через запятую и сами варианты.</p>
         <div class="actions">
           <button type="submit">Импортировать тест</button>
           <a class="button secondary" href="/api/admin/tests/template">Скачать шаблон</a>

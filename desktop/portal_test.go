@@ -438,7 +438,7 @@ func TestPortalsPostgreSQL(t *testing.T) {
 			t.Fatalf("matrix column %d has a mismatched question or option number", i+1)
 		}
 	}
-	if !bytes.Contains(styles, []byte(`<cellXfs count="5">`)) {
+	if !bytes.Contains(styles, []byte(`<cellXfs count="6">`)) {
 		t.Fatal("answer workbook lacks cell styles")
 	}
 	var stillOpen []assignment
@@ -735,7 +735,7 @@ func TestPortalsPostgreSQL(t *testing.T) {
 
 	const testsPath = "/api/admin/tests"
 	const directionsPath = "/api/admin/directions"
-	template := request(admin, "GET", testsPath+"/template", nil, 200, nil)
+	template := request(admin, "GET", testsPath+"/template?format=csv", nil, 200, nil)
 	if !bytes.HasPrefix(template.Body.Bytes(), []byte("\xEF\xBB\xBF")) {
 		t.Fatal("missing UTF-8 BOM in the Excel template")
 	}
@@ -761,7 +761,7 @@ func TestPortalsPostgreSQL(t *testing.T) {
 		t.Fatalf("bad imported test: %+v", imported)
 	}
 	importCSV([]byte(strings.Replace(inputCSV, ";1\r\n", ";9\r\n", 1)), 400, nil)
-	importedCSV := request(admin, "GET", testsPath+"/"+imported.ID+"/export", nil, 200, nil)
+	importedCSV := request(admin, "GET", testsPath+"/"+imported.ID+"/export?format=csv", nil, 200, nil)
 	var roundTrip testOption
 	importCSV(importedCSV.Body.Bytes(), 201, &roundTrip)
 	if roundTrip.ID != imported.ID {
@@ -800,5 +800,71 @@ func TestPortalsPostgreSQL(t *testing.T) {
 			t.Fatal("removed direction still listed")
 		}
 	}
+
+	const excelTemplate = "/api/admin/tests/template"
+	xlsxTemplate := request(admin, "GET", excelTemplate, nil, 200, nil)
+	templateRows, err := readTestWorksheet(xlsxTemplate.Body.Bytes())
+	if err != nil || len(templateRows) != 1 || templateRows[0].cells[0] != "Вопрос" ||
+		templateRows[0].cells[1] != "Правильный ответ" || templateRows[0].cells[2] != "Ответы:" {
+		t.Fatalf("Excel template: %+v, %v", templateRows, err)
+	}
+	sheet := sheetData{name: "Тест", rows: [][]any{
+		{"Вопрос", "Правильный ответ", "Ответы:"},
+		{"Выберите значения", "2, 3, 5", 5, 4, 2, 3, 1, 0, 3, 3, 2, 4},
+	}}
+	testFile, err := workbook([]sheetData{sheet})
+	if err != nil {
+		t.Fatal(err)
+	}
+	uploadXLSX := func(data []byte) testOption {
+		params := url.Values{"title": {"Тест по шаблону Excel"}}
+		r := httptest.NewRequest("POST", testsPath+"/import?"+params.Encode(), bytes.NewReader(data))
+		r.Header.Set("Content-Type", testXLSXType)
+		r.AddCookie(adminCookie)
+		w := httptest.NewRecorder()
+		admin.ServeHTTP(w, r)
+		if w.Code != 201 {
+			t.Fatalf("Excel import status %d: %s", w.Code, w.Body.String())
+		}
+		var saved testOption
+		if err := json.Unmarshal(w.Body.Bytes(), &saved); err != nil {
+			t.Fatal(err)
+		}
+		return saved
+	}
+	excelTest := uploadXLSX(testFile)
+	exportedTest := request(admin, "GET", testsPath+"/"+excelTest.ID+"/export", nil, 200, nil)
+	if uploadXLSX(exportedTest.Body.Bytes()).ID != excelTest.ID {
+		t.Fatal("Excel round trip did not preserve the test")
+	}
+	const testGroup = "ГРУППА EXCEL"
+	request(admin, "POST", "/api/admin/groups", map[string]string{"code": testGroup}, 200, nil)
+	var excelAssignment bulkAssignmentResult
+	request(admin, "POST", endpoint, map[string]any{"groups": []string{testGroup}, "test": excelTest.ID, "minutes": 2}, 201, &excelAssignment)
+	tryMulti := func(name string, all bool) {
+		token, err := newToken()
+		if err != nil {
+			t.Fatal(err)
+		}
+		action := attemptAction{Operation: "start", Token: token, Assignment: excelAssignment.Opened[testGroup],
+			Group: testGroup, Name: name, Rules: true, Consent: digest(newConsent)}
+		request(student, "POST", studentAttempt, action, 200, &view)
+		if !view.Multiple || len(view.Choices) != 6 {
+			t.Fatalf("multiple-choice question: %+v", view)
+		}
+		for i, value := range view.Choices {
+			if value == "2" || (all && (value == "3" || value == "5")) {
+				action.Choices = append(action.Choices, i)
+			}
+		}
+		action.Operation, action.Position = "answer", 1
+		request(student, "POST", studentAttempt, action, 200, &view)
+		if view.Status != completed || (view.Score == 1) != all {
+			t.Fatalf("multiple-choice score: %+v", view)
+		}
+	}
+	tryMulti("Студент Первый", true)
+	tryMulti("Студент Второй", false)
+	request(admin, "GET", "/api/admin/results?"+url.Values{"group": {testGroup}, "format": {"xlsx"}}.Encode(), nil, 200, nil)
 
 }

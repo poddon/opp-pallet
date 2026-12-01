@@ -11,10 +11,13 @@ import (
 	"fmt"
 	"log"
 	mathrand "math/rand"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/lib/pq"
 )
 
 const (
@@ -37,6 +40,7 @@ type question struct {
 	Text string `json:"q"`
 	Choices []string `json:"a"`
 	Correct int `json:"i"`
+	CorrectMany []int `json:"correct_many,omitempty"`
 	Module string `json:"m,omitempty"`
 }
 
@@ -151,12 +155,36 @@ func validLength(s string, max int) bool {
 	return s != "" && utf8.RuneCountInString(s) <= max && !strings.ContainsRune(s, 0)
 }
 
+func (q question) correctIndexes() []int {
+	if len(q.CorrectMany) > 0 {
+		return q.CorrectMany
+	}
+	return []int{q.Correct}
+}
+
+func (q question) correctText() string {
+	answers := make([]string, 0, len(q.correctIndexes()))
+	for _, index := range q.correctIndexes() {
+		answers = append(answers, q.Choices[index])
+	}
+	slices.Sort(answers)
+	return strings.Join(answers, ", ")
+}
+
 func shuffleQuestions(qs []question) {
 	mathrand.Shuffle(len(qs), func(i, j int) { qs[i], qs[j] = qs[j], qs[i] })
 	for k := range qs {
 		q := &qs[k]
 		mathrand.Shuffle(len(q.Choices), func(i, j int) {
 			q.Choices[i], q.Choices[j] = q.Choices[j], q.Choices[i]
+			for k, correct := range q.CorrectMany {
+				switch correct {
+				case i:
+					q.CorrectMany[k] = j
+				case j:
+					q.CorrectMany[k] = i
+				}
+			}
 			switch q.Correct {
 			case i:
 				q.Correct = j
@@ -285,6 +313,7 @@ type attemptView struct {
 	Seconds int `json:"seconds"`
 	Text string `json:"text,omitempty"`
 	Choices []string `json:"choices,omitempty"`
+	Multiple bool `json:"multiple,omitempty"`
 }
 
 func (s attempt) view(now time.Time) attemptView {
@@ -292,6 +321,7 @@ func (s attempt) view(now time.Time) attemptView {
 	if s.Status == inProgress {
 		q := s.Questions[s.Position-1]
 		v.Text, v.Choices = q.Text, q.Choices
+		v.Multiple = len(q.CorrectMany) > 1
 		v.Seconds = max(0, int((s.Deadline.Sub(now)+time.Second-1)/time.Second))
 	}
 	return v
@@ -307,6 +337,7 @@ type attemptAction struct {
 	Rules bool `json:"rules"`
 	Position int `json:"position"`
 	Choice *int `json:"choice"`
+	Choices []int `json:"choices,omitempty"`
 	Reason string `json:"reason"`
 }
 
@@ -440,17 +471,39 @@ func (a *app) advance(ctx context.Context, req attemptAction) (attemptView, erro
 		case !now.Before(s.Deadline) || (req.Operation == "answer" && req.Position == s.Position):
 			q := s.Questions[s.Position-1]
 			var choice *int
+			var many []int
+			var right bool
 			if now.Before(s.Deadline) {
-				choice = req.Choice
-				if choice == nil {
+				selected := slices.Clone(req.Choices)
+				if req.Choice != nil {
+					if len(selected) != 0 {
+						return attemptView{}, problem{400, "Укажите выбранные варианты один раз"}
+					}
+					selected = []int{*req.Choice}
+				}
+				if len(selected) == 0 {
 					return attemptView{}, problem{400, "Выберите вариант ответа"}
 				}
+				slices.Sort(selected)
+				if len(selected) > len(q.Choices) || len(slices.Compact(slices.Clone(selected))) != len(selected) ||
+					selected[0] < 0 || selected[len(selected)-1] >= len(q.Choices) {
+					return attemptView{}, problem{400, "Вариант ответа не найден"}
+				}
+				if len(q.CorrectMany) > 1 {
+					many = selected
+					expected := slices.Clone(q.CorrectMany)
+					slices.Sort(expected)
+					right = slices.Equal(many, expected)
+				} else {
+					if len(selected) != 1 {
+						return attemptView{}, problem{400, "Выберите один вариант ответа"}
+					}
+					choice = &selected[0]
+					right = *choice == q.Correct
+				}
 			}
-			if choice != nil && (*choice < 0 || *choice >= len(q.Choices)) {
-				return attemptView{}, problem{400, "Вариант ответа не найден"}
-			}
-			if _, err := tx.ExecContext(ctx, `INSERT INTO quiz_answers(session_id,question,choice,correct)
-				VALUES ($1,$2,$3,$4)`, hash, s.Position, choice, choice != nil && *choice == q.Correct); err != nil {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO quiz_answers(session_id,question,choice,correct,choices)
+				VALUES ($1,$2,$3,$4,$5)`, hash, s.Position, choice, right, pq.Array(many)); err != nil {
 				return attemptView{}, err
 			}
 			if s.Position == s.Total {
