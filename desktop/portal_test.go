@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"encoding/xml"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -369,7 +370,12 @@ func TestPortalsPostgreSQL(t *testing.T) {
 			}
 		}
 	}
-	for _, want := range []string{a.modules[0], "Правильно", "Неправильно", "Без ответа", `<mergeCell ref="A1:F1"/>`, `<mergeCell ref="A2:B2"/>`, `<mergeCell ref="C2:D2"/>`, `s="1"`} {
+	for _, want := range []string{
+		a.modules[0], "Правильно", "Неправильно", "Без ответа",
+		`<mergeCell ref="A1:F1"/>`, `<mergeCell ref="A2:B2"/>`, `<mergeCell ref="C2:D2"/>`, `s="1"`,
+		`<pageSetUpPr fitToPage="1"/>`,
+		`<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="2"/>`,
+	} {
 		if !bytes.Contains(answerSheet, []byte(want)) {
 			t.Fatalf("answer sheet lacks %q", want)
 		}
@@ -387,6 +393,10 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	}
 	if !bytes.Contains(workbookXML, []byte(`name="Ответы по порядку"`)) {
 		t.Fatal("workbook lacks the shared answers sheet")
+	}
+	if !bytes.Contains(workbookXML, []byte(`name="_xlnm.Print_Area" localSheetId="3"`)) ||
+		!bytes.Contains(workbookXML, []byte(fmt.Sprintf("$A$1:$F$%d", len(questions)+4))) {
+		t.Fatal("expected a print area covering the full attempt")
 	}
 	const detailsStart = 4
 	if len(answerGrid.Rows) != detailsStart+len(questions) || len(answerGrid.Rows[0].Cells) != 1 ||
@@ -617,6 +627,19 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if bytes.Count(multiAnswersXML, []byte("Иванов Иван")) != 2 {
 		t.Fatal("expected both attempts on the same worksheet, each headed by a name")
 	}
+	manifest, err := multiBook.Open("xl/workbook.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifestXML, err := io.ReadAll(manifest)
+	manifest.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(manifestXML, []byte("$A$1:$F$54,")) || !bytes.Contains(manifestXML, []byte("$A$56:$F$60")) {
+		t.Fatal("expected individual print areas for both attempts")
+	}
+
 
 	resultPath := "/api/admin/results?"
 	scoreFilter := url.Values{"group": {ownGroup}, "scoreMin": {"90"}, "sort": {"scoreDesc"}}

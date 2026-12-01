@@ -427,6 +427,7 @@ type sheetData struct {
 	widths []int // column widths in characters
 	merges []string // merged cell ranges in the answer blocks
 	rowStyles map[int]int // style overrides by zero-based row index
+	printAreas []string // absolute cell ranges, one per printed attempt
 }
 
 func workbook(sheets []sheetData) ([]byte,error) {
@@ -436,6 +437,7 @@ func workbook(sheets []sheetData) ([]byte,error) {
 	list := `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>`
 	rels := `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`
 	parts := map[string]string{}
+	var printNames strings.Builder
 	for k, sh := range sheets {
 		n := k + 1
 		types += fmt.Sprintf(`<Override PartName="/xl/worksheets/sheet%d.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`, n)
@@ -445,6 +447,17 @@ func workbook(sheets []sheetData) ([]byte,error) {
 		rels += fmt.Sprintf(`<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet%d.xml"/>`, n, n)
 		var sheet bytes.Buffer
 		sheet.WriteString(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`)
+		if len(sh.printAreas) > 0 {
+			quotedName := "'" + strings.ReplaceAll(sh.name, "'", "''") + "'!"
+			areas := make([]string, len(sh.printAreas))
+			for i, area := range sh.printAreas {
+				areas[i] = quotedName + area
+			}
+			fmt.Fprintf(&printNames, `<definedName name="_xlnm.Print_Area" localSheetId="%d">`, k)
+			xml.EscapeText(&printNames, []byte(strings.Join(areas, ",")))
+			printNames.WriteString("</definedName>")
+			sheet.WriteString(`<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>`)
+		}
 		sheet.WriteString(`<sheetViews><sheetView showGridLines="0" workbookViewId="0">`)
 		if len(sh.merges) == 0 {
 			sheet.WriteString(`<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>`)
@@ -504,13 +517,21 @@ func workbook(sheets []sheetData) ([]byte,error) {
 		} else if width > 0 && len(sh.rows) > 0 {
 			fmt.Fprintf(&sheet, `<autoFilter ref="A1:%s%d"/>`, column(width), len(sh.rows))
 		}
+		if len(sh.printAreas) > 0 {
+			sheet.WriteString(`<pageMargins left="0.35" right="0.35" top="0.4" bottom="0.4" header="0" footer="0"/>`)
+			sheet.WriteString(`<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="2"/>`)
+		}
 		sheet.WriteString("</worksheet>")
 		parts[fmt.Sprintf("xl/worksheets/sheet%d.xml", n)] = sheet.String()
+	}
+	list += "</sheets>"
+	if printNames.Len() > 0 {
+		list += "<definedNames>" + printNames.String() + "</definedNames>"
 	}
 	files := []struct{name,body string}{
 		{"[Content_Types].xml", types + `</Types>`},
 		{"_rels/.rels",`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
-		{"xl/workbook.xml", list + `</sheets></workbook>`},
+		{"xl/workbook.xml", list + `</workbook>`},
 		{"xl/_rels/workbook.xml.rels", rels + `</Relationships>`},
 		{"xl/styles.xml", resultsWorkbookStyles},
 	}
@@ -647,6 +668,7 @@ func (a *app) exportResults(ctx context.Context, items []resultRow, module strin
 				detail.rows = append(detail.rows, []any{q.Number, q.Text, q.Module, q.Selected, q.Expected, verdict(q)})
 			}
 		}
+		detail.printAreas = append(detail.printAreas, fmt.Sprintf("$A$%d:$%s$%d", firstRow, column(len(detailHead)), len(detail.rows)))
 	}
 	if len(detail.rows) == 0 {
 		detail.rows = [][]any{detailHead}
