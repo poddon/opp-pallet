@@ -420,7 +420,7 @@ type sheetData struct {
 	name string
 	rows [][]any // string or int cells
 	widths []int // column widths in characters
-	frozenColumns int
+	headerIndex int // zero-based row containing the table headings
 }
 
 func workbook(sheets []sheetData) ([]byte,error) {
@@ -439,14 +439,8 @@ func workbook(sheets []sheetData) ([]byte,error) {
 		rels += fmt.Sprintf(`<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet%d.xml"/>`, n, n)
 		var sheet bytes.Buffer
 		sheet.WriteString(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`)
-		sheet.WriteString(`<sheetViews><sheetView showGridLines="0" workbookViewId="0">`)
-		if sh.frozenColumns > 0 {
-			fmt.Fprintf(&sheet, `<pane xSplit="%d" ySplit="1" topLeftCell="%s2" activePane="bottomRight" state="frozen"/>`,
-				sh.frozenColumns, column(sh.frozenColumns+1))
-		} else {
-			sheet.WriteString(`<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>`)
-		}
-		sheet.WriteString(`</sheetView></sheetViews>`)
+		headerRow := sh.headerIndex + 1
+		fmt.Fprintf(&sheet, `<sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="%d" topLeftCell="A%d" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`, headerRow, headerRow+1)
 		if len(sh.widths) > 0 {
 			sheet.WriteString("<cols>")
 			for k, w := range sh.widths {
@@ -459,7 +453,7 @@ func workbook(sheets []sheetData) ([]byte,error) {
 		for rowIndex, row := range sh.rows {
 			width = max(width, len(row))
 			style := 2 + rowIndex%2
-			if rowIndex == 0 {
+			if rowIndex == sh.headerIndex {
 				style = 1
 				sheet.WriteString(`<row ht="32" customHeight="1">`)
 			} else {
@@ -482,8 +476,8 @@ func workbook(sheets []sheetData) ([]byte,error) {
 			sheet.WriteString("</row>")
 		}
 		sheet.WriteString("</sheetData>")
-		if width > 0 && len(sh.rows) > 0 {
-			fmt.Fprintf(&sheet, `<autoFilter ref="A1:%s%d"/>`, column(width), len(sh.rows))
+		if width > 0 && len(sh.rows) >= headerRow {
+			fmt.Fprintf(&sheet, `<autoFilter ref="A%d:%s%d"/>`, headerRow, column(width), len(sh.rows))
 		}
 		sheet.WriteString("</worksheet>")
 		parts[fmt.Sprintf("xl/worksheets/sheet%d.xml", n)] = sheet.String()
@@ -548,7 +542,7 @@ func column(n int) string {
 }
 
 // exportResults builds the Excel file: a summary with a score per module and
-// a sheet with one row per attempt and a group of columns per question.
+// one answer sheet per attempt.
 func (a *app) exportResults(ctx context.Context, items []resultRow, module string) ([]byte, error) {
 	ids := []string{}
 	for _, row := range items {
@@ -570,12 +564,7 @@ func (a *app) exportResults(ctx context.Context, items []resultRow, module strin
 		head = append(head, m+": правильно", m+": неправильно", m+": без ответа")
 	}
 	summary := [][]any{head}
-	detail := [][]any{nil}
-	detailHead := []any{"Дата", "Время", "ФИО", "Группа", "Тест", "Статус"}
-	detailWidths := []int{12, 10, 32, 29, 22, 17}
-	questionHead := [...]string{"Вопрос", "Модуль", "Ответ студента", "Правильный ответ", "Итог"}
-	metadataColumns := len(detailHead)
-	lastQuestion := 0
+	var details []sheetData
 	for _, row := range items {
 		line := []any{row.Date, row.Time, row.Name, row.Group, row.Test, row.Percent, row.Status, row.Reason}
 		list := answers[row.ID]
@@ -595,26 +584,25 @@ func (a *app) exportResults(ctx context.Context, items []resultRow, module strin
 		if len(list) == 0 {
 			continue
 		}
-		attempt := make([]any, metadataColumns+len(list)*len(questionHead))
-		copy(attempt, []any{row.Date, row.Time, row.Name, row.Group, row.Test, row.Status})
-		lastCell := metadataColumns
+		attempt := [][]any{
+			{"ФИО", row.Name},
+			{"Группа", row.Group},
+			{"Тест", row.Test},
+			{"Дата", row.Date, "Время", row.Time},
+			{"Статус", row.Status, head[5], row.Percent},
+		}
+		if row.Reason != "" {
+			attempt = append(attempt, []any{"Причина", row.Reason})
+		}
+		headerIndex := len(attempt)
+		attempt = append(attempt, []any{"№", "Вопрос", "Модуль", "Ответ студента", "Правильный ответ", "Итог"})
 		for _, q := range list {
-			if module != "" && q.Module != module {
-				continue
+			if module == "" || q.Module == module {
+				attempt = append(attempt, []any{q.Number, q.Text, q.Module, q.Selected, q.Expected, verdict(q)})
 			}
-			first := metadataColumns + (q.Number-1)*len(questionHead)
-			lastCell = first + copy(attempt[first:], []any{q.Text, q.Module, q.Selected, q.Expected, verdict(q)})
-			lastQuestion = max(lastQuestion, q.Number)
 		}
-		detail = append(detail, attempt[:lastCell])
+		details = append(details, sheetData{name: row.Name, rows: attempt, widths: []int{13, 57, 14, 33, 38, 17}, headerIndex: headerIndex})
 	}
-	for n := 1; n <= lastQuestion; n++ {
-		for _, title := range questionHead {
-			detailHead = append(detailHead, fmt.Sprintf("%d · %s", n, title))
-		}
-		detailWidths = append(detailWidths, 46, 13, 30, 30, 16)
-	}
-	detail[0] = detailHead
 	summaryWidths := []int{12, 10, 32, 34, 22, 14, 17, 40}
 	for range modules {
 		summaryWidths = append(summaryWidths, 16, 16, 16)
@@ -624,6 +612,12 @@ func (a *app) exportResults(ctx context.Context, items []resultRow, module strin
 		return nil, err
 	}
 	sheets := append([]sheetData{{name: "Результаты", rows: summary, widths: summaryWidths}}, statsSheets(overview)...)
-	sheets = append(sheets, sheetData{name: "Ответы по порядку", rows: detail, widths: detailWidths, frozenColumns: 3})
-	return workbook(sheets)
+	usedNames := map[string]bool{"history": true}
+	for _, sheet := range sheets {
+		usedNames[strings.ToLower(sheet.name)] = true
+	}
+	for i := range details {
+		details[i].name = sheetTitle(details[i].name, usedNames)
+	}
+	return workbook(append(sheets, details...))
 }

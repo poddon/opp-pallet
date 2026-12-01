@@ -347,9 +347,9 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if err != nil {
 		t.Fatal("xlsx is not a ZIP:", err)
 	}
-	var answerSheet, styles []byte
+	var answerSheet, styles, workbookXML []byte
 	for _, f := range book.File {
-		if f.Name == "xl/worksheets/sheet4.xml" || f.Name == "xl/styles.xml" {
+		if f.Name == "xl/worksheets/sheet4.xml" || f.Name == "xl/styles.xml" || f.Name == "xl/workbook.xml" {
 			r, err := f.Open()
 			if err != nil {
 				t.Fatal(err)
@@ -359,14 +359,17 @@ func TestPortalsPostgreSQL(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if f.Name == "xl/styles.xml" {
+			switch f.Name {
+			case "xl/styles.xml":
 				styles = data
-			} else {
+			case "xl/workbook.xml":
+				workbookXML = data
+			default:
 				answerSheet = data
 			}
 		}
 	}
-	for _, want := range []string{a.modules[0], "Правильно", "Неправильно", "Без ответа", `<pane xSplit="3" ySplit="1"`, "<autoFilter", `s="1"`} {
+	for _, want := range []string{a.modules[0], "Правильно", "Неправильно", "Без ответа", `<pane ySplit="6" topLeftCell="A7"`, `<autoFilter ref="A6:`, `s="1"`} {
 		if !bytes.Contains(answerSheet, []byte(want)) {
 			t.Fatalf("answer sheet lacks %q", want)
 		}
@@ -374,25 +377,26 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	var answerGrid struct {
 		Rows []struct {
 			Cells []struct {
-				Text string `xml:"is>t"`
+				Text   string `xml:"is>t"`
+				Number int    `xml:"v"`
 			} `xml:"c"`
 		} `xml:"sheetData>row"`
 	}
 	if err := xml.Unmarshal(answerSheet, &answerGrid); err != nil {
 		t.Fatal(err)
 	}
-	const detailsStart, columnsPerQuestion = 6, 5
-	width := detailsStart + len(questions)*columnsPerQuestion
-	if len(answerGrid.Rows) != 2 || len(answerGrid.Rows[0].Cells) != width || len(answerGrid.Rows[1].Cells) != width {
-		t.Fatalf("expected a header and one row containing all %d answers", len(questions))
+	if !bytes.Contains(workbookXML, []byte(`name="Иванов Иван"`)) {
+		t.Fatal("workbook lacks a tab named for the student")
+	}
+	const detailsStart = 6
+	if len(answerGrid.Rows) != detailsStart+len(questions) || answerGrid.Rows[0].Cells[1].Text != "Иванов Иван" {
+		t.Fatalf("expected the student details and %d rows of answers on the student's sheet", len(questions))
 	}
 	for i, answer := range details.Answers {
-		start := detailsStart + i*columnsPerQuestion
-		header := answerGrid.Rows[0].Cells[start].Text
-		cells := answerGrid.Rows[1].Cells[start:]
-		if header != strconv.Itoa(i+1)+" · Вопрос" || cells[0].Text != questions[i].Text ||
-			cells[1].Text != answer.Module || cells[2].Text != answer.Selected || cells[3].Text != answer.Expected {
-			t.Fatalf("answer %d is in the wrong columns", i+1)
+		cells := answerGrid.Rows[detailsStart+i].Cells
+		if len(cells) != 6 || cells[0].Number != i+1 || cells[1].Text != questions[i].Text ||
+			cells[2].Text != answer.Module || cells[3].Text != answer.Selected || cells[4].Text != answer.Expected {
+			t.Fatalf("answer %d is in the wrong row or columns", i+1)
 		}
 	}
 	if !bytes.Contains(styles, []byte(`<cellXfs count="4">`)) {
@@ -551,6 +555,32 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	request(student, "POST", studentAttempt, customAttempt, 200, &view)
 	if view.Status != completed || view.Score != 1 {
 		t.Fatalf("custom answer not graded: %+v", view)
+	}
+
+	// Attempts with the same student name get separate, uniquely named sheets.
+	multiExport, err := a.exportResults(ctx, []resultRow{
+		{ID: digest(token), Name: "Иванов Иван", Group: group},
+		{ID: digest(customToken), Name: "Иванов Иван", Group: ownGroup},
+	}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	multiBook, err := zip.NewReader(bytes.NewReader(multiExport), int64(len(multiExport)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest, err := multiBook.Open("xl/workbook.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifestXML, err := io.ReadAll(manifest)
+	manifest.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(manifestXML, []byte(`name="Иванов Иван" sheetId="4"`)) ||
+		!bytes.Contains(manifestXML, []byte(`name="Иванов Иван (2)" sheetId="5"`)) {
+		t.Fatal("expected separate worksheets for the two attempts")
 	}
 
 	resultPath := "/api/admin/results?"
