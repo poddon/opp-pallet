@@ -51,8 +51,6 @@
       <button type="button" class="secondary" data-tab="customTests">Свои тесты</button>
       <button type="button" class="secondary" data-tab="active">Активные тесты</button>
       <button type="button" class="secondary" data-tab="results">Результаты</button>
-      <button type="button" class="secondary" data-tab="groups">Группы</button>
-      <button type="button" class="secondary" data-tab="statements">Ведомости</button>
       <button type="button" class="secondary" data-tab="admins">Администраторы</button>
     </nav>
     <section id="open" class="card">
@@ -137,21 +135,6 @@
         <tbody id="activeRows"></tbody>
       </table></div>
     </section>
-    <section id="groups" class="card" hidden>
-      <h1>Группы</h1>
-      <div class="table-box"><table>
-        <thead><tr><th>Направление</th><th>Номер группы</th><th>Действие</th></tr></thead>
-        <tbody id="editableGroups"></tbody>
-      </table></div>
-    </section>
-    <section id="statements" class="card" hidden>
-      <h1>Ведомости</h1>
-      <input id="signedStatementFile" type="file" accept=".pdf,.jpg,.jpeg,.png" hidden>
-      <div class="table-box"><table>
-        <thead><tr><th>№</th><th>Группы</th><th>Выгружена, МСК</th><th>Подписана, МСК</th><th>Загружена, МСК</th><th>Действие</th></tr></thead>
-        <tbody id="statementRows"></tbody>
-      </table></div>
-    </section>
     <section id="admins" class="card" hidden>
       <h1>Администраторы</h1>
       <form id="adminForm" class="stack">
@@ -175,7 +158,7 @@
       <form id="filters" class="stack">
         <div class="fields">
           <label>ФИО <input name="name" type="search" maxlength="160"></label>
-          <label>Тест <select id="filterTest" name="test"></select></label>
+          <label>Модуль <select id="filterModule" name="module"></select></label>
           <label>Статус <select name="status">
             <option value="">Все статусы</option><option>Пройден</option>
             <option>СПИСЫВАНИЕ</option>
@@ -231,7 +214,7 @@
         </details>
       </details>
       <div class="table-box"><table>
-        <thead><tr><th>Дата, МСК</th><th>Время</th><th>ФИО</th><th>Группа</th><th>Тест</th><th>Статус</th><th>Результат</th><th>Ответы</th></tr></thead>
+        <thead><tr><th>Дата, МСК</th><th>Время</th><th>ФИО</th><th>Группа</th><th>Тест</th><th>Статус</th><th id="resultScoreHeading">Результат</th><th>Ответы</th></tr></thead>
         <tbody id="resultRows"></tbody>
       </table></div>
       <div class="actions">
@@ -252,19 +235,6 @@
     <div class="actions">
       <button type="submit">Сохранить пароль</button>
       <button type="button" class="secondary" id="closePassword">Отмена</button>
-    </div>
-  </form>
-</dialog>
-<dialog id="editGroupDialog" aria-labelledby="editGroupTitle">
-  <h2 id="editGroupTitle">Редактировать группу</h2>
-  <form id="editGroupForm" class="stack">
-    <input type="hidden" name="code">
-    <label>Направление <input name="direction" maxlength="75" required></label>
-    <label>Номер группы <input name="number" placeholder="26-1" maxlength="5" required></label>
-    <p id="editGroupError" class="error" role="alert"></p>
-    <div class="actions">
-      <button type="submit">Сохранить</button>
-      <button id="cancelGroupEdit" type="button" class="secondary">Отмена</button>
     </div>
   </form>
 </dialog>

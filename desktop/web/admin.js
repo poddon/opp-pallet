@@ -20,11 +20,7 @@ function showDashboard(visible) {
   $("dashboard").hidden = !visible;
   $("adminHeader").hidden = !visible;
   $("login").hidden = visible;
-  if (!visible) {
-    for (const id of ["answerDetails", "editGroupDialog"]) {
-      if ($(id).open) $(id).close();
-    }
-  }
+  if (!visible && $("answerDetails").open) $("answerDetails").close();
 }
 
 function reportError(error) {
@@ -119,8 +115,7 @@ async function loadSetup() {
     $("assignmentTest").value = item.id;
     void selectTab("open");
   })]), 3, "Своих тестов пока нет.");
-  options($("filterTest"), [...setup.tests.map(item => ({label: item.title, value: item.id})),
-    {label: "Архивный тест", value: "archive"}], "Все тесты");
+  options($("filterModule"), setup.modules.map(module => ({label: module, value: module})), "Все модули");
   directionCodes = new Map(setup.directions.map(item => [item.name, item.code]));
   options($("direction"), setup.directions.map(item => ({
     label: item.code === item.name ? item.name : item.name + " (" + item.code + ")", value: item.name
@@ -286,6 +281,7 @@ async function loadActive() {
 }
 
 async function loadResults() {
+  $("resultScoreHeading").textContent = filters.get("module") ? "Результат по модулю" : "Результат";
   const request = ++resultsRequest;
   const params = new URLSearchParams(filters);
   params.set("page", page);
@@ -468,57 +464,6 @@ $("adminForm").addEventListener("submit", async event => {
   }
 });
 
-function loadEditableGroups() {
-  table("editableGroups", savedGroups.map(code => {
-    const group = splitGroup(code);
-    const edit = action("✎", () => {
-      const form = $("editGroupForm");
-      form.elements.code.value = code;
-      form.elements.direction.value = group.direction === "Другие группы" ? code : group.direction;
-      form.elements.number.value = group.direction === "Другие группы" ? "" : group.number;
-      $("editGroupError").textContent = "";
-      $("editGroupDialog").showModal();
-    });
-    edit.title = "Редактировать группу " + code;
-    edit.setAttribute("aria-label", edit.title);
-    return [group.direction, group.number, edit];
-  }), 3, "В базе пока нет групп.");
-}
-
-let statementUploadId = 0;
-async function loadStatements() {
-  const records = await api(adminPath + "statements");
-  const date = value => value ? dateFormat.format(new Date(value)) : "—";
-  table("statementRows", records.map(item => {
-    const path = adminPath + "statements/" + item.id;
-    let control;
-    if (item.uploaded) {
-      control = document.createElement("a");
-      control.className = "button secondary";
-      control.href = path + "/file";
-      control.textContent = "Скачать файл";
-    } else if (item.signed) {
-      control = action("Загрузить файл", () => {
-        statementUploadId = item.id;
-        $("signedStatementFile").value = "";
-        $("signedStatementFile").click();
-      });
-    } else {
-      control = action("Отметить: подписана", async () => {
-        try {
-          control.disabled = true;
-          await api(path + "/sign", {});
-          await loadStatements();
-        } catch (error) {
-          control.disabled = false;
-          reportError(error);
-        }
-      });
-    }
-    return [item.id, item.groups.join(", "), date(item.exported), date(item.signed), date(item.uploaded), control];
-  }), 6, "Выгрузите ведомость в разделе «Результаты», чтобы она появилась здесь.");
-}
-
 async function checkedResponse(response) {
   if (response.ok) return response;
   const body = await response.json().catch(() => ({}));
@@ -526,24 +471,6 @@ async function checkedResponse(response) {
   error.status = response.status;
   throw error;
 }
-
-$("signedStatementFile").addEventListener("change", async event => {
-  const file = event.currentTarget.files[0];
-  const id = statementUploadId;
-  if (!file || !id) return;
-  $("message").textContent = "";
-  try {
-    await checkedResponse(await fetch(adminPath + "statements/" + id + "/file", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: {"Content-Type": "application/octet-stream"},
-      body: file
-    }));
-    if (tab === "statements") await loadStatements();
-  } catch (error) {
-    reportError(error);
-  }
-});
 
 $("printAnswers").addEventListener("click", () => {
   const printArea = $("answersPrint");
@@ -572,7 +499,7 @@ $("printAnswers").addEventListener("click", () => {
   }
 });
 
-const refresh = {active: loadActive, results: loadResults, groups: loadEditableGroups, statements: loadStatements, admins: loadAdmins};
+const refresh = {active: loadActive, results: loadResults, admins: loadAdmins};
 async function selectTab(next) {
   tab = next;
   for (const button of tabs) {
@@ -595,7 +522,7 @@ function submit(id, submitForm) {
     const form = event.currentTarget;
     const button = event.submitter || form.querySelector("button[type=submit], button:not([type])");
     button.disabled = true;
-    const errorMessage = $({openForm: "openTestError", customTestForm: "customTestError", directionForm: "directionError", editGroupForm: "editGroupError"}[id] || "message");
+    const errorMessage = $({openForm: "openTestError", customTestForm: "customTestError", directionForm: "directionError"}[id] || "message");
     errorMessage.textContent = "";
     try {
       await submitForm(new FormData(form), form);
@@ -610,22 +537,6 @@ function submit(id, submitForm) {
 
 enableLiveNameFormatting($("loginForm").elements.login);
 enableLiveNameFormatting($("adminForm").elements.name);
-
-$("cancelGroupEdit").addEventListener("click", () => $("editGroupDialog").close());
-submit("editGroupForm", async data => {
-  const code = data.get("code");
-  const edited = await api(adminPath + "groups/rename", {
-    code, direction: data.get("direction"), number: data.get("number")
-  });
-  if (selectedGroups.delete(code)) selectedGroups.set(edited.code, null);
-  renderSelectedGroups();
-  for (const input of $("groupTree").querySelectorAll("input[name=group]")) {
-    if (input.value === code) input.value = edited.code;
-  }
-  $("editGroupDialog").close();
-  await loadSetup();
-  await selectTab("groups");
-});
 
 submit("loginForm", async (data, form) => {
   await api(adminPath + "login", {login: data.get("login"), password: data.get("password")});
@@ -765,12 +676,10 @@ async function download(event, format) {
   page = 1;
   void selectTab("results");
   const statement = format === "statement";
-  if (!statement) params.set("format", format);
+  params.set("format", format);
   try {
     const response = await checkedResponse(await fetch(
-      adminPath + (statement ? "statements?" : "results?") + params,
-      statement ? {method: "POST", credentials: "same-origin",
-        headers: {"Content-Type": "application/json"}, body: "{}"} : {credentials: "same-origin"}
+      adminPath + "results?" + params, {credentials: "same-origin"}
     ));
     const blob = await response.blob();
     const link = document.createElement("a");

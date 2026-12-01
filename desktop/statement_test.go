@@ -41,7 +41,7 @@ func TestStatement(t *testing.T) {
 		{Date: "08.11.2026", Name: "Яковлев Ян", Group: "1C-26-8", Percent: 10},
 		{Date: "06.11.2026", Name: "Ёлкин Олег", Group: "ПРОГРАММИРОВАНИЕ СТАНКОВ С ЧПУ 26-9", Percent: 0},
 	}
-	body, err := statement(rows)
+	body, err := statement(rows, "")
 	if err != nil {
 		t.Fatal(err)
 	}

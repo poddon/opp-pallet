@@ -41,7 +41,7 @@ const resultCTE = `WITH result AS (
 	CASE WHEN l.status='СПИСЫВАНИЕ' THEN 0 ELSE coalesce(round(100.0 *
 		(SELECT count(*) FROM quiz_answers v WHERE v.session_id=l.session_id AND v.correct) /
 		nullif(l.total,0))::int, 0) END AS pct,
-	l.finished_at AS event_at, false AS archived
+	l.finished_at AS event_at, false AS archived, l.question_set
 	FROM quiz_live l JOIN quiz_assignments a ON a.id=l.assignment_id WHERE l.finished_at IS NOT NULL
 	UNION ALL
 	SELECT coalesce(fields->>'id', fields->>'submission_id'), to_char(created_at AT TIME ZONE 'Europe/Moscow','DD.MM.YYYY'),
@@ -49,7 +49,7 @@ const resultCTE = `WITH result AS (
 	coalesce(fields->>'student_name', fields->>'name'),
 	coalesce((SELECT g.code FROM quiz_groups g WHERE g.code=r.group_code),
 		upper(regexp_replace(btrim(group_code), '[[:space:]]+', ' ', 'g'))),
-	'Архивный тест', 'archive', CASE WHEN status='Тест закрыт' THEN 'Пройден' ELSE status END, '', round(pct)::int, created_at, true
+	'Архивный тест', 'archive', CASE WHEN status='Тест закрыт' THEN 'Пройден' ELSE status END, '', round(pct)::int, created_at, true, NULL::jsonb
 	FROM quiz_results r CROSS JOIN LATERAL (SELECT to_jsonb(r) AS fields) legacy
 )`
 
@@ -82,7 +82,41 @@ func (a *app) results(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	args := []any{strings.TrimSpace(q.Get("name")), pq.Array(groups), pq.Array(tests), pq.Array(statuses)}
-	query := resultCTE+` SELECT id,date,time,name,group_code,title,status,reason,pct,archived FROM result
+	module := q.Get("module")
+	source := "result"
+	if module != "" {
+		var title string
+		for name, label := range a.moduleLabel {
+			if label == module {
+				title = name
+				break
+			}
+		}
+		if title == "" {
+			return problem{400, "Неизвестный модуль"}
+		}
+		var legacyQuestions []string
+		for text, name := range a.moduleOf {
+			if name == title {
+				legacyQuestions = append(legacyQuestions, text)
+			}
+		}
+		args = append(args, title, pq.Array(legacyQuestions))
+		source = `(
+			SELECT id,date,time,name,group_code,title,test_id,status,reason,event_at,archived,
+			CASE WHEN status='СПИСЫВАНИЕ' THEN 0
+				ELSE round(100.0 * module_score.correct / nullif(module_score.total,0))::int END AS pct
+			FROM result
+			CROSS JOIN LATERAL (
+				SELECT count(*) AS total, count(*) FILTER (WHERE v.correct) AS correct
+				FROM jsonb_array_elements(CASE WHEN jsonb_typeof(result.question_set)='array' THEN result.question_set END) WITH ORDINALITY AS q(item, position)
+				LEFT JOIN quiz_answers v ON v.session_id=result.id AND v.question=q.position
+				WHERE q.item->>'m'=$5 OR (coalesce(q.item->>'m','')='' AND q.item->>'q'=ANY($6::text[]))
+			) AS module_score
+			WHERE module_score.total > 0
+		) AS scoped`
+	}
+	query := resultCTE + " SELECT id,date,time,name,group_code,title,status,reason,pct,archived FROM " + source + `
 		WHERE ($1='' OR strpos(lower(name), lower($1)) > 0)
 		AND (cardinality($2::text[])=0 OR group_code=ANY($2::text[]))
 		AND (cardinality($3::text[])=0 OR test_id=ANY($3::text[]))
@@ -178,7 +212,7 @@ func (a *app) results(w http.ResponseWriter, r *http.Request) error {
 	}
 	if export {
 		if format == "stats" {
-			summary, err := a.stats(r.Context(), items)
+			summary, err := a.stats(r.Context(), items, module)
 			if err != nil {
 				return err
 			}
@@ -188,7 +222,7 @@ func (a *app) results(w http.ResponseWriter, r *http.Request) error {
 		var body []byte
 		name, display := "OPP-results.xlsx", "Результаты ОПП.xlsx"
 		if format == "statsxlsx" {
-			summary, err := a.stats(r.Context(), items)
+			summary, err := a.stats(r.Context(), items, module)
 			if err != nil {
 				return err
 			}
@@ -201,7 +235,7 @@ func (a *app) results(w http.ResponseWriter, r *http.Request) error {
 			if len(items) == 0 {
 				return problem{404, "Нет результатов для ведомости. Измените фильтры."}
 			}
-			body, err = statement(items)
+			body, err = statement(items, module)
 			name, display = "Vedomost-OPP.xlsx", "Ведомость ОПП.xlsx"
 			if err == nil && r.Method == http.MethodPost {
 				id, logErr := a.recordStatement(r.Context(), items)
@@ -212,7 +246,7 @@ func (a *app) results(w http.ResponseWriter, r *http.Request) error {
 				display = fmt.Sprintf("Ведомость ОПП №%d.xlsx", id)
 			}
 		} else if format == "xlsx" {
-			body, err = a.exportResults(r.Context(), items)
+			body, err = a.exportResults(r.Context(), items, module)
 		}
 		if err != nil {
 			return err
@@ -507,7 +541,7 @@ func column(n int) string {
 
 // exportResults builds the Excel file: a summary with a score per module and
 // a sheet with every answer labelled with its module and verdict.
-func (a *app) exportResults(ctx context.Context, items []resultRow) ([]byte, error) {
+func (a *app) exportResults(ctx context.Context, items []resultRow, module string) ([]byte, error) {
 	ids := []string{}
 	for _, row := range items {
 		if !row.Archived {
@@ -519,7 +553,12 @@ func (a *app) exportResults(ctx context.Context, items []resultRow) ([]byte, err
 		return nil, err
 	}
 	head := []any{"Дата", "Время", "ФИО", "Группа", "Тест", "Результат, %", "Статус", "Причина списывания"}
-	for _, m := range a.modules {
+	modules := a.modules
+	if module != "" {
+		modules = []string{module}
+		head[5] = module + ", %"
+	}
+	for _, m := range modules {
 		head = append(head, m+": правильно", m+": неправильно", m+": без ответа")
 	}
 	summary := [][]any{head}
@@ -531,7 +570,7 @@ func (a *app) exportResults(ctx context.Context, items []resultRow) ([]byte, err
 		for _, m := range scores(list) {
 			byModule[m.Module] = m
 		}
-		for _, m := range a.modules {
+		for _, m := range modules {
 			if row.Archived {
 				line = append(line, nil, nil, nil)
 				continue
@@ -541,15 +580,18 @@ func (a *app) exportResults(ctx context.Context, items []resultRow) ([]byte, err
 		}
 		summary = append(summary, line)
 		for _, q := range list {
+			if module != "" && q.Module != module {
+				continue
+			}
 			detail = append(detail, []any{row.Date, row.Time, row.Name, row.Group, row.Test, row.Status,
 				q.Number, q.Text, q.Module, q.Selected, q.Expected, verdict(q)})
 		}
 	}
 	summaryWidths := []int{12, 10, 32, 34, 22, 14, 17, 40}
-	for range a.modules {
+	for range modules {
 		summaryWidths = append(summaryWidths, 16, 16, 16)
 	}
-	overview, err := a.stats(ctx, items)
+	overview, err := a.stats(ctx, items, module)
 	if err != nil {
 		return nil, err
 	}

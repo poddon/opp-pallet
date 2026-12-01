@@ -37,7 +37,7 @@ type statementGroup struct {
 
 // statement builds the per-group examination statement ("ведомость"): one sheet per group,
 // the latest result of each student, and the share of students with 70% or more.
-func statement(rows []resultRow) ([]byte, error) {
+func statement(rows []resultRow, module string) ([]byte, error) {
 	groups := map[string]*statementGroup{}
 	seen := map[string]bool{}
 	for _, row := range rows { // rows are ordered newest first
@@ -75,7 +75,7 @@ func statement(rows []resultRow) ([]byte, error) {
 		types += fmt.Sprintf(`<Override PartName="/xl/worksheets/sheet%d.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`, n)
 		sheets += fmt.Sprintf(`<sheet name="%s" sheetId="%d" r:id="rId%d"/>`, esc(title), n, n)
 		rels += fmt.Sprintf(`<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet%d.xml"/>`, n, n)
-		body, last := statementSheet(g)
+		body, last := statementSheet(g, module)
 		names += fmt.Sprintf(`<definedName name="_xlnm.Print_Area" localSheetId="%d">'%s'!$A$1:$D$%d</definedName>`,
 			k, esc(strings.ReplaceAll(title, "'", "''")), last)
 		parts = append(parts, struct{ name, body string }{fmt.Sprintf("xl/worksheets/sheet%d.xml", n), body})
@@ -142,7 +142,7 @@ const statementStyles = `<styleSheet xmlns="http://schemas.openxmlformats.org/sp
 	`<xf numFmtId="0" fontId="0" fillId="0" borderId="2" xfId="0" applyBorder="1"/>` +
 	`</cellXfs><cellStyles count="1"><cellStyle name="Обычный" xfId="0" builtinId="0"/></cellStyles></styleSheet>`
 
-func statementSheet(g *statementGroup) (string, int) {
+func statementSheet(g *statementGroup, module string) (string, int) {
 	var b strings.Builder
 	b.WriteString(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`)
 	b.WriteString(`<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"/></sheetViews>`)
@@ -169,7 +169,11 @@ func statementSheet(g *statementGroup) (string, int) {
 	}
 	row(3, 15.75, text("A3", 0, "Дата:"), text("B3", stText, date))
 	row(4, 15.75, text("A4", 0, "№ группы:"), text("B4", stBoldLeft, g.label))
-	row(5, 15.75, text("A5", 0, "Тема:"), text("B5", stBoldLeft, "Итоговое тестирование"))
+	topic := "Итоговое тестирование"
+	if module != "" {
+		topic = module
+	}
+	row(5, 15.75, text("A5", 0, "Тема:"), text("B5", stBoldLeft, topic))
 	row(6, 15.75)
 	row(7, 15.75, text("A7", stHead, "№"), text("B7", stHead, "ФИО"), text("C7", stHead, "% Освоения"), text("D7", stHead, "Подпись студента"))
 	r := 8

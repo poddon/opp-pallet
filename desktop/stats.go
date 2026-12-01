@@ -73,7 +73,7 @@ func (l *statLine) finish() {
 }
 
 // stats summarises the filtered results: totals, every group and every module.
-func (a *app) stats(ctx context.Context, items []resultRow) (resultStats, error) {
+func (a *app) stats(ctx context.Context, items []resultRow, module string) (resultStats, error) {
 	out := resultStats{Total: statLine{Group: "Все группы"}, Groups: []statLine{}, Modules: []moduleStat{}, Questions: []questionStat{}}
 	groups := map[string]*statLine{}
 	ids := []string{}
@@ -101,12 +101,19 @@ func (a *app) stats(ctx context.Context, items []resultRow) (resultStats, error)
 		return out, err
 	}
 	byModule := map[string]*moduleStat{}
-	for _, m := range a.modules {
+	modules := a.modules
+	if module != "" {
+		modules = []string{module}
+	}
+	for _, m := range modules {
 		byModule[m] = &moduleStat{Module: m}
 	}
 	questions := map[string]*questionStat{}
 	for _, list := range answers {
 		for _, q := range list {
+			if module != "" && q.Module != module {
+				continue
+			}
 			qs := questions[q.Text]
 			if qs == nil {
 				qs = &questionStat{Module: q.Module, Text: q.Text, choices: map[string]int{}}
@@ -152,7 +159,7 @@ func (a *app) stats(ctx context.Context, items []resultRow) (resultStats, error)
 		}
 		return a.Text < b.Text
 	})
-	for _, name := range a.modules {
+	for _, name := range modules {
 		m := byModule[name]
 		if m.Total > 0 {
 			m.Average = round1(100 * float64(m.Correct) / float64(m.Total))

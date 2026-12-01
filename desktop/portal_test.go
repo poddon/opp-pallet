@@ -277,6 +277,34 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if len(none.Rows) != 0 {
 		t.Fatalf("combined filters ignored status: %+v", none)
 	}
+	selectedModule := a.moduleFor(questions[0])
+	questionCount := 0
+	for _, item := range questions {
+		if a.moduleFor(item) == selectedModule {
+			questionCount++
+		}
+	}
+	moduleFilter := url.Values{"group": {group}, "module": {selectedModule}}
+	modulePath := "/api/admin/results?" + moduleFilter.Encode()
+	request(admin, "GET", modulePath, nil, 200, &matches)
+	if len(matches.Rows) != 1 || matches.Rows[0].Percent != (100+questionCount/2)/questionCount {
+		t.Fatalf("expected a module score for the general test: %+v", matches.Rows)
+	}
+	var moduleStats resultStats
+	request(admin, "GET", modulePath+"&format=stats", nil, 200, &moduleStats)
+	if len(moduleStats.Modules) != 1 || moduleStats.Modules[0].Module != selectedModule || moduleStats.Modules[0].Total != questionCount {
+		t.Fatalf("statistics for the selected module: %+v", moduleStats.Modules)
+	}
+	request(admin, "GET", "/api/admin/results?module=unknown", nil, 400, nil)
+	moduleStatement := request(admin, "GET", modulePath+"&format=statement", nil, 200, nil)
+	if !bytes.HasPrefix(moduleStatement.Body.Bytes(), []byte("PK")) {
+		t.Fatal("expected a module statement workbook")
+	}
+	var tracking []statementRecord
+	request(admin, "GET", "/api/admin/statements", nil, 200, &tracking)
+	if len(tracking) != 0 {
+		t.Fatalf("downloading a worksheet should not create a tracking entry: %+v", tracking)
+	}
 	var details struct {
 		Answers []struct {
 			Number   int
