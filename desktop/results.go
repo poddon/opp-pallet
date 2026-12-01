@@ -426,7 +426,7 @@ type sheetData struct {
 	rows [][]any // string or int cells
 	widths []int // column widths in characters
 	merges []string // merged cell ranges in the answer blocks
-	headingRows map[int]bool // additional table headers, indexed from zero
+	rowStyles map[int]int // style overrides by zero-based row index
 }
 
 func workbook(sheets []sheetData) ([]byte,error) {
@@ -461,11 +461,21 @@ func workbook(sheets []sheetData) ([]byte,error) {
 		width := 0
 		for rowIndex, row := range sh.rows {
 			width = max(width, len(row))
-			style := 2 + rowIndex%2
-			if rowIndex == 0 || sh.headingRows[rowIndex] {
-				style = 1
-				sheet.WriteString(`<row ht="32" customHeight="1">`)
-			} else {
+			style, custom := sh.rowStyles[rowIndex]
+			if !custom {
+				style = workbookBody
+				if rowIndex == 0 {
+					style = workbookHeader
+				}
+			}
+			switch style {
+			case workbookHeader:
+				sheet.WriteString(`<row ht="23" customHeight="1">`)
+			case workbookTitle:
+				sheet.WriteString(`<row ht="28" customHeight="1">`)
+			case workbookMetadata:
+				sheet.WriteString(`<row ht="29" customHeight="1">`)
+			default:
 				sheet.WriteString("<row>")
 			}
 			for _, value := range row {
@@ -523,25 +533,34 @@ func workbook(sheets []sheetData) ([]byte,error) {
 	return buf.Bytes(),nil
 }
 
+const (
+	workbookHeader = 1
+	workbookBody = 2
+	workbookTitle = 3
+	workbookMetadata = 4
+)
+
 const resultsWorkbookStyles = `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="2">
-  <font><sz val="11"/><color rgb="FF172B47"/><name val="Calibri"/></font>
-  <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+<fonts count="3">
+  <font><sz val="11"/><color rgb="FF242424"/><name val="Calibri"/></font>
+  <font><b/><sz val="11"/><color rgb="FF242424"/><name val="Calibri"/></font>
+  <font><b/><sz val="16"/><color rgb="FF242424"/><name val="Calibri"/></font>
 </fonts>
-<fills count="4">
+<fills count="3">
   <fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
-  <fill><patternFill patternType="solid"><fgColor rgb="FF062A6B"/><bgColor indexed="64"/></patternFill></fill>
-  <fill><patternFill patternType="solid"><fgColor rgb="FFEDF4FF"/><bgColor indexed="64"/></patternFill></fill>
+  <fill><patternFill patternType="solid"><fgColor rgb="FFF0F0F0"/><bgColor indexed="64"/></patternFill></fill>
 </fills>
-<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>
-  <border><left/><right/><top/><bottom style="thin"><color rgb="FFD4DEEE"/></bottom><diagonal/></border>
+<borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border>
+  <border><left/><right/><top/><bottom style="thin"><color rgb="FFDADADA"/></bottom><diagonal/></border>
+  <border><left/><right/><top/><bottom style="thin"><color rgb="FF9C9C9C"/></bottom><diagonal/></border>
 </borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="4">
+<cellXfs count="5">
   <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-  <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
-  <xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+  <xf numFmtId="0" fontId="1" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
   <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+  <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
+  <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`
@@ -583,7 +602,7 @@ func (a *app) exportResults(ctx context.Context, items []resultRow, module strin
 	detail := sheetData{
 		name: "Ответы по порядку",
 		widths: []int{8, 64, 15, 33, 38, 17},
-		headingRows: map[int]bool{},
+		rowStyles: map[int]int{},
 	}
 	for _, row := range items {
 		line := []any{row.Date, row.Time, row.Name, row.Group, row.Test, row.Percent, row.Status, row.Reason}
@@ -608,16 +627,21 @@ func (a *app) exportResults(ctx context.Context, items []resultRow, module strin
 			detail.rows = append(detail.rows, nil)
 		}
 		firstRow := len(detail.rows) + 1
-		detail.headingRows[firstRow-1] = true
-		info := fmt.Sprintf("Группа %s   ·   %s   ·   %s %s   ·   Результат %d%%   ·   %s",
-			row.Group, row.Test, row.Date, row.Time, row.Percent, row.Status)
-		titleRow, infoRow := make([]any, len(detailHead)), make([]any, len(detailHead))
-		titleRow[0], infoRow[0] = row.Name, info
-		detail.rows = append(detail.rows, titleRow, infoRow, detailHead)
-		detail.headingRows[firstRow+1] = true
-		detail.merges = append(detail.merges,
-			fmt.Sprintf("A%d:F%d", firstRow, firstRow),
-			fmt.Sprintf("A%d:F%d", firstRow+1, firstRow+1))
+		detail.rowStyles[firstRow-1] = workbookTitle
+		detail.rowStyles[firstRow] = workbookMetadata
+		detail.rowStyles[firstRow+1] = workbookMetadata
+		detail.rowStyles[firstRow+2] = workbookHeader
+		detail.rows = append(detail.rows,
+			[]any{row.Name},
+			[]any{"Группа: " + row.Group, nil, "Тест: " + row.Test, nil, "Дата: " + row.Date, nil},
+			[]any{fmt.Sprintf("Результат: %d%%", row.Percent), nil, "Статус: " + row.Status, nil, "Время: " + row.Time, nil},
+			detailHead)
+		detail.merges = append(detail.merges, fmt.Sprintf("A%d:F%d", firstRow, firstRow))
+		for rowNumber := firstRow + 1; rowNumber <= firstRow+2; rowNumber++ {
+			for _, pair := range [...]string{"AB", "CD", "EF"} {
+				detail.merges = append(detail.merges, fmt.Sprintf("%c%d:%c%d", pair[0], rowNumber, pair[1], rowNumber))
+			}
+		}
 		for _, q := range list {
 			if module == "" || q.Module == module {
 				detail.rows = append(detail.rows, []any{q.Number, q.Text, q.Module, q.Selected, q.Expected, verdict(q)})

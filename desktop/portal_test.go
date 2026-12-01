@@ -369,7 +369,7 @@ func TestPortalsPostgreSQL(t *testing.T) {
 			}
 		}
 	}
-	for _, want := range []string{a.modules[0], "Правильно", "Неправильно", "Без ответа", `<mergeCell ref="A1:F1"/>`, `<mergeCell ref="A2:F2"/>`, `s="1"`} {
+	for _, want := range []string{a.modules[0], "Правильно", "Неправильно", "Без ответа", `<mergeCell ref="A1:F1"/>`, `<mergeCell ref="A2:B2"/>`, `<mergeCell ref="C2:D2"/>`, `s="1"`} {
 		if !bytes.Contains(answerSheet, []byte(want)) {
 			t.Fatalf("answer sheet lacks %q", want)
 		}
@@ -388,12 +388,12 @@ func TestPortalsPostgreSQL(t *testing.T) {
 	if !bytes.Contains(workbookXML, []byte(`name="Ответы по порядку"`)) {
 		t.Fatal("workbook lacks the shared answers sheet")
 	}
-	const detailsStart = 3
-	if len(answerGrid.Rows) != detailsStart+len(questions) || len(answerGrid.Rows[0].Cells) != 6 ||
+	const detailsStart = 4
+	if len(answerGrid.Rows) != detailsStart+len(questions) || len(answerGrid.Rows[0].Cells) != 1 ||
 		answerGrid.Rows[0].Cells[0].Text != "Иванов Иван" {
 		t.Fatalf("expected the student name at the top and %d answers below", len(questions))
 	}
-	if !strings.Contains(answerGrid.Rows[1].Cells[0].Text, group) || answerGrid.Rows[2].Cells[1].Text != "Вопрос" {
+	if !strings.Contains(answerGrid.Rows[1].Cells[0].Text, group) || answerGrid.Rows[2].Cells[0].Text != "Результат: 2%" || answerGrid.Rows[3].Cells[1].Text != "Вопрос" {
 		t.Fatal("expected the group and the table headings above the answers")
 	}
 	for i, answer := range details.Answers {
@@ -403,7 +403,7 @@ func TestPortalsPostgreSQL(t *testing.T) {
 			t.Fatalf("answer %d is in the wrong row or columns", i+1)
 		}
 	}
-	if !bytes.Contains(styles, []byte(`<cellXfs count="4">`)) {
+	if !bytes.Contains(styles, []byte(`<cellXfs count="5">`)) {
 		t.Fatal("answer workbook lacks cell styles")
 	}
 	var stillOpen []assignment
