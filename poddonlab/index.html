@@ -12,12 +12,12 @@
    PICTURE: сама программа; поверх — пульсирующая рамка вокруг нужного элемента и пузырь кота с заданием
    COLOUR and TYPE: светло-серая шапка, бледно-жёлтая панель разделов, белые формы, красный для просрочки; Arial 13–14px для программы, Nunito для кота
    LAYOUT: шапка с поиском, полоса вкладок, панель разделов слева, окно справа, панель уроков у правого края; на телефоне разделы уходят в полосу */
-:root{color-scheme:light dark;
+:root{color-scheme:light;
 --top:light-dark(#fff,#232323);--pan:light-dark(#fff,#242424);--pan-h:light-dark(#f6f4ea,#2f2d27);--pan-on:light-dark(#fcefa5,#5e5222);
 --tabs:light-dark(#f4f4f4,#1d1d1d);--tab:light-dark(#ebebeb,#2a2a2a);--win:light-dark(#fff,#262626);--ink:light-dark(#333,#e6e6e6);--mute:light-dark(#777,#a0a0a0);
 --line:light-dark(#d6d6d6,#3f3f3f);--hd:light-dark(#f2f2f2,#303030);--sel:light-dark(#fbefb2,#4a4218);--red:light-dark(#c62d2d,#ff8b80);--grn:light-dark(#3f9a3a,#86c98a);
 --link:light-dark(#2f5ea8,#8db5ee);--cat:#f08a24;--catd:light-dark(#c26a0f,#ffb25e)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;height:100vh;height:100dvh;display:grid;grid-template:"top top top" 42px "tabs tabs learn" 36px "sec main learn" minmax(0,1fr)/190px minmax(0,1fr) auto;background:var(--tabs);color:var(--ink);font:13.5px/1.35 Arial,"Helvetica Neue",sans-serif;overflow:hidden}
