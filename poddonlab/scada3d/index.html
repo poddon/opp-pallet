@@ -104,6 +104,7 @@ button{font:inherit;color:inherit}
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from './lib/OrbitControls.js';
+import {toCreasedNormals} from './lib/BufferGeometryUtils.js';
 {
 const $=s=>document.querySelector(s);
 const f=(v,d=1)=>v.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -153,18 +154,36 @@ const curtain=new THREE.Group();scene.add(curtain);[-0.9,0.9].forEach(x=>{box(.1
 const beamMat=new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,opacity:.12});for(let i=0;i<8;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(1.7,.008,.008),beamMat);b.position.set(0,.25+i*.2,FZ1);curtain.add(b)}
 reg('curtain','Световая завеса',curtain);
 
-/* робот KUKA KR 120 R3100-2 (упрощённая кинематика A1–A3 + кисть) */
-const L1=1.15,L2=1.25;const R={};R.root=new THREE.Group();scene.add(R.root);
-cyl(.55,.58,.16,MAT.dark,0,.08,0,R.root);cyl(.43,.46,.24,MAT.kuka,0,.28,0,R.root);
-R.j1=new THREE.Group();R.j1.position.y=.4;R.root.add(R.j1);box(.8,.5,.72,MAT.kuka,.08,.22,0,R.j1);cyl(.13,.13,.3,MAT.dark,-.32,.35,.22,R.j1);
-R.j2=new THREE.Group();R.j2.position.set(.35,.32,0);R.j1.add(R.j2);{const c=cyl(.25,.25,.56,MAT.kuka,0,0,0,R.j2);c.rotation.x=Math.PI/2;box(L1+.2,.32,.38,MAT.kuka,L1/2,0,0,R.j2);const m2=cyl(.12,.12,.28,MAT.dark,0,0,.38,R.j2);m2.rotation.x=Math.PI/2}
-R.j3=new THREE.Group();R.j3.position.set(L1,0,0);R.j2.add(R.j3);{const c=cyl(.2,.2,.46,MAT.kuka,0,0,0,R.j3);c.rotation.x=Math.PI/2;box(L2,.24,.26,MAT.kuka,L2/2,0,0,R.j3);box(.42,.36,.42,MAT.kuka,-.36,0,0,R.j3);[-.1,.1].forEach(z=>{const m=cyl(.07,.07,.26,MAT.dark,-.62,0,z,R.j3);m.rotation.z=Math.PI/2})}
-R.w=new THREE.Group();R.w.position.set(L2,0,0);R.j3.add(R.w);{const c=cyl(.12,.12,.3,MAT.dark,0,0,0,R.w);c.rotation.x=Math.PI/2;cyl(.09,.09,.06,MAT.steel,.16,0,0,R.w).rotation.z=Math.PI/2}
-R.mount=new THREE.Group();R.mount.position.set(.2,0,0);R.w.add(R.mount);
+/* робот KUKA KR 120 R3100-2 — модель из CAD (KR_120_R3100-2_V02.stp, проект PalletVR), оси A1–A6 */
+const KIN={sh:.35,h2:.645,L1:1.35,a4:.115,L4:1.40,fl:.215};KIN.L2=Math.hypot(KIN.L4,KIN.a4);KIN.d=Math.atan2(KIN.a4,KIN.L4);
+const PIV={A2:[0,.645,.35],A3:[0,1.995,.35],A5:[0,2.11,1.75],A6:[0,2.11,1.95]};
+const GRP={'Станина':'base','Карусель':'j1','Балансир':'g2','Рука':'g3','Центральная рука':'g5',tool:'tool'};
+const R={};R.root=new THREE.Group();scene.add(R.root);
+R.base=new THREE.Group();R.base.rotation.y=Math.PI/2;R.root.add(R.base);
+R.j1=new THREE.Group();R.root.add(R.j1);R.w1=new THREE.Group();R.w1.rotation.y=Math.PI/2;R.j1.add(R.w1);
+R.g2=new THREE.Group();R.g2.position.fromArray(PIV.A2);R.w1.add(R.g2);
+R.g3=new THREE.Group();R.g3.position.set(0,PIV.A3[1]-PIV.A2[1],PIV.A3[2]-PIV.A2[2]);R.g2.add(R.g3);
+R.g5=new THREE.Group();R.g5.position.set(0,PIV.A5[1]-PIV.A3[1],PIV.A5[2]-PIV.A3[2]);R.g3.add(R.g5);
+R.g6=new THREE.Group();R.g6.position.set(0,0,PIV.A6[2]-PIV.A5[2]);R.g5.add(R.g6);
+R.mount=new THREE.Group();R.mount.position.set(0,0,.015);R.mount.rotation.y=-Math.PI/2;R.g6.add(R.mount);
+const KR=await (async()=>{try{const [man,buf]=await Promise.all([fetch('model/kr120.json').then(r=>r.json()),fetch('model/kr120.bin').then(r=>r.arrayBuffer())]);return{man,buf}}catch(e){return null}})();
+const OFF={base:[0,0,0],j1:[0,0,0],g2:PIV.A2,g3:PIV.A3,g5:PIV.A5,g6:PIV.A6};
+let GRIP=null;
+if(KR){for(const p of KR.man.parts){const q=new Int16Array(KR.buf,p.vo,p.vn*3),pos=new Float32Array(p.vn*3);let g=GRP[p.group]||'j1';if(p.id==='FlangeA6')g='g6';const o=OFF[g]||[0,0,0];
+ for(let k=0;k<p.vn;k++){pos[k*3]=q[k*3]*KR.man.scale-o[0];pos[k*3+1]=q[k*3+1]*KR.man.scale-o[1];pos[k*3+2]=q[k*3+2]*KR.man.scale-o[2]}
+ const idx=new Uint16Array(KR.buf,p.io,p.in);const c=new THREE.Color().setRGB(...p.color,THREE.SRGBColorSpace);const orange=p.color[0]>.8&&p.color[1]<.5;
+ const mk=(ix,ps,grp)=>{let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(ps,3));geo.setIndex(new THREE.BufferAttribute(ix,1));geo=toCreasedNormals(geo,Math.PI/5);
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:orange?.42:.55,metalness:orange?.05:.35}));m.castShadow=m.receiveShadow=true;m.userData.part=p.name;
+  if(grp==='tool')GRIP=m;else({base:R.base,j1:R.w1,g2:R.g2,g3:R.g3,g5:R.g5,g6:R.g6})[grp].add(m)};
+ if(p.id==='Wrist'){/* корпус оси A4 — к руке, кисть A5 — отдельно */const a=[],b=[];for(let k=0;k<idx.length;k+=3){const zc=(pos[idx[k]*3+2]+pos[idx[k+1]*3+2]+pos[idx[k+2]*3+2])/3;(zc<-.06?a:b).push(idx[k],idx[k+1],idx[k+2])}
+  const p3=new Float32Array(pos.length);for(let k=0;k<p.vn;k++){p3[k*3]=pos[k*3];p3[k*3+1]=pos[k*3+1]+PIV.A5[1]-PIV.A3[1];p3[k*3+2]=pos[k*3+2]+PIV.A5[2]-PIV.A3[2]}
+  mk(new Uint16Array(a),p3,'g3');mk(new Uint16Array(b),pos,'g5')}
+ else mk(idx,pos,g)}}
+else{cyl(.45,.5,.6,MAT.kuka,0,.3,0,R.base);box(1.35,.3,.3,MAT.kuka,0,.67,0,R.g2);box(.3,.26,1.4,MAT.kuka,0,.1,.7,R.g3)}
 reg('robot','Робот KUKA KR 120 R3100-2',R.root);
 /* захваты */
 function tool(kind){const g=new THREE.Group();
- if(kind==='vac'){box(.18,.1,.1,MAT.steel,.09,0,0,g);box(.05,.9,.55,MAT.dark,.2,0,0,g);for(let i=0;i<3;i++)for(let j=0;j<2;j++){const c=cyl(.04,.05,.06,MAT.black,.25,-.3+i*.3,-.17+j*.34,g);c.rotation.z=Math.PI/2}g.userData.len=.3}
+ if(kind==='vac'){if(GRIP){const w=new THREE.Group();w.rotation.y=Math.PI/2;w.add(GRIP);g.add(w);g.userData.len=.28}else{box(.05,.9,.55,MAT.dark,.2,0,0,g);g.userData.len=.3}}
  if(kind==='nail'){box(.18,.12,.12,MAT.steel,.09,0,0,g);box(.32,.26,.24,M(0x2f3b4a),.34,0,0,g);const n=cyl(.03,.03,.12,MAT.steel,.56,0,0,g);n.rotation.z=Math.PI/2;g.userData.len=.62}
  if(kind==='cam'){box(.18,.12,.12,MAT.steel,.09,0,0,g);box(.06,.5,.2,MAT.dark,.2,0,0,g);[-.22,.22].forEach(y=>box(.28,.05,.16,MAT.steel,.36,y,0,g));g.userData.len=.5}
  g.userData.kind=kind;return g}
@@ -206,9 +225,10 @@ const spark=new THREE.PointLight(0xffd27a,0,2.5);scene.add(spark);
 
 /* ---------- кинематика ---------- */
 const tip=new THREE.Vector3(1.2,1.4,1.0);let yaw=0;
-function ik(T){const len=curTool.userData.len+.2;const W=new THREE.Vector3(T.x,T.y+len,T.z);const a=Math.atan2(W.z,W.x);R.j1.rotation.y=-a;
- const r=Math.hypot(W.x,W.z)-.35,h=W.y-.72;let D=(r*r+h*h-L1*L1-L2*L2)/(2*L1*L2);D=Math.max(-1,Math.min(1,D));const q3=-Math.acos(D);const q2=Math.atan2(h,r)-Math.atan2(L2*Math.sin(q3),L1+L2*Math.cos(q3));
- R.j2.rotation.z=q2;R.j3.rotation.z=q3;R.w.rotation.z=-Math.PI/2-q2-q3;R.mount.rotation.x=yaw+a;return[-a,q2,q3,0,-Math.PI/2-q2-q3,yaw]}
+function ik(T){const len=curTool.userData.len+KIN.fl;const W=new THREE.Vector3(T.x,T.y+len,T.z);const a=Math.atan2(W.z,W.x);R.j1.rotation.y=-a;
+ const r=Math.hypot(W.x,W.z)-KIN.sh,h=W.y-KIN.h2;let D=(r*r+h*h-KIN.L1*KIN.L1-KIN.L2*KIN.L2)/(2*KIN.L1*KIN.L2);D=Math.max(-1,Math.min(1,D));const q3=-Math.acos(D);const q2=Math.atan2(h,r)-Math.atan2(KIN.L2*Math.sin(q3),KIN.L1+KIN.L2*Math.cos(q3));
+ const fe=q2+q3-KIN.d,phi=Math.PI/2-q2,psi=-fe-phi,chi=fe+Math.PI/2;
+ R.g2.rotation.x=phi;R.g3.rotation.x=psi;R.g5.rotation.x=chi;R.g6.rotation.z=yaw;return[a,phi,psi,0,chi,yaw]}
 
 /* ---------- цикл SBORKA_EUR ---------- */
 const P=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -297,7 +317,7 @@ function tick(t){const dt=Math.min(.05,(t-last)/1000);last=t;
  if(man.visible){S.manT+=dt;const k=S.manT<2?S.manT/2:S.manT<6?1:Math.max(0,1-(S.manT-6)/2);man.position.lerpVectors(MAN_OUT,MAN_IN,k);if(S.manT>8){man.visible=false;clearAl('CURT')}}
  if(S.amr){S.amrT+=dt;const c=CARTS[2];if(S.amrT>5){c.lv=c.cap;c.fill.scale.y=1;c.fill.position.y=.49;S.amr=0;clearAl('EMPTY');log('Тара шашек заменена')}}
  if(S.flip===2){build.rotation.x=Math.min(Math.PI,build.rotation.x+dt*3)}else if(S.flip===3){build.position.set(0,.75,1.95);build.rotation.x=0;S.flip=0;fixFlip()}if(S.flip===1||S.flip===2)build.position.set(tip.x,tip.y-.1,tip.z);
- ik(tip);moveFlow(dt);visuals(t);controls.update();renderer.render(scene,camera);requestAnimationFrame(tick)}
+ if(!window.__freeze)ik(tip);moveFlow(dt);visuals(t);controls.update();renderer.render(scene,camera);requestAnimationFrame(tick)}
 function fixFlip(){/* после переворота: нижние доски вниз, шашки сверху */build.children.forEach(m=>{const h=m.geometry.parameters.height;if(Math.abs(h-.022)<1e-3)m.position.y=.011;else m.position.y=.061})}
 function visuals(t){const blink=Math.floor(t/400)%2===0,act=S.al.filter(a=>a.act||!a.ack);
  const red=act.some(a=>a.p<=2&&(a.act||!a.ack));TW.r.emissive.setHex(red&&blink?0xff2a1a:0x000000);TW.y.emissive.setHex(!S.run&&!red?0xffb000:(act.some(a=>a.p>2)&&blink?0xffb000:0));TW.g.emissive.setHex(S.run?0x22c55e:0);
@@ -351,7 +371,7 @@ function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(
 new ResizeObserver(resize).observe(view);resize();
 ik(tip);hmi();$('#load').hidden=true;log('Участок готов к пуску');requestAnimationFrame(tick);
 setTimeout(()=>{if(!S.run&&!S.al.length)start()},1500);
-window.__S=S;
+window.__S=S;window.__R=R;window.__ik=ik;window.__tip=tip;window.__cam=camera;window.__ctl=controls;
 }
 </script>
 </body>
