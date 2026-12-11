@@ -157,7 +157,7 @@ reg('curtain','Световая завеса',curtain);
 /* робот KUKA KR 120 R3100-2 — модель из CAD (KR_120_R3100-2_V02.stp, проект PalletVR), оси A1–A6 */
 const KIN={sh:.35,h2:.645,L1:1.35,a4:.115,L4:1.40,fl:.215};KIN.L2=Math.hypot(KIN.L4,KIN.a4);KIN.d=Math.atan2(KIN.a4,KIN.L4);
 const PIV={A2:[0,.645,.35],A3:[0,1.995,.35],A5:[0,2.11,1.75],A6:[0,2.11,1.95]};
-const GRP={'Станина':'base','Карусель':'j1','Балансир':'g2','Рука':'g3','Центральная рука':'g5',tool:'tool'};
+const GRP={'Станина':'base','Карусель':'j1','Балансир':'g2','Рука':'g3','Центральная рука':'g5'};
 const R={};R.root=new THREE.Group();scene.add(R.root);
 R.base=new THREE.Group();R.base.rotation.y=Math.PI/2;R.root.add(R.base);
 R.j1=new THREE.Group();R.root.add(R.j1);R.w1=new THREE.Group();R.w1.rotation.y=Math.PI/2;R.j1.add(R.w1);
@@ -168,29 +168,33 @@ R.g6=new THREE.Group();R.g6.position.set(0,0,PIV.A6[2]-PIV.A5[2]);R.g5.add(R.g6)
 R.mount=new THREE.Group();R.mount.position.set(0,0,.015);R.mount.rotation.y=-Math.PI/2;R.g6.add(R.mount);
 const KR=await (async()=>{try{const [man,buf]=await Promise.all([fetch('model/kr120.json').then(r=>r.json()),fetch('model/kr120.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>fetch('model/kr120.b64.txt').then(r=>r.text()).then(t=>Uint8Array.from(atob(t.trim()),c=>c.charCodeAt(0)).buffer))]);return{man,buf}}catch(e){return null}})();
 const OFF={base:[0,0,0],j1:[0,0,0],g2:PIV.A2,g3:PIV.A3,g5:PIV.A5,g6:PIV.A6};
-let GRIP=null;
-if(KR){for(const p of KR.man.parts){const q=new Int16Array(KR.buf,p.vo,p.vn*3),pos=new Float32Array(p.vn*3);let g=GRP[p.group]||'j1';if(p.id==='FlangeA6')g='g6';const o=OFF[g]||[0,0,0];
+const TM={};
+if(KR){for(const p of KR.man.parts){const q=new Int16Array(KR.buf,p.vo,p.vn*3),pos=new Float32Array(p.vn*3);
+ let g=p.group.startsWith('tool:')?p.group:(GRP[p.group]||'j1');if(p.id==='FlangeA6')g='g6';if(p.id==='WristA4')g='g3';if(p.id==='WristA5')g='g5';const o=OFF[g]||[0,0,0];
  for(let k=0;k<p.vn;k++){pos[k*3]=q[k*3]*KR.man.scale-o[0];pos[k*3+1]=q[k*3+1]*KR.man.scale-o[1];pos[k*3+2]=q[k*3+2]*KR.man.scale-o[2]}
  const idx=new Uint16Array(KR.buf,p.io,p.in);const c=new THREE.Color().setRGB(...p.color,THREE.SRGBColorSpace);const orange=p.color[0]>.8&&p.color[1]<.5;
- const mk=(ix,ps,grp)=>{let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(ps,3));geo.setIndex(new THREE.BufferAttribute(ix,1));geo=toCreasedNormals(geo,Math.PI/5);
-  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:orange?.42:.55,metalness:orange?.05:.35}));m.castShadow=m.receiveShadow=true;m.userData.part=p.name;
-  if(grp==='tool')GRIP=m;else({base:R.base,j1:R.w1,g2:R.g2,g3:R.g3,g5:R.g5,g6:R.g6})[grp].add(m)};
- if(p.id==='Wrist'){/* корпус оси A4 — к руке, кисть A5 — отдельно */const a=[],b=[];for(let k=0;k<idx.length;k+=3){const zc=(pos[idx[k]*3+2]+pos[idx[k+1]*3+2]+pos[idx[k+2]*3+2])/3;(zc<-.06?a:b).push(idx[k],idx[k+1],idx[k+2])}
-  const p3=new Float32Array(pos.length);for(let k=0;k<p.vn;k++){p3[k*3]=pos[k*3];p3[k*3+1]=pos[k*3+1]+PIV.A5[1]-PIV.A3[1];p3[k*3+2]=pos[k*3+2]+PIV.A5[2]-PIV.A3[2]}
-  mk(new Uint16Array(a),p3,'g3');mk(new Uint16Array(b),pos,'g5')}
- else mk(idx,pos,g)}}
+ let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setIndex(new THREE.BufferAttribute(idx,1));geo=toCreasedNormals(geo,Math.PI/5);
+ const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:orange?.42:.5,metalness:orange?.05:.3}));m.castShadow=m.receiveShadow=true;m.userData.part=p.id;
+ if(g.startsWith('tool:')){const k=g.slice(5);(TM[k]=TM[k]||new THREE.Group()).add(m)}else({base:R.base,j1:R.w1,g2:R.g2,g3:R.g3,g5:R.g5,g6:R.g6})[g].add(m)}}
 else{cyl(.45,.5,.6,MAT.kuka,0,.3,0,R.base);box(1.35,.3,.3,MAT.kuka,0,.67,0,R.g2);box(.3,.26,1.4,MAT.kuka,0,.1,.7,R.g3)}
 reg('robot','Робот KUKA KR 120 R3100-2',R.root);
 /* захваты */
-function tool(kind){const g=new THREE.Group();
- if(kind==='vac'){if(GRIP){const w=new THREE.Group();w.rotation.y=Math.PI/2;w.add(GRIP);g.add(w);g.userData.len=.28}else{box(.05,.9,.55,MAT.dark,.2,0,0,g);g.userData.len=.3}}
- if(kind==='nail'){box(.18,.12,.12,MAT.steel,.09,0,0,g);box(.32,.26,.24,M(0x2f3b4a),.34,0,0,g);const n=cyl(.03,.03,.12,MAT.steel,.56,0,0,g);n.rotation.z=Math.PI/2;g.userData.len=.62}
- if(kind==='cam'){box(.18,.12,.12,MAT.steel,.09,0,0,g);box(.06,.5,.2,MAT.dark,.2,0,0,g);[-.22,.22].forEach(y=>box(.28,.05,.16,MAT.steel,.36,y,0,g));g.userData.len=.5}
- g.userData.kind=kind;return g}
+/* захваты участка (АИРП): модели и рабочие точки из models.json проекта PalletVR */
+const TCP={vac:[0,0,.27],nail:[-.2551,.0498,.4532],cam:[.1695,0,.432]};
+function tool(kind){const g=new THREE.Group(),t=TCP[kind];
+ if(TM[kind]){const w=new THREE.Group();w.rotation.y=Math.PI/2;w.add(TM[kind]);g.add(w)}
+ else if(kind==='vac')box(.27,.2,.44,MAT.dark,.135,0,0,g);else if(kind==='nail')box(.45,.3,1.4,MAT.steel,.22,0,0,g);else box(.45,.3,.5,MAT.dark,.22,0,0,g);
+ g.userData.len=t[2];g.userData.kind=kind;const m=new THREE.Object3D();m.position.set(t[2],t[1],-t[0]);g.add(m);g.userData.tcp=m;return g}
 const TOOLS={vac:tool('vac'),nail:tool('nail'),cam:tool('cam')};
-const rack=new THREE.Group();scene.add(rack);rack.position.set(0,0,-2.35);box(2.2,.06,.5,MAT.dark,0,1.25,0,rack);[-1.05,1.05].forEach(x=>box(.08,1.25,.08,MAT.dark,x,.62,0,rack));
-const SLOT={vac:new THREE.Vector3(-.65,1.28,-2.35),nail:new THREE.Vector3(0,1.28,-2.35),cam:new THREE.Vector3(.65,1.28,-2.35)};
-function park(k){const t=TOOLS[k];scene.add(t);t.position.copy(SLOT[k]).add(new THREE.Vector3(0,t.userData.len+.02,0));t.rotation.set(0,0,-Math.PI/2)}
+/* стойка смены захватов: алюминиевый профиль, захваты висят фланцем вверх */
+const rack=new THREE.Group();scene.add(rack);rack.position.set(0,0,-2.45);const ALU=M(0xcdd1d6,{roughness:.35,metalness:.75});const NY=1.05;
+[-.26,.26].forEach(z=>{box(2.3,.03,.03,ALU,0,NY-.03,z,rack);box(2.2,.045,.045,ALU,0,.14,z,rack);[-1.1,1.1].forEach(x=>box(.045,NY-.03,.045,ALU,x,(NY-.03)/2,z,rack))});
+[-1.1,1.1].forEach(x=>{[NY-.08,.6,.14].forEach(y=>box(.045,.035,.56,ALU,x,y,0,rack))});
+const SLOT={vac:new THREE.Vector3(-.7,NY,-2.45),nail:new THREE.Vector3(0,NY,-2.45),cam:new THREE.Vector3(.7,NY,-2.45)};
+Object.values(SLOT).forEach(v=>{const r=cyl(.11,.11,.02,M(0xf26b0f,{roughness:.6}),v.x-rack.position.x,NY-.005,0,rack)});
+const plate=(t1,t2,w,h)=>{const c=document.createElement('canvas');c.width=768;c.height=Math.round(768*h/w);const x=c.getContext('2d');const gr=x.createLinearGradient(0,0,0,c.height);gr.addColorStop(0,'#c9cdd1');gr.addColorStop(1,'#aab0b5');x.fillStyle=gr;x.fillRect(0,0,c.width,c.height);x.strokeStyle='#333';x.lineWidth=5;x.strokeRect(10,10,c.width-20,c.height-20);x.fillStyle='#151515';x.textAlign='center';x.font='700 64px system-ui,Arial';x.fillText(t1,c.width/2,c.height*.5);x.font='400 34px system-ui,Arial';x.fillText(t2,c.width/2,c.height*.5+52);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tx,roughness:.5,metalness:.3}));return m};
+{const p=plate('СТОЙКА СМЕНЫ ЗАХВАТОВ','1 — вакуумный · 2 — гвоздезабивной · 3 — кулачковый',.5,.16);p.position.set(1.13,.6,0);p.rotation.y=Math.PI/2;rack.add(p)}
+function park(k){const t=TOOLS[k];scene.add(t);t.position.copy(SLOT[k]);t.rotation.set(0,0,-Math.PI/2)}
 park('nail');park('cam');let curTool=TOOLS.vac;R.mount.add(curTool);
 reg('rack','Стойка смены захватов',rack);
 /* кондуктор */
@@ -199,10 +203,31 @@ const cond=new THREE.Group();scene.add(cond);cond.position.set(0,0,1.95);box(1.5
 const build=new THREE.Group();build.position.set(0,.75,1.95);scene.add(build);reg('cond','Кондуктор',cond);
 /* кантователь */
 const kant=new THREE.Group();scene.add(kant);kant.position.set(1.75,0,-1.45);box(1.4,.1,.9,MAT.steel,0,.6,0,kant);box(1.2,.55,.12,MAT.dark,0,.3,-.38,kant);box(1.2,.55,.12,MAT.dark,0,.3,.38,kant);reg('kant','Кантователь',kant);
-/* тары-тележки */
-const CARTS=[{id:'c1',n:'Доски 1200×145/100',p:[-2.25,.55],cap:48,per:7,item:'board'},{id:'c2',n:'Доски 800×145',p:[-1.65,1.75],cap:30,per:3,item:'board8'},{id:'c3',n:'Шашки 145×145/100',p:[-2.05,-1.05],cap:45,per:9,item:'block'}];
-CARTS.forEach(c=>{const g=new THREE.Group();scene.add(g);g.position.set(c.p[0],0,c.p[1]);box(1.35,.12,.95,MAT.blue,0,.18,0,g);[[-.55,-.38],[.55,-.38],[-.55,.38],[.55,.38]].forEach(([x,z])=>cyl(.07,.07,.06,MAT.black,x,.07,z,g).rotation.x=Math.PI/2);
- [-.6,.6].forEach(x=>box(.05,.75,.95,MAT.blue,x,.6,0,g));c.fill=box(1.1,.5,.85,c.item==='block'?MAT.wood:MAT.wood2,0,.49,0,g);c.g=g;c.lv=c.cap;reg(c.id,'Тара: '+c.n,g)});
+/* тары-тележки участка: столешница на ножках (AMR заезжает снизу), доски — стопками, шашки — в кассетах */
+const PED=.4,BFR=M(0x2661bf,{roughness:.45,metalness:.3}),TOPM=M(0xb8bcc0,{roughness:.6,metalness:.3}),WHITE=M(0xeef0f2,{roughness:.4,metalness:.4});
+function cartBody(g,sx,sz){box(sx,.04,sz,TOPM,0,PED-.02,0,g);[-1,1].forEach(k=>box(sx,.07,.05,BFR,0,PED-.075,k*(sz/2-.03),g));
+ [-1,1].forEach(a=>[-1,1].forEach(b=>{const x=a*(sx/2-.04),z=b*(sz/2-.04);box(.06,PED-.04,.06,BFR,x,(PED-.04)/2,z,g);box(.12,.016,.12,MAT.dark,x,.008,z,g)}))}
+const tB=new THREE.Group();scene.add(tB);tB.position.set(-2.3,0,.55);cartBody(tB,1.5,1.2);
+[-.42,-.15,.15,.42].forEach(z=>[-.45,.45].forEach(x=>box(.03,.48,.03,WHITE,x,PED+.24,z,tB)));
+{const p=plate('ТАРА ДЛЯ ДОСОК','1200×145 · 1200×100 · 800×145',.45,.13);p.position.set(.45,PED-.075,.607);tB.add(p)}
+const tK=new THREE.Group();scene.add(tK);tK.position.set(-2.05,0,-1.1);tK.rotation.y=Math.PI/2;cartBody(tK,1.5,2.6);
+[-.62,-.435,-.09,.09,.435,.62].forEach(x=>{box(.012,.04,1.1,ALU,x,PED+.02,.63,tK);box(.012,.04,1.1,ALU,x,PED+.02,-.63,tK)});
+box(1.3,.04,.012,MAT.yellow,0,PED+.02,.094,tK);box(1.3,.04,.012,MAT.yellow,0,PED+.02,-.117,tK);
+{const p=plate('КАССЕТЫ ШАШЕК 78 мм','145×145 · 145×100',.5,.14);p.position.set(0,PED-.14,1.308);tK.add(p)}
+/* запасы: c1 — доски 1200 (145 и 100), c2 — доски 800×145, c3 — шашки */
+const CARTS=[{id:'c1',n:'Доски 1200×145/100',cap:48,g:tB},{id:'c2',n:'Доски 800×145',cap:24,g:tB},{id:'c3',n:'Шашки 145×145/100',cap:45,g:tK}];
+CARTS.forEach(c=>{c.lv=c.cap;c.vis=new THREE.Group();c.g.add(c.vis)});
+const WOODM=[MAT.wood,MAT.wood2,M(0xd1ab78,{roughness:.85})];
+function cartVis(c){c.vis.clear();const k=c.lv/c.cap;
+ if(c.id==='c1'){const n=Math.round(24*k);for(let i=0;i<n;i++){box(1.2,.021,.145,WOODM[i%3],0,PED+.011+i*.022,.3,c.vis);box(1.2,.021,.1,WOODM[(i+1)%3],0,PED+.011+i*.022,0,c.vis)}}
+ if(c.id==='c2'){const n=Math.round(24*k);for(let i=0;i<n;i++)box(.8,.021,.145,WOODM[i%3],.1,PED+.011+i*.022,-.3,c.vis)}
+ if(c.id==='c3'){const r1=Math.round(5*k),r2=Math.round(10*k);
+  for(let r=0;r<r1;r++)BX.forEach((x,i)=>box(.145,.078,.145,WOODM[(r+i)%3],x,PED+.039,.17+r*.15,c.vis));
+  for(let r=0;r<r2;r++)BX.forEach((x,i)=>box(.145,.078,.1,WOODM[(r+i)%3],x,PED+.039,-.17-r*.105,c.vis))}}
+function pickAt(c){const k=c.lv/c.cap,v=new THREE.Vector3();
+ if(c.id==='c1')v.set(0,PED+.022*Math.round(24*k)+.01,.15);if(c.id==='c2')v.set(.1,PED+.022*Math.round(24*k)+.01,-.3);if(c.id==='c3')v.set(0,PED+.08,.17);
+ c.g.updateMatrixWorld(true);return c.g.localToWorld(v)}
+reg('c1','Тара для досок',tB);reg('c3','Кассеты шашек',tK);
 /* рольганг и AMR */
 const conv=new THREE.Group();scene.add(conv);const CZ=0.95;box(4.4,.08,.06,MAT.dark,4.2,.4,CZ-.52,conv);box(4.4,.08,.06,MAT.dark,4.2,.4,CZ+.52,conv);
 for(let x=2.1;x<=6.3;x+=.14){const r=cyl(.04,.04,1.0,MAT.steel,x,.45,CZ,conv,12);r.rotation.x=Math.PI/2}for(let x=2.2;x<=6.3;x+=1.0){box(.06,.4,.06,MAT.dark,x,.2,CZ-.5,conv);box(.06,.4,.06,MAT.dark,x,.2,CZ+.5,conv)}
@@ -220,23 +245,24 @@ const sp=new THREE.Group();scene.add(sp);sp.position.set(2.5,0,4.05);box(.06,1.1
 /* человек (для аварии световой завесы) */
 const man=new THREE.Group();scene.add(man);cyl(.17,.17,.95,M(0x2f3b4a),0,.48,0,man);cyl(.2,.2,.55,M(0xff7a1a),0,1.2,0,man);const head=new THREE.Mesh(new THREE.SphereGeometry(.13,16,12),M(0xe8c3a0));head.position.y=1.62;head.castShadow=true;man.add(head);const helmet=new THREE.Mesh(new THREE.SphereGeometry(.14,16,8,0,Math.PI*2,0,Math.PI/2),MAT.yellow);helmet.position.y=1.66;man.add(helmet);
 const MAN_OUT=new THREE.Vector3(.4,0,6.2),MAN_IN=new THREE.Vector3(.2,0,2.75);man.position.copy(MAN_OUT);man.visible=false;
-/* искра прибивки */
-const spark=new THREE.PointLight(0xffd27a,0,2.5);scene.add(spark);
 
 /* ---------- кинематика ---------- */
 const tip=new THREE.Vector3(1.2,1.4,1.0);let yaw=0;
-function ik(T){const len=curTool.userData.len+KIN.fl;const W=new THREE.Vector3(T.x,T.y+len,T.z);const a=Math.atan2(W.z,W.x);R.j1.rotation.y=-a;
+function ik0(T){const len=curTool.userData.len+KIN.fl;const W=new THREE.Vector3(T.x,T.y+len,T.z);const a=Math.atan2(W.z,W.x);R.j1.rotation.y=-a;
  const r=Math.hypot(W.x,W.z)-KIN.sh,h=W.y-KIN.h2;let D=(r*r+h*h-KIN.L1*KIN.L1-KIN.L2*KIN.L2)/(2*KIN.L1*KIN.L2);D=Math.max(-1,Math.min(1,D));const q3=-Math.acos(D);const q2=Math.atan2(h,r)-Math.atan2(KIN.L2*Math.sin(q3),KIN.L1+KIN.L2*Math.cos(q3));
  const fe=q2+q3-KIN.d,phi=Math.PI/2-q2,psi=-fe-phi,chi=fe+Math.PI/2;
  R.g2.rotation.x=phi;R.g3.rotation.x=psi;R.g5.rotation.x=chi;R.g6.rotation.z=yaw;return[a,phi,psi,0,chi,yaw]}
-
+/* рабочая точка захвата смещена от оси фланца — доводим двумя итерациями */
+const _T=new THREE.Vector3(),_E=new THREE.Vector3();
+function ik(T){_T.copy(T);let q;for(let i=0;i<3;i++){q=ik0(_T);R.root.updateMatrixWorld(true);curTool.userData.tcp.getWorldPosition(_E);_E.subVectors(T,_E);if(_E.lengthSq()<1e-6)break;_T.add(_E)}return q}
 /* ---------- цикл SBORKA_EUR ---------- */
 const P=(x,y,z)=>new THREE.Vector3(x,y,z);
 const BOARDS={bot:[[-.35,.1],[0,.145],[.35,.1]],deck:[[-.3275,.145],[-.16,.1],[0,.145],[.16,.1],[.3275,.145]]};
 const BX=[-.5275,0,.5275],BZ=[-.3275,0,.3275];
 let carry=null;function setCarry(m,pal){if(carry){R.mount.remove(carry);carry=null}if(m){carry=m;R.mount.add(m);m.position.set(curTool.userData.len,0,0);if(pal){m.rotation.z=Math.PI/2;m.position.x+=.144}}}
-function cartTop(c){return .25+.5*c.lv/c.cap+.02}
-function takeFrom(id,n){const c=CARTS.find(x=>x.id===id);c.lv=Math.max(0,c.lv-n);c.fill.scale.y=Math.max(.02,c.lv/c.cap);c.fill.position.y=.24+.25*c.fill.scale.y}
+function takeFrom(id,n){const c=CARTS.find(x=>x.id===id);c.lv=Math.max(0,c.lv-n);cartVis(c)}
+CARTS.forEach(cartVis);
+const NAILM=M(0x2a2c2f,{roughness:.4,metalness:.8});function nail(x,y,z){const h=cyl(.005,.005,.003,NAILM,x,y,z,build,10);h.castShadow=false;h.userData.nail=1}
 const condTop=()=>P(0,.75+.16,1.95);
 function steps(){const Q=[];const mv=(to,d=1.6)=>Q.push({t:'mv',to,d});const fn=(f,d=0)=>Q.push({t:'fn',f,d});const op=n=>Q.push({t:'fn',f:()=>{S.op=n},d:0});
  const change=k=>{fn(()=>{});Q.push({t:'chg',k})};
@@ -244,14 +270,14 @@ function steps(){const Q=[];const mv=(to,d=1.6)=>Q.push({t:'mv',to,d});const fn=
  for(let r=0;r<3;r++){op('Шашки → кондуктор, ряд '+(r+1));fn(()=>{});Q.push({t:'pick',cart:'c3'});fn(()=>{setCarry(blocksMesh());takeFrom('c3',3);if(CARTS[2].lv<=0)raise('EMPTY')});mv(P(BX[r],.95,1.95));fn(()=>{setCarry(null);for(const z of BZ){const b=box(.145,.078,z?.145:.1,MAT.wood,BX[r],.039,z,build)}})}
  op('Нижние доски → кондуктор');Q.push({t:'pick',cart:'c1'});fn(()=>{setCarry(boardsMesh(3,1.2));takeFrom('c1',3)});mv(P(0,1.0,1.95));fn(()=>{setCarry(null);BOARDS.bot.forEach(([z,w])=>box(1.2,.022,w,MAT.wood2,0,.089,z,build))});
  op('Смена захвата → гвоздезабивной');change('nail');
- op('Прибивка нижних досок, 9 точек');for(const x of BX)for(const z of BZ){mv(P(x,1.05,1.95+z),.45);fn(()=>{spark.position.set(x,.95,1.95+z);spark.intensity=6;setTimeout(()=>spark.intensity=0,120);S.nails++},.12)}
+ op('Прибивка нижних досок, 9 точек');for(const x of BX)for(const z of BZ){mv(P(x,1.05,1.95+z),.45);fn(()=>{nail(x,.101,z);S.nails++},.12)}
  op('Смена захвата → кулачковый');change('cam');
  op('Переворот лыж на кантователе');mv(P(0,1.05,1.95),1);fn(()=>{S.flip=1});mv(P(1.75,1.0,-1.45),1.8);fn(()=>{},.3);fn(()=>{S.flip=2},1.2);mv(P(0,1.05,1.95),1.8);fn(()=>{S.flip=3});
  op('Смена захвата → вакуумный');change('vac');
  op('Поперечные доски 800');Q.push({t:'pick',cart:'c2'});fn(()=>{setCarry(boardsMesh(3,.8,true));takeFrom('c2',3)});mv(P(0,1.0,1.95));fn(()=>{setCarry(null);BX.forEach(x=>box(.145,.022,.8,MAT.wood2,x,.111,0,build))});
  op('Доски настила');Q.push({t:'pick',cart:'c1'});fn(()=>{setCarry(boardsMesh(5,1.2));takeFrom('c1',5)});mv(P(0,1.05,1.95));fn(()=>{setCarry(null);BOARDS.deck.forEach(([z,w])=>box(1.2,.022,w,MAT.wood,0,.133,z,build))});
  op('Смена захвата → гвоздезабивной');change('nail');
- op('Сшивка настила, 15 точек');for(const x of BX)for(const z of [-.3275,-.16,0,.16,.3275]){mv(P(x,1.1,1.95+z),.4);fn(()=>{spark.position.set(x,.98,1.95+z);spark.intensity=6;setTimeout(()=>spark.intensity=0,120);S.nails++},.1)}
+ op('Сшивка настила, 15 точек');for(const x of BX)for(const z of [-.3275,-.16,0,.16,.3275]){mv(P(x,1.1,1.95+z),.4);fn(()=>{nail(x,.145,z);S.nails++},.1)}
  op('Смена захвата → вакуумный');change('vac');
  op('Поддон → рольганг');mv(P(0,1.05,1.95),1);fn(()=>{setCarry(palletMesh(),1);build.clear()});mv(P(2.35,.75,CZ),1.8);fn(()=>{setCarry(null);launchPallet()});
  op('Возврат в исходное');mv(P(1.0,1.6,.6),1.2);fn(()=>{S.cnt++;const c=(performance.now()-S.cycStart)/1000;S.lastCyc=c*4/60;S.cycStart=performance.now();log('Поддон № '+S.cnt+' собран, цикл '+f(S.lastCyc)+' мин')});
@@ -299,15 +325,15 @@ let last=performance.now();
 function tick(t){const dt=Math.min(.05,(t-last)/1000);last=t;
  if(S.run){
   if(!cur){if(!Q.length)Q=steps();cur=Q.shift();cur.e=0;cur.from=tip.clone();
-   if(cur.t==='pick'){const c=CARTS.find(x=>x.id===cur.cart);cur.t='mv';cur.to=P(c.p[0],cartTop(c),c.p[1]);cur.d=1.7}
+   if(cur.t==='pick'){const c=CARTS.find(x=>x.id===cur.cart);cur.t='mv';cur.to=pickAt(c);cur.d=1.7}
    if(cur.t==='chg'){if(curTool.userData.kind===cur.k){cur=null}else{cur.ph=0;cur.e=0}}}
   if(cur){cur.e+=dt;
    if(cur.t==='mv'){const k=Math.min(1,cur.e/cur.d),a=cur.from,b=cur.to,hy=Math.max(a.y,b.y)+.35,s=k*k*(3-2*k);
     tip.set(a.x+(b.x-a.x)*s,(k<.5?a.y+(hy-a.y)*Math.sin(Math.PI*k):hy+(b.y-hy)*Math.sin(Math.PI*(k-.5))),a.z+(b.z-a.z)*s);if(k>=1)cur=null}
    else if(cur.t==='fn'){if(!cur.done){cur.f();cur.done=1}if(cur.e>=cur.d)cur=null}
    else if(cur.t==='chg'){const old=curTool.userData.kind,sl=SLOT[old],sn=SLOT[cur.k];
-    if(cur.ph===0){cur.from=cur.from||tip.clone();const k=Math.min(1,cur.e/1.4);tip.lerpVectors(cur.from,P(sl.x,sl.y+.02,sl.z),k*k*(3-2*k));if(k>=1){R.mount.remove(curTool);park(old);curTool=TOOLS[cur.k];cur.ph=1;cur.e=0;cur.from=tip.clone()}}
-    else{const k=Math.min(1,cur.e/1.0);tip.lerpVectors(cur.from,P(sn.x,sn.y+.02,sn.z),k);if(k>=1){scene.remove(curTool);R.mount.add(curTool);curTool.position.set(0,0,0);curTool.rotation.set(0,0,0);cur=null}}}}
+    if(cur.ph===0){cur.from=cur.from||tip.clone();const k=Math.min(1,cur.e/1.4);tip.lerpVectors(cur.from,P(sl.x,sl.y+.02-TOOLS[old].userData.len,sl.z),k*k*(3-2*k));if(k>=1){R.mount.remove(curTool);park(old);curTool=TOOLS[cur.k];cur.ph=1;cur.e=0;cur.from=tip.clone()}}
+    else{const k=Math.min(1,cur.e/1.0);tip.lerpVectors(cur.from,P(sn.x,sn.y+.02-TOOLS[cur.k].userData.len,sn.z),k);if(k>=1){scene.remove(curTool);R.mount.add(curTool);curTool.position.set(0,0,0);curTool.rotation.set(0,0,0);cur=null}}}}
   S.vac=(carry&&curTool.userData.kind==='vac')?-.72+(Math.random()-.5)*.02:0;S.tA3=Math.min(64,S.tA3+dt*.05);
   if(!S.al.some(a=>!a.ack)){S.faultT=(S.faultT||0)+dt;if(S.faultT>5){const pool=eligible();if(pool.length){let id=pool[Math.floor(Math.random()*pool.length)];if(id===S.lastFault&&pool.length>1)id=pool.find(x=>x!==id);S.lastFault=id;S.faultT=0;if(id==='TEMP')S.tA3=78;raise(id)}}}else S.faultT=0}
  else S.vac=0;
@@ -315,10 +341,10 @@ function tick(t){const dt=Math.min(.05,(t-last)/1000);last=t;
  S.al.forEach(a=>{if(a.act&&a.clrAt&&t>a.clrAt){if(a.id==='TEMP')S.tA3=58;if(a.id==='PRESS')S.pDrop=false;clearAl(a.id)}});
  S.press+=((S.pDrop?4.5:6.2)-S.press)*Math.min(1,dt*.8);
  if(man.visible){S.manT+=dt;const k=S.manT<2?S.manT/2:S.manT<6?1:Math.max(0,1-(S.manT-6)/2);man.position.lerpVectors(MAN_OUT,MAN_IN,k);if(S.manT>8){man.visible=false;clearAl('CURT')}}
- if(S.amr){S.amrT+=dt;const c=CARTS[2];if(S.amrT>5){c.lv=c.cap;c.fill.scale.y=1;c.fill.position.y=.49;S.amr=0;clearAl('EMPTY');log('Тара шашек заменена')}}
+ if(S.amr){S.amrT+=dt;const c=CARTS[2];if(S.amrT>5){c.lv=c.cap;cartVis(c);S.amr=0;clearAl('EMPTY');log('Тара шашек заменена')}}
  if(S.flip===2){build.rotation.x=Math.min(Math.PI,build.rotation.x+dt*3)}else if(S.flip===3){build.position.set(0,.75,1.95);build.rotation.x=0;S.flip=0;fixFlip()}if(S.flip===1||S.flip===2)build.position.set(tip.x,tip.y-.1,tip.z);
  ik(tip);moveFlow(dt);visuals(t);controls.update();renderer.render(scene,camera);requestAnimationFrame(tick)}
-function fixFlip(){/* после переворота: нижние доски вниз, шашки сверху */build.children.forEach(m=>{const h=m.geometry.parameters.height;if(Math.abs(h-.022)<1e-3)m.position.y=.011;else m.position.y=.061})}
+function fixFlip(){/* после переворота: нижние доски вниз, шашки сверху */build.children.filter(m=>m.userData.nail).forEach(m=>build.remove(m));build.children.forEach(m=>{const h=m.geometry.parameters.height;if(Math.abs(h-.022)<1e-3)m.position.y=.011;else m.position.y=.061})}
 function visuals(t){const blink=Math.floor(t/400)%2===0,act=S.al.filter(a=>a.act||!a.ack);
  const red=act.some(a=>a.p<=2&&(a.act||!a.ack));TW.r.emissive.setHex(red&&blink?0xff2a1a:0x000000);TW.y.emissive.setHex(!S.run&&!red?0xffb000:(act.some(a=>a.p>2)&&blink?0xffb000:0));TW.g.emissive.setHex(S.run?0x22c55e:0);
  const hot=new Set(act.filter(a=>a.act).map(a=>AD[a.id].eq));
