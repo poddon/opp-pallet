@@ -166,7 +166,7 @@ R.g3=new THREE.Group();R.g3.position.set(0,PIV.A3[1]-PIV.A2[1],PIV.A3[2]-PIV.A2[
 R.g5=new THREE.Group();R.g5.position.set(0,PIV.A5[1]-PIV.A3[1],PIV.A5[2]-PIV.A3[2]);R.g3.add(R.g5);
 R.g6=new THREE.Group();R.g6.position.set(0,0,PIV.A6[2]-PIV.A5[2]);R.g5.add(R.g6);
 R.mount=new THREE.Group();R.mount.position.set(0,0,.015);R.mount.rotation.y=-Math.PI/2;R.g6.add(R.mount);
-const KR=await (async()=>{try{const [man,buf]=await Promise.all([fetch('model/kr120.json').then(r=>r.json()),fetch('model/kr120.bin').then(r=>r.arrayBuffer())]);return{man,buf}}catch(e){return null}})();
+const KR=await (async()=>{try{const [man,buf]=await Promise.all([fetch('model/kr120.json').then(r=>r.json()),fetch('model/kr120.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>fetch('model/kr120.b64.txt').then(r=>r.text()).then(t=>Uint8Array.from(atob(t.trim()),c=>c.charCodeAt(0)).buffer))]);return{man,buf}}catch(e){return null}})();
 const OFF={base:[0,0,0],j1:[0,0,0],g2:PIV.A2,g3:PIV.A3,g5:PIV.A5,g6:PIV.A6};
 let GRIP=null;
 if(KR){for(const p of KR.man.parts){const q=new Int16Array(KR.buf,p.vo,p.vn*3),pos=new Float32Array(p.vn*3);let g=GRP[p.group]||'j1';if(p.id==='FlangeA6')g='g6';const o=OFF[g]||[0,0,0];
@@ -317,7 +317,7 @@ function tick(t){const dt=Math.min(.05,(t-last)/1000);last=t;
  if(man.visible){S.manT+=dt;const k=S.manT<2?S.manT/2:S.manT<6?1:Math.max(0,1-(S.manT-6)/2);man.position.lerpVectors(MAN_OUT,MAN_IN,k);if(S.manT>8){man.visible=false;clearAl('CURT')}}
  if(S.amr){S.amrT+=dt;const c=CARTS[2];if(S.amrT>5){c.lv=c.cap;c.fill.scale.y=1;c.fill.position.y=.49;S.amr=0;clearAl('EMPTY');log('Тара шашек заменена')}}
  if(S.flip===2){build.rotation.x=Math.min(Math.PI,build.rotation.x+dt*3)}else if(S.flip===3){build.position.set(0,.75,1.95);build.rotation.x=0;S.flip=0;fixFlip()}if(S.flip===1||S.flip===2)build.position.set(tip.x,tip.y-.1,tip.z);
- if(!window.__freeze)ik(tip);moveFlow(dt);visuals(t);controls.update();renderer.render(scene,camera);requestAnimationFrame(tick)}
+ ik(tip);moveFlow(dt);visuals(t);controls.update();renderer.render(scene,camera);requestAnimationFrame(tick)}
 function fixFlip(){/* после переворота: нижние доски вниз, шашки сверху */build.children.forEach(m=>{const h=m.geometry.parameters.height;if(Math.abs(h-.022)<1e-3)m.position.y=.011;else m.position.y=.061})}
 function visuals(t){const blink=Math.floor(t/400)%2===0,act=S.al.filter(a=>a.act||!a.ack);
  const red=act.some(a=>a.p<=2&&(a.act||!a.ack));TW.r.emissive.setHex(red&&blink?0xff2a1a:0x000000);TW.y.emissive.setHex(!S.run&&!red?0xffb000:(act.some(a=>a.p>2)&&blink?0xffb000:0));TW.g.emissive.setHex(S.run?0x22c55e:0);
@@ -371,7 +371,7 @@ function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(
 new ResizeObserver(resize).observe(view);resize();
 ik(tip);hmi();$('#load').hidden=true;log('Участок готов к пуску');requestAnimationFrame(tick);
 setTimeout(()=>{if(!S.run&&!S.al.length)start()},1500);
-window.__S=S;window.__R=R;window.__ik=ik;window.__tip=tip;window.__cam=camera;window.__ctl=controls;
+
 }
 </script>
 </body>
