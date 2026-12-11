@@ -210,43 +210,41 @@ function toast(t,c){const el=$('#toast');el.textContent=t;el.className='toast '+
 
 /* ---------- уроки ---------- */
 const LESSONS=[
-{id:'login',title:'Вход в MES',desc:'бейдж и сменные задания',recap:['MES — система цеха: какое задание в работе, сколько выпущено, сколько брака и как загружено оборудование.','ERP планирует заказы, MES исполняет их на участках.','Вход — по QR-бейджу, задания приходят из 1С:ERP.'],steps:[
- {say:'Мур! Я <b>Барсик Иваныч</b>. Это <b>MES</b> — система цеха. 1С:ERP знает заказы и деньги, а MES знает, что происходит на участке прямо сейчас: какое задание в работе, сколько поддонов выпущено, сколько брака, почему стоит робот.',next:1},
- {t:'fab',code:'OP-017',say:'Войдите по бейджу: нажмите <b>«Сканер»</b> и наведите камеру на бейдж <b>OP-017</b>. Нет печатной метки — выберите её в списке под камерой.',on:'scan:OP-017'},
- {t:'jobs',say:'Это <b>сменные задания</b>. Их формирует 1С:ERP из заказов клиентов, а выполняет участок. Задание ЗД-0102 ждёт в очереди.',next:1},
- {t:'job-ЗД-0101',say:'Откройте задание <b>ЗД-0101</b>.',on:'open:ЗД-0101'},
- {t:'job-head',say:'План — <b>80 европоддонов</b> для заказа ОП00-000004 (ИП Гордеев). Тот же заказ вы видели в ERP-тренажёре.',next:1}]},
-{id:'kit',title:'Рабочее место и кассеты',desc:'QR участка и комплектация',recap:['Оператор подтверждает рабочее место QR-меткой участка.','Кассеты с заготовками сканируют при комплектации — MES сверяет их со спецификацией.','Заблокированную ОТК кассету MES не пропустит на сборку.'],steps:[
- {say:'Перед пуском оператор подтверждает <b>рабочее место</b> и комплектует участок <b>кассетами с заготовками</b>. MES проверит, то ли привезли.',next:1,skip:()=>!cj()||cj().id!=='ЗД-0101'},
+{id:'login',title:'Вход в MES',desc:'бейдж, задания',recap:['ERP планирует заказы, MES исполняет их в цехе.','Вход — по QR-бейджу.'],steps:[
+ {say:'<b>MES</b> — система цеха: что в работе, сколько выпущено, сколько брака.',next:1},
+ {t:'fab',code:'OP-017',say:'Нажмите <b>«Сканер»</b> и отсканируйте бейдж <b>OP-017</b>.',on:'scan:OP-017'},
+ {t:'jobs',say:'Сменные задания приходят из 1С:ERP.',next:1},
+ {t:'job-ЗД-0101',say:'Откройте <b>ЗД-0101</b>.',on:'open:ЗД-0101'},
+ {t:'job-head',say:'80 европоддонов по заказу ОП00-000004.',next:1}]},
+{id:'kit',title:'Рабочее место и кассеты',desc:'QR участка, комплектация',recap:['Рабочее место подтверждают меткой участка.','Кассеты сканируют — MES сверяет их со спецификацией.'],steps:[
  {t:'btn-start',say:'Нажмите <b>«Начать задание»</b>.',on:'stage:place',skip:()=>stageAfter('new')},
- {t:'fab',code:'UCH-03',say:'Сначала проверим защиту от ошибки: отсканируйте метку <b>другого участка — UCH-03</b> (линия раскроя).',on:e=>e==='scanerr:UCH-03'||e==='scan:UCH-10',skip:()=>stageAfter('place')},
- {t:'fab',code:'UCH-10',say:'MES не пустила: задание для участка 10. Теперь отсканируйте <b>UCH-10</b>.',on:'scan:UCH-10',skip:()=>stageAfter('place')},
- {t:'kit-list',say:'Это <b>комплектация</b> по ресурсной спецификации: доски, шашки и гвозди на 80 поддонов. Каждую позицию закрывают сканом кассеты.',next:1},
- {t:'fab',code:'KAS-0418',say:'Отсканируйте кассету <b>KAS-0418</b> с шашками 145×100.',on:e=>e==='scanerr:KAS-0418',skip:()=>stageAfter('kit')},
- {t:'fab',code:'KAS-0412',say:'Кассета <b>заблокирована ОТК</b> — влажность выше допуска. Ошибку поймали до сборки. Отсканируйте правильные метки: <b>KAS-0412…0416</b> и бункер <b>GV-01</b>.',on:'stage:ready',skip:()=>stageAfter('kit')}]},
-{id:'run',title:'Работа участка 10',desc:'простой и брак',recap:['Счётчик выпуска MES получает с участка после каждого поддона.','Каждый простой фиксируется с причиной — без этого не узнать, куда уходит время.','Камера контроля находит брак, оператор подтверждает.','Факт выпуска уходит в 1С:ERP без ручного ввода.'],steps:[
- {say:'Запускаем робота <b>KUKA KR 120</b> по программе <b>SBORKA_EUR</b>: настоящий цикл — около 3,5 минуты на поддон, в тренажёре время ускорено.',next:1,skip:()=>!cj()},
+ {t:'fab',code:'UCH-03',say:'Отсканируйте чужой участок — <b>UCH-03</b>.',on:e=>e==='scanerr:UCH-03'||e==='scan:UCH-10',skip:()=>stageAfter('place')},
+ {t:'fab',code:'UCH-10',say:'Не тот участок. Отсканируйте <b>UCH-10</b>.',on:'scan:UCH-10',skip:()=>stageAfter('place')},
+ {t:'kit-list',say:'Что нужно на 80 поддонов. Каждую строку закрывает скан кассеты.',next:1},
+ {t:'fab',code:'KAS-0418',say:'Отсканируйте <b>KAS-0418</b>.',on:e=>e==='scanerr:KAS-0418',skip:()=>stageAfter('kit')},
+ {t:'fab',code:'KAS-0412',say:'Кассета заблокирована ОТК. Отсканируйте <b>KAS-0412…0416</b> и <b>GV-01</b>.',on:'stage:ready',skip:()=>stageAfter('kit')}]},
+{id:'run',title:'Работа участка 10',desc:'простой, брак',recap:['Каждый простой — с причиной.','Брак подтверждает оператор.','Выпуск уходит в ERP сам.'],steps:[
  {t:'btn-run',say:'Нажмите <b>«Пуск участка»</b>.',on:'stage:run',skip:()=>stageAfter('ready')},
- {t:'run-panel',say:'Счётчик растёт: MES получает сигнал после каждого собранного поддона. Следите за участком…',on:'stage:stop'},
- {t:'stop-panel',say:'Участок встал — <b>простой</b>. Выберите причину (сработала световая завеса) и нажмите <b>«Квитировать и продолжить»</b>.',on:'ack'},
- {t:'run-panel',say:'Работаем дальше. Каждый поддон проверяет <b>камера контроля</b>…',on:'stage:defect'},
- {t:'defect-panel',say:'Камера нашла дефект. Посмотрите описание и отметьте <b>«Брак»</b>.',on:'defect:bad'},
- {t:'run-panel',say:'Продолжаем…',on:'stage:defect'},
- {t:'defect-panel',say:'Ещё один дефект — тоже <b>брак</b>.',on:'defect:bad'},
- {t:'run-panel',say:'Робот добирает план годными поддонами…',on:'stage:done'},
- {t:'btn-done',say:'План выполнен: 80 годных. Нажмите <b>«Передать выпуск в 1С:ERP»</b>.',on:'stage:sgp'},
- {t:'erp-note',say:'MES отправила в 1С:ERP <b>этап производства</b>: факт выпуска, брак и простой — без ручного ввода.',next:1}]},
-{id:'sgp',title:'Сдача на склад',desc:'ячейка СГП и AMR-10',recap:['Готовую партию размещают в ячейку склада по QR-метке.','MES не даст положить поддоны в занятую ячейку.','После размещения задание закрыто.'],steps:[
- {t:'fab',code:'SGP-B07',say:'Поддоны на рольганге, мобильная платформа <b>AMR-10</b> готова. Отсканируйте ячейку склада <b>SGP-B07</b>.',on:e=>e==='scanerr:SGP-B07'||e==='stage:closed',skip:()=>stageAfter('sgp')},
- {t:'fab',code:'SGP-B12',say:'B07 занята — MES не даст положить партию в занятую ячейку. Отсканируйте <b>SGP-B12</b>.',on:'stage:closed',skip:()=>stageAfter('sgp')},
- {t:'job-sum',say:'Задание закрыто: 80 годных, 2 брака, один простой, партия в ячейке B12. Всё это теперь видно мастеру и в ERP.',next:1}]},
-{id:'master',title:'Мастер смены: OEE',desc:'участки, простои, брак',recap:['Мастер видит состояние всех участков ОПП сразу.','OEE = доступность × производительность × качество.','Простои и брак с причинами разбирают на планёрке.'],steps:[
- {t:'fab',code:'MS-002',say:'Смените роль: отсканируйте бейдж мастера <b>MS-002</b>.',on:'scan:MS-002',skip:()=>S.role==='ms'},
- {t:'nav-st',say:'Откройте раздел <b>«Участки»</b>.',on:'open:st',skip:()=>S.view==='st'},
- {t:'st-list',say:'Это <b>маршрут ОПП</b> вживую: кто работает, кто на наладке, кто ждёт заготовок.',next:1},
+ {t:'run-panel',say:'Участок работает, время ускорено.',on:'stage:stop'},
+ {t:'stop-panel',say:'Простой. Выберите причину и нажмите <b>«Квитировать»</b>.',on:'ack'},
+ {t:'run-panel',say:'Работаем дальше.',on:'stage:defect'},
+ {t:'defect-panel',say:'Дефект. Нажмите <b>«Брак»</b>.',on:'defect:bad'},
+ {t:'run-panel',say:'Работаем дальше.',on:'stage:defect'},
+ {t:'defect-panel',say:'Ещё дефект — <b>«Брак»</b>.',on:'defect:bad'},
+ {t:'run-panel',say:'Добираем план.',on:'stage:done'},
+ {t:'btn-done',say:'Нажмите <b>«Передать выпуск в 1С:ERP»</b>.',on:'stage:sgp'},
+ {t:'erp-note',say:'В ERP ушёл этап производства.',next:1}]},
+{id:'sgp',title:'Сдача на склад',desc:'ячейка СГП',recap:['Партию кладут в ячейку по метке.','В занятую ячейку MES не пустит.'],steps:[
+ {t:'fab',code:'SGP-B07',say:'Отсканируйте ячейку <b>SGP-B07</b>.',on:e=>e==='scanerr:SGP-B07'||e==='stage:closed',skip:()=>stageAfter('sgp')},
+ {t:'fab',code:'SGP-B12',say:'Ячейка занята. Отсканируйте <b>SGP-B12</b>.',on:'stage:closed',skip:()=>stageAfter('sgp')},
+ {t:'job-sum',say:'Задание закрыто.',next:1}]},
+{id:'master',title:'Мастер смены: OEE',desc:'участки, простои',recap:['OEE = доступность × производительность × качество.'],steps:[
+ {t:'fab',code:'MS-002',say:'Отсканируйте бейдж мастера <b>MS-002</b>.',on:'scan:MS-002',skip:()=>S.role==='ms'},
+ {t:'nav-st',say:'Откройте <b>«Участки»</b>.',on:'open:st',skip:()=>S.view==='st'},
+ {t:'st-list',say:'Состояние всех участков ОПП.',next:1},
  {t:'st-10',say:'Откройте <b>участок 10</b>.',on:'open:st10'},
- {t:'oee',say:'<b>OEE</b> — общая эффективность оборудования: доступность (сколько не стоял) × производительность (насколько быстро) × качество (доля годных).',next:1},
- {t:'down-list',say:'Простои и брак с причинами — то, что мастер разбирает на планёрке. Мур, курс MES пройден!',next:1}]}
+ {t:'oee',say:'OEE = доступность × производительность × качество.',next:1},
+ {t:'down-list',say:'Простои и брак с причинами.',next:1}]}
 ];
 const ORDER=['new','place','kit','ready','run','stop','defect','done','sgp','closed'];
 const stageAfter=s=>{const j=J('ЗД-0101');return ORDER.indexOf(j.stage)>ORDER.indexOf(s)};
@@ -301,65 +299,63 @@ function oee(){const j=J('ЗД-0101'),run=j.made*ACT,down=j.downs.reduce((s,d)=>
  if(!j.made)return null;const A=run/(run+down),Pf=j.made*CYCLE/run,Q=j.good/j.made;return{A,P:Pf,Q,O:A*Pf*Q,run,down}}
 
 /* ---------- экраны ---------- */
-function vLogin(){return`<div class="card" style="text-align:center;margin-top:10px"><svg style="width:120px;height:120px"><use href="#cat"/></svg><h1 class="h" style="margin:6px 0">Вход в MES участка</h1><p class="sub" style="margin:0 0 14px">Отсканируйте свой QR-бейдж — камерой телефона или кнопкой «Сканер» внизу.</p>
- <button class="btn pri" data-a="scan"><svg><use href="#i-scan"/></svg>Сканировать бейдж</button></div>
- <div class="card"><b>Что такое MES</b><p style="margin:6px 0 0;color:var(--mute);font-size:15px">Система управления производством на уровне цеха. Она знает, какое задание сейчас в работе, сколько выпущено, каков брак и как загружено оборудование. Выше — 1С:ERP (заказы, склад, деньги), ниже — SCADA и контроллеры участков.</p></div>`}
+function vLogin(){return`<div class="card" style="text-align:center;margin-top:10px"><svg style="width:120px;height:120px"><use href="#cat"/></svg><h1 class="h" style="margin:6px 0">Вход в MES участка</h1><p class="sub" style="margin:0 0 14px">Отсканируйте бейдж.</p>
+ <button class="btn pri" data-a="scan"><svg><use href="#i-scan"/></svg>Сканировать бейдж</button></div>`}
 const SN={new:['Новое','s-info'],queue:['В очереди',''],place:['Рабочее место','s-warn'],kit:['Комплектация','s-warn'],ready:['Готово к пуску','s-warn'],run:['Выполняется','s-ok'],stop:['Простой','s-bad'],defect:['Контроль качества','s-bad'],done:['План выполнен','s-ok'],sgp:['Сдача на склад','s-warn'],closed:['Закрыто','']};
-function vJobs(){return`<h1 class="h">Сменные задания</h1><p class="sub">Смена 1 · участок 10 · из 1С:ERP</p><div data-t="jobs">${S.jobs.map(j=>{const s=SN[j.stage];return`<button class="card job" data-a="job" data-v="${j.id}" data-t="job-${j.id}"><div class="t"><b>${j.id}</b><span class="chip ${s[1]}"><span class="dot"></span>${s[0]}</span></div><div>${esc(j.item)} · <b>${j.plan} шт</b></div><p>${j.order!=='—'?'Заказ '+j.order+' · ':''}${esc(j.client)} · ${j.uch===10?'Участок 10':'Линия раскроя'}</p><div class="bar"><i style="width:${Math.min(100,j.good/j.plan*100)}%"></i></div></button>`}).join('')}</div>`}
+function vJobs(){return`<h1 class="h">Сменные задания</h1><p class="sub">Участок 10</p><div data-t="jobs">${S.jobs.map(j=>{const s=SN[j.stage];return`<button class="card job" data-a="job" data-v="${j.id}" data-t="job-${j.id}"><div class="t"><b>${j.id}</b><span class="chip ${s[1]}"><span class="dot"></span>${s[0]}</span></div><div>${esc(j.item)} · <b>${j.plan} шт</b></div><p>${j.order!=='—'?'Заказ '+j.order+' · ':''}${esc(j.client)} · ${j.uch===10?'Участок 10':'Линия раскроя'}</p><div class="bar"><i style="width:${Math.min(100,j.good/j.plan*100)}%"></i></div></button>`}).join('')}</div>`}
 function vJob(){const j=cj();if(!j)return vJobs();const s=SN[j.stage],idx=ORDER.indexOf(j.stage),stg=i=>idx>i?'done':'';
  const step=[ ['Место',1],['Кассеты',2],['Сборка',7],['Склад',9] ];
  const cur=idx<=1?0:idx===2||idx===3?1:idx<=7?2:3;
  let body='';
- if(j.hist)body=`<div class="card">Задание выполнено в прошлую смену: ${j.good} шт годных.</div>`;
- else if(j.stage==='queue')body=`<div class="card">Задание начнётся после ЗД-0101. Участок 10 выполняет задания по очереди приоритетов из ERP.</div>`;
- else if(j.stage==='new')body=`<div class="card"><p style="margin:0 0 12px">Перед пуском подтвердите рабочее место и укомплектуйте участок кассетами.</p><button class="btn pri" data-a="start" data-t="btn-start">Начать задание</button></div>`;
- else if(j.stage==='place')body=`<div class="card"><h3 style="margin:0 0 6px">Подтвердите рабочее место</h3><p style="margin:0 0 12px;color:var(--mute)">Отсканируйте QR-метку на стойке участка 10.</p><button class="btn pri" data-a="scan"><svg><use href="#i-scan"/></svg>Сканировать метку участка</button></div>`;
- if(['kit','ready'].includes(j.stage))body=`<div class="card" data-t="kit-list"><h3 style="margin:0 0 4px">Комплектация</h3><p style="margin:0 0 4px;color:var(--mute);font-size:14px">По ресурсной спецификации на ${j.plan} шт + 3 % на брак</p><ul class="kit">${SPEC.map(([m,n])=>{const c=j.kit[m];return`<li class="${c?'on':''}"><span class="ck">${c?'✓':''}</span><div>${ITEMS[m][0]}<small>${c?'Кассета '+c:'Отсканируйте кассету'}</small></div><em>${(n*j.plan).toLocaleString('ru-RU')} ${ITEMS[m][1]}</em></li>`}).join('')}</ul></div>`+
+ if(j.hist)body=`<div class="card">Выполнено: ${j.good} шт.</div>`;
+ else if(j.stage==='queue')body=`<div class="card">Начнётся после ЗД-0101.</div>`;
+ else if(j.stage==='new')body=`<div class="card"><button class="btn pri" data-a="start" data-t="btn-start">Начать задание</button></div>`;
+ else if(j.stage==='place')body=`<div class="card"><h3 style="margin:0 0 12px">Рабочее место</h3><button class="btn pri" data-a="scan"><svg><use href="#i-scan"/></svg>Сканировать метку участка</button></div>`;
+ if(['kit','ready'].includes(j.stage))body=`<div class="card" data-t="kit-list"><h3 style="margin:0 0 4px">Комплектация</h3><ul class="kit">${SPEC.map(([m,n])=>{const c=j.kit[m];return`<li class="${c?'on':''}"><span class="ck">${c?'✓':''}</span><div>${ITEMS[m][0]}<small>${c?'Кассета '+c:'Отсканируйте кассету'}</small></div><em>${(n*j.plan).toLocaleString('ru-RU')} ${ITEMS[m][1]}</em></li>`}).join('')}</ul></div>`+
   (j.stage==='kit'?`<button class="btn pri" data-a="scan"><svg><use href="#i-scan"/></svg>Сканировать кассету</button>`:`<button class="btn go" data-a="run" data-t="btn-run">Пуск участка · SBORKA_EUR</button>`);
  if(['run','stop','defect','done'].includes(j.stage)){const st=j.stage==='run'?['Работает','s-ok']:j.stage==='done'?['План выполнен','s-ok']:j.stage==='stop'?['Простой','s-bad']:['Контроль качества','s-bad'];
-  body=`<div class="card" data-t="run-panel"><div class="lamp ${st[1]}" style="background:none"><span class="dot"></span>${st[0]}</div><div class="big"><b>${j.good}</b><span>/ ${j.plan}</span></div><p style="text-align:center;margin:0 0 10px;color:var(--mute)">годных поддонов · брак ${j.bad} · всего ${j.made}</p><div class="bar"><i style="width:${Math.min(100,j.good/j.plan*100)}%"></i></div>
+  body=`<div class="card" data-t="run-panel"><div class="lamp ${st[1]}" style="background:none"><span class="dot"></span>${st[0]}</div><div class="big"><b>${j.good}</b><span>/ ${j.plan}</span></div><p style="text-align:center;margin:0 0 10px;color:var(--mute)">годных · брак ${j.bad}</p><div class="bar"><i style="width:${Math.min(100,j.good/j.plan*100)}%"></i></div>
   <dl class="kv" style="margin-top:12px"><dt>Программа</dt><dd>SBORKA_EUR</dd><dt>Цикл (норма / факт)</dt><dd>${CYCLE} / ${ACT} мин</dd><dt>Простои</dt><dd>${j.downs.reduce((s,d)=>s+d.min,0)} мин</dd></dl></div>`;
-  if(j.stage==='stop'){const r=UI.reason;body+=`<div class="card alert" data-t="stop-panel"><h3>Участок 10 остановлен</h3><p style="margin:0">Робот встал в ${j.downs[j.downs.length-1].at}. Укажите причину простоя:</p><div class="opts">${['Сработала световая завеса (человек в зоне)','Нет заготовок в кассете','Смена захвата / наладка','Авария робота'].map((x,i)=>`<button class="opt ${r===i?'on':''}" data-a="reason" data-v="${i}"><span class="dot" style="background:${r===i?'var(--acc)':'#c6ccd2'}"></span>${x}</button>`).join('')}</div><button class="btn stop" data-a="ack" ${r==null?'disabled':''}>Квитировать и продолжить</button></div>`}
+  if(j.stage==='stop'){const r=UI.reason;body+=`<div class="card alert" data-t="stop-panel"><h3>Участок 10 остановлен</h3><p style="margin:0">Причина:</p><div class="opts">${['Сработала световая завеса (человек в зоне)','Нет заготовок в кассете','Смена захвата / наладка','Авария робота'].map((x,i)=>`<button class="opt ${r===i?'on':''}" data-a="reason" data-v="${i}"><span class="dot" style="background:${r===i?'var(--acc)':'#c6ccd2'}"></span>${x}</button>`).join('')}</div><button class="btn stop" data-a="ack" ${r==null?'disabled':''}>Квитировать и продолжить</button></div>`}
   if(j.stage==='defect'){const d=j.defects[j.defects.length-1];body+=`<div class="card alert warn" data-t="defect-panel"><h3>Камера контроля: поддон № ${d.no}</h3><div class="photo" style="--x:${d.x};--y:${d.y}" role="img" aria-label="Снимок настила с отметкой дефекта"></div><p style="margin:0 0 10px"><b>${d.d}</b></p><div class="row2"><button class="btn stop" data-a="defect" data-v="bad">Брак</button><button class="btn" data-a="defect" data-v="ok">Годный</button></div></div>`}
-  if(j.stage==='run')body+=`<button class="btn" data-a="toast" data-v="Ручной стоп на тренажёре отключён — дождитесь события участка">■ Стоп участка</button>`;
+  if(j.stage==='run')body+=``;
   if(j.stage==='done')body+=`<button class="btn pri" data-a="erp" data-t="btn-done">Передать выпуск в 1С:ERP</button>`}
- if(['sgp','closed'].includes(j.stage)){body=`<div class="card erp" data-t="erp-note"><b>Передано в 1С:ERP</b><p style="margin:6px 0 0;font-size:15px">Этап производства: участок 10, поддон EUR 1200×800 — <b>${j.good} шт</b>, брак ${j.bad} шт, заказ ${j.order}.${j.erp&&j.erp.made?' В ERP-тренажёре на этом устройстве появился черновик документа — <a class="lnk" href="../" target="_blank" rel="noopener">откройте ERP</a> и проведите его.':' Откройте <a class="lnk" href="../" target="_blank" rel="noopener">ERP-тренажёр</a> на этом устройстве — черновик появится, если там уже есть учебная база.'}</p></div>`+
-  (j.stage==='sgp'?`<div class="card"><h3 style="margin:0 0 6px">Сдача на склад готовой продукции</h3><p style="margin:0 0 12px;color:var(--mute)">Поддоны на рольганге, AMR-10 ждёт. Отсканируйте ячейку склада.</p><button class="btn pri" data-a="scan"><svg><use href="#i-scan"/></svg>Сканировать ячейку</button></div>`
+ if(['sgp','closed'].includes(j.stage)){body=`<div class="card erp" data-t="erp-note"><b>Передано в 1С:ERP</b><p style="margin:6px 0 0;font-size:15px">Этап производства: ${j.good} шт, брак ${j.bad}. <a class="lnk" href="../" target="_blank" rel="noopener">Открыть ERP</a></p></div>`+
+  (j.stage==='sgp'?`<div class="card"><h3 style="margin:0 0 12px">Сдача на склад</h3><button class="btn pri" data-a="scan"><svg><use href="#i-scan"/></svg>Сканировать ячейку</button></div>`
   :`<div class="card" data-t="job-sum"><b>Задание закрыто</b><dl class="kv" style="margin-top:8px"><dt>Годных</dt><dd>${j.good} шт</dd><dt>Брак</dt><dd>${j.bad} шт</dd><dt>Простои</dt><dd>${j.downs.reduce((s,d)=>s+d.min,0)} мин</dd><dt>Ячейка СГП</dt><dd>${(j.cell||'').replace('SGP-','')}</dd></dl></div>`)}
  return`<button class="lnk" data-a="go" data-v="jobs" style="margin:0 2px 8px">← Все задания</button>
  <div class="card" data-t="job-head"><div class="job"><div class="t"><b>${j.id}</b><span class="chip ${s[1]}"><span class="dot"></span>${s[0]}</span></div></div><div style="font-size:18px;font-weight:700;margin:2px 0 8px">${esc(j.item)}</div>
  <dl class="kv"><dt>План</dt><dd>${j.plan} шт</dd><dt>Заказ ERP</dt><dd>${j.order}</dd><dt>Клиент</dt><dd>${esc(j.client)}</dd><dt>Участок</dt><dd>${j.uch===10?'Участок 10':'Линия раскроя'}</dd></dl></div>
  ${j.hist||j.stage==='queue'?'':`<div class="steps">${step.map((x,i)=>`<span class="${i<cur||j.stage==='closed'?'done':i===cur?'cur':''}">${x[0]}</span>`).join('')}</div>`}${body}`}
 function vSt(){const j=J('ЗД-0101'),st10=j.stage==='run'?['s-ok','Работает']:['stop','defect'].includes(j.stage)?['s-bad',j.stage==='stop'?'Простой':'Контроль']:['ready','kit','place'].includes(j.stage)?['s-warn','Подготовка']:['','Ожидание'];
- return`<h1 class="h">Участки ОПП</h1><p class="sub">Маршрут от пиломатериала до склада · ${hhmm(S.clock)}</p><div data-t="st-list">${STATIONS.map(s=>{const a=s.id===10;const cls=a?st10[0]:'s-'+s.s,stt=a?st10[1]:s.st,m=a?`${j.good} / ${j.plan} шт`:s.m;
+ return`<h1 class="h">Участки ОПП</h1><div data-t="st-list">${STATIONS.map(s=>{const a=s.id===10;const cls=a?st10[0]:'s-'+s.s,stt=a?st10[1]:s.st,m=a?`${j.good} / ${j.plan} шт`:s.m;
  return`<button class="card st" ${a?'data-a="st10" data-t="st-10"':'data-a="toast" data-v="'+esc(s.n)+': '+esc(s.eq)+'"'}><div style="flex:1"><div class="n">${esc(s.n)}</div><p>${esc(s.eq)}</p><span class="chip ${cls}"><span class="dot"></span>${stt}</span></div><div class="m">${esc(m)}</div></button>`}).join('')}</div>`}
 function vSt10(){const o=oee(),j=J('ЗД-0101');
  const g=(n,v,hint)=>`<div class="gauge"><div><span>${n}</span><b>${v==null?'—':pct(v)}</b></div><div class="bar"><i style="width:${v==null?0:v*100}%"></i></div><small style="color:var(--mute);font-size:13px">${hint}</small></div>`;
  return`<button class="lnk" data-a="go" data-v="st" style="margin:0 2px 8px">← Все участки</button><h1 class="h">Участок 10</h1><p class="sub">KUKA KR 120 R3100-2 · кондуктор · 3 захвата · AMR-10</p>
- <div class="card" data-t="oee"><div style="text-align:center;color:var(--mute)">OEE по заданию ЗД-0101</div><div class="oee">${o?pct(o.O):'—'}</div>${g('Доступность',o&&o.A,'время работы ÷ (работа + простои)')}${g('Производительность',o&&o.P,'норма цикла 3,5 мин ÷ факт 3,7 мин')}${g('Качество',o&&o.Q,'годные ÷ все выпущенные')}${o?'':'<p style="color:var(--mute);margin:6px 0 0">Показатели появятся после пуска задания (урок «Работа участка 10»).</p>'}</div>
+ <div class="card" data-t="oee"><div style="text-align:center;color:var(--mute)">OEE по заданию ЗД-0101</div><div class="oee">${o?pct(o.O):'—'}</div>${g('Доступность',o&&o.A,'время работы ÷ (работа + простои)')}${g('Производительность',o&&o.P,'норма цикла 3,5 мин ÷ факт 3,7 мин')}${g('Качество',o&&o.Q,'годные ÷ все выпущенные')}</div>
  <div class="card" data-t="down-list"><b>Простои</b>${j.downs.length?`<ul class="log">${j.downs.map(d=>`<li><time>${d.at}</time><span>${d.min} мин · ${esc(d.r||'причина не указана')}</span></li>`).join('')}</ul>`:'<p style="color:var(--mute);margin:6px 0">Простоев нет</p>'}<b style="display:block;margin-top:12px">Брак</b>${j.defects.length?`<ul class="log">${j.defects.map(d=>`<li><time>№ ${d.no}</time><span>${esc(d.d)} · <b>${d.r==='bad'?'брак':d.r==='ok'?'признан годным':'на решении'}</b></span></li>`).join('')}</ul>`:'<p style="color:var(--mute);margin:6px 0">Брака нет</p>'}</div>`}
-function vLog(){return`<h1 class="h">Журнал смены</h1><p class="sub">Все сканы и события участка</p><div class="card">${S.log.length?`<ul class="log">${S.log.map(l=>`<li><time>${l.t}</time><span class="${l.c}">${esc(l.x)}</span></li>`).join('')}</ul>`:'<p style="margin:0;color:var(--mute)">Событий пока нет. Начните со входа по бейджу.</p>'}</div>`}
+function vLog(){return`<h1 class="h">Журнал смены</h1><div class="card">${S.log.length?`<ul class="log">${S.log.map(l=>`<li><time>${l.t}</time><span class="${l.c}">${esc(l.x)}</span></li>`).join('')}</ul>`:'<p style="margin:0;color:var(--mute)">Пусто</p>'}</div>`}
 function vLearn(){const n=LESSONS.filter(l=>P.done[l.id]).length,first=LESSONS.findIndex(l=>!P.done[l.id]);
- return`<h1 class="h">Обучение</h1><p class="sub">Курс «MES на опытном производстве поддонов» · ${n} из ${LESSONS.length}</p><div class="card">${LESSONS.map((l,i)=>`<div class="lesson ${P.done[l.id]?'ok':''}"><span class="n">${P.done[l.id]?'✓':i+1}</span><div><b>${l.title}</b><small>${l.desc}</small></div><button class="sbtn ${i===first&&!L?'pri':''}" data-a="lesson" data-v="${i}">${P.done[l.id]?'Повторить':'Начать'}</button></div>`).join('')}</div>
- <div class="card qrbox"><b>Открыть MES на другом телефоне</b><div style="margin:8px 0">${QR.svg(BASE,200)}</div><p style="margin:0;color:var(--mute);font-size:14px">Покажите этот код коллеге. <a class="lnk" href="qr.html" target="_blank" rel="noopener">Лист всех QR-меток для печати</a> · <a class="lnk" href="../" target="_blank" rel="noopener">ERP-тренажёр</a></p></div>
- <div class="card"><b>Метки на тренажёре</b><p style="margin:6px 0 0;color:var(--mute);font-size:15px">Распечатайте лист меток и разложите по аудитории: бейджи, метка участка, кассеты, ячейки склада. Каждую можно сканировать камерой телефона — откроется MES и метка засчитается. Без печати метки выбираются в окне сканера.</p></div>
+ return`<h1 class="h">Обучение</h1><p class="sub">${n} из ${LESSONS.length}</p><div class="card">${LESSONS.map((l,i)=>`<div class="lesson ${P.done[l.id]?'ok':''}"><span class="n">${P.done[l.id]?'✓':i+1}</span><div><b>${l.title}</b><small>${l.desc}</small></div><button class="sbtn ${i===first&&!L?'pri':''}" data-a="lesson" data-v="${i}">${P.done[l.id]?'Повторить':'Начать'}</button></div>`).join('')}</div>
+ <div class="card qrbox"><b>Открыть на телефоне</b><div style="margin:8px 0">${QR.svg(BASE,200)}</div><p style="margin:0;font-size:14px"><a class="lnk" href="qr.html" target="_blank" rel="noopener">Метки для печати</a> · <a class="lnk" href="../" target="_blank" rel="noopener">ERP-тренажёр</a></p></div>
  <button class="btn" data-a="reset">Начать смену заново</button>`}
 function view(){if(!S.role)return vLogin();return({jobs:vJobs,job:vJob,st:vSt,st10:vSt10,log:vLog,learn:vLearn})[S.view]?.()||vJobs()}
 function sheet(){if(!UI.sheet)return'';const j=cj(),ctx=j&&S.view==='job'?j.stage:'';
  const order=!S.role?['Бейджи']:ctx==='place'?['Участки']:ctx==='kit'?['Кассеты']:ctx==='sgp'?['Склад готовой продукции']:['Бейджи','Участки','Кассеты','Склад готовой продукции'];
  const groups=[...new Set([...order,'Бейджи','Участки','Кассеты','Склад готовой продукции'])];
- const hint=!S.role?'Наведите на бейдж':ctx==='place'?'Наведите на метку участка':ctx==='kit'?'Наведите на кассету или бункер':ctx==='sgp'?'Наведите на метку ячейки склада':'Наведите на любую метку — MES покажет, что это';
- return`<div class="sheet" data-a="closesheet"><div class="sh" data-stop="1"><div class="grab"></div><h2>Сканер QR</h2><p>${hint}</p>
+ const hint='';
+ return`<div class="sheet" data-a="closesheet"><div class="sh" data-stop="1"><div class="grab"></div><h2>Сканер QR</h2>
  <div class="cam" id="cam" hidden><video id="vid" playsinline muted></video></div><p id="camnote"></p>
  <div class="man"><input id="man" placeholder="Код метки, например UCH-10" aria-label="Код метки" autocomplete="off"><button class="sbtn pri" data-a="manual">OK</button></div>
- <p style="margin-top:12px"><b style="color:var(--ink)">Метки без печати</b> — нажмите, чтобы «отсканировать»:</p>
+ <p style="margin-top:12px"><b style="color:var(--ink)">Или выберите метку:</b></p>
  ${groups.map(g=>`<div style="font-size:13px;color:var(--mute);margin-top:8px">${g}</div><div class="tags">${Object.entries(TAGS).filter(([,t])=>t.g===g).map(([c,t])=>`<button class="tag" data-a="tag" data-v="${c}" data-t="chip-${c}"><b>${c}</b>${esc(t.n)}</button>`).join('')}</div>`).join('')}
  <button class="btn" data-a="closesheet" style="margin-top:12px">Закрыть</button></div></div>`}
 function dlg(){const d=UI.dlg;if(!d)return'';
- if(d.t==='welcome')return`<div class="dlg"><div class="card"><svg class="cat"><use href="#cat"/></svg><h2>MES опытного производства поддонов</h2><p>Я <b>Барсик Иваныч</b>. Здесь вы пройдёте смену оператора участка 10: вход по бейджу, задание из 1С:ERP, рабочее место и кассеты по QR-меткам, сборку поддонов роботом, простой, брак и сдачу на склад. А потом посмотрите на всё глазами мастера.</p><div style="display:grid;gap:8px;margin-top:12px"><button class="btn pri" data-a="wstart">Начать первый урок</button><button class="btn" data-a="wclose">Осмотрюсь сам</button></div></div></div>`;
- if(d.t==='done'){const l=LESSONS[d.li],nx=LESSONS[d.li+1];return`<div class="dlg"><div class="card"><svg class="cat"><use href="#cat"/></svg><h2>Урок пройден!</h2><p>«${l.title}». Что запомнить:</p><ul>${l.recap.map(x=>`<li>${x}</li>`).join('')}</ul><div style="display:grid;gap:8px">${nx?`<button class="btn pri" data-a="lesson" data-v="${d.li+1}">Дальше: ${nx.title}</button>`:''}<button class="btn" data-a="dclose">${nx?'Позже':'Закрыть'}</button></div></div></div>`}
+ if(d.t==='welcome')return`<div class="dlg"><div class="card"><svg class="cat"><use href="#cat"/></svg><h2>ОПП MES</h2><p style="text-align:center">Смена оператора участка 10 и взгляд мастера.</p><div style="display:grid;gap:8px;margin-top:12px"><button class="btn pri" data-a="wstart">Начать первый урок</button><button class="btn" data-a="wclose">Осмотрюсь сам</button></div></div></div>`;
+ if(d.t==='done'){const l=LESSONS[d.li],nx=LESSONS[d.li+1];return`<div class="dlg"><div class="card"><svg class="cat"><use href="#cat"/></svg><h2>Урок пройден!</h2><ul>${l.recap.map(x=>`<li>${x}</li>`).join('')}</ul><div style="display:grid;gap:8px">${nx?`<button class="btn pri" data-a="lesson" data-v="${d.li+1}">Дальше: ${nx.title}</button>`:''}<button class="btn" data-a="dclose">${nx?'Позже':'Закрыть'}</button></div></div></div>`}
  if(d.t==='tag'){const t=TAGS[d.code];return`<div class="dlg"><div class="card" style="font-family:system-ui,sans-serif"><div style="font-family:ui-monospace,Menlo,monospace;color:var(--mute)">${d.code}</div><h2 style="text-align:left;font-size:20px">${esc(t.n)}</h2><p style="margin:0 0 12px">${esc(t.block||t.d||(t.item?'Количество: '+t.q.toLocaleString('ru-RU')+' '+ITEMS[t.item][1]+' · склад заготовок':''))}</p><button class="btn" data-a="dclose">Понятно</button></div></div>`}
- if(d.t==='reset')return`<div class="dlg"><div class="card" style="font-family:system-ui,sans-serif"><h2 style="font-size:20px">Начать смену заново?</h2><p>Задания, сканы и журнал вернутся к началу смены. Пройденные уроки сохранятся.</p><div class="row2"><button class="btn stop" data-a="resetok">Сбросить</button><button class="btn" data-a="dclose">Отмена</button></div></div></div>`;
+ if(d.t==='reset')return`<div class="dlg"><div class="card" style="font-family:system-ui,sans-serif"><h2 style="font-size:20px">Начать смену заново?</h2><div class="row2"><button class="btn stop" data-a="resetok">Сбросить</button><button class="btn" data-a="dclose">Отмена</button></div></div></div>`;
  return''}
 function render(){
  $('#who').innerHTML=S.role?`${S.role==='op'?'Оператор · участок 10':'Мастер смены'}<span class="clock">Смена 1 · ${hhmm(S.clock)}</span>`:'<span class="clock">не выполнен вход</span>';
@@ -372,8 +368,8 @@ function render(){
 
 /* ---------- камера ---------- */
 async function startCam(){const note=$('#camnote');if(UI.stream){attach();return}
- if(!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia){note.textContent='Встроенный сканер в этом браузере недоступен. Наведите обычную камеру телефона на метку — MES откроется, и метка засчитается. Или выберите метку ниже.';return}
- try{UI.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});attach()}catch(e){note.textContent='Нет доступа к камере. Разрешите камеру в настройках браузера или выберите метку ниже.'}}
+ if(!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia){note.textContent='Сканер недоступен в этом браузере — используйте камеру телефона или выберите метку ниже.';return}
+ try{UI.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});attach()}catch(e){note.textContent='Нет доступа к камере.'}}
 function attach(){const v=$('#vid'),c=$('#cam');if(!v||!UI.stream)return;c.hidden=false;v.srcObject=UI.stream;v.play().catch(()=>{});
  const det=new BarcodeDetector({formats:['qr_code']});const loop=async()=>{if(!UI.sheet||!UI.stream)return;try{const r=await det.detect(v);if(r.length){scan(r[0].rawValue);return}}catch(e){}setTimeout(loop,250)};loop()}
 function stopCam(){if(UI.stream){UI.stream.getTracks().forEach(t=>t.stop());UI.stream=null}}
@@ -425,7 +421,7 @@ app.addEventListener('keydown',e=>{if(e.target.id==='man'&&e.key==='Enter')scan(
 addEventListener('resize',sched);$('#main').addEventListener('scroll',sched);
 function fromHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return;history.replaceState(null,'',location.pathname+location.search);if(TAGS[h.toUpperCase()])setTimeout(()=>scan(h),60)}
 addEventListener('hashchange',fromHash);
-$('#side').innerHTML=`<h2>Откройте на телефоне</h2><p>MES-тренажёр рассчитан на смартфон: наведите камеру на код.</p><div class="qr">${QR.svg(BASE,220)}</div><p><a href="qr.html" target="_blank" rel="noopener">Лист QR-меток для печати</a> — бейджи, участок, кассеты, ячейки склада.</p><p><a href="../" target="_blank" rel="noopener">ERP-тренажёр</a> — та же база заказов.</p>`;
+$('#side').innerHTML=`<h2>Откройте на телефоне</h2><div class="qr">${QR.svg(BASE,220)}</div><p><a href="qr.html" target="_blank" rel="noopener">Метки для печати</a> · <a href="../" target="_blank" rel="noopener">ERP</a></p>`;
 if(cj()&&cj().stage==='run')run();
 if(!P.seen&&!location.hash)UI.dlg={t:'welcome'};
 render();fromHash();
