@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f2328">
-<title>ОПП SCADA 3D — участок 10</title>
+<title>SCADA</title>
 <style>
 /* VOICE: диспетчерский пост участка: реальный цех в 3D и строгая HMI-панель рядом
    IDEA: роботизированная ячейка участка 10 ОПП — KUKA KR 120, кондуктор, тары, рольганг, ограждение, световая завеса
@@ -38,9 +38,9 @@ button{font:inherit;color:inherit}
 .hint{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.85);border-radius:8px;padding:5px 9px;font-size:12.5px;color:#3b4249}
 </style>
 <section class="view" id="view">
- <canvas id="cv" aria-label="3D-модель участка 10"></canvas>
- <div class="load" id="load">Загрузка 3D-модели участка…</div>
- <div class="bar"><div class="ttl"><b>Участок 10 · SCADA</b><small>Роботизированная сборка европоддонов</small></div>
+ <canvas id="cv" aria-label="3D-модель участка"></canvas>
+ <div class="load" id="load">Загрузка…</div>
+ <div class="bar"><div class="ttl"><b>SCADA</b></div>
  <div class="cams" id="cams"><button data-cam="all" class="on">Общий</button><button data-cam="robot">Робот</button><button data-cam="conv">Рольганг</button><button data-cam="post">Пост HMI</button></div></div>
  <div class="tip" id="tip" hidden></div>
  <div class="hint">Вращение — перетаскивание, масштаб — колесо или щипок, нажмите на оборудование</div>
@@ -92,8 +92,8 @@ button{font:inherit;color:inherit}
 .lnk a{color:#9ec3f0}
 @media (max-width:860px){.hmi{padding:8px}.scr{min-height:0}.keys{position:sticky;bottom:0;z-index:2;padding:8px}.key i{width:46px;height:46px}.k-es i{width:52px;height:52px}.hint{display:none}.lnk{padding-bottom:8px}}
 </style>
-<aside class="hmi" aria-label="HMI-панель участка 10">
- <div class="bez"><div class="brand"><span>HMI · УЧАСТОК 10</span><span id="clk"></span></div>
+<aside class="hmi" aria-label="HMI-панель">
+ <div class="bez"><div class="brand"><span>HMI</span><span id="clk"></span></div>
   <div class="scr"><div class="sh"><b id="hh">Обзор</b><span id="hm">AUT EXT · Оператор</span></div><div class="sb" id="sb"></div>
   <div class="sk" id="sk"><button data-tab="ov" class="on">Обзор</button><button data-tab="al">Аварии<span class="cnt" id="cnt" hidden></span></button><button data-tab="cart">Тары</button><button data-tab="rb">Робот</button></div></div></div>
  <div class="keys"><button class="key k-go" data-k="start"><i></i>Пуск</button><button class="key k-st" data-k="stop"><i></i>Стоп</button><button class="key k-ack" id="kack" data-k="ack"><i></i>Квитирование</button><button class="key k-es" id="kes" data-k="es"><i></i>Аварийный стоп</button></div>
@@ -133,7 +133,6 @@ stripe(30,0.12,0,4.6,0xf2c200);stripe(30,0.12,0,6.4,0xf2c200);stripe(0.12,8.4,-4
 stripe(3.2,0.5,8.2,0.9,0x3a78c9);stripe(0.5,3.8,9.6,-1,0x3a78c9);
 box(30,8,0.3,MAT.wall,0,4,-11);box(0.3,8,26,MAT.wall,-15,4,0);
 for(let x=-12;x<=12;x+=6){box(0.45,8,0.45,MAT.cab,x,4,-10.7)}
-const sign=label('ОПЫТНОЕ ПРОИЗВОДСТВО ПОДДОНОВ',9,1,'#1f3b63','#ffffff',96);sign.position.set(0,6.2,-10.84);scene.add(sign);
 /* стеллажи СГП */
 const sgp=new THREE.Group();scene.add(sgp);sgp.position.set(10.2,0,-4.5);
 for(let i=0;i<4;i++){box(0.1,4.2,0.1,MAT.blue,i*1.5,2.1,0,sgp);box(0.1,4.2,0.1,MAT.blue,i*1.5,2.1,1.2,sgp)}
@@ -267,8 +266,9 @@ function raise(id){if(S.al.find(a=>a.id===id&&a.act))return;const d=AD[id];S.al.
  if(id==='CURT'){man.visible=true;S.manT=0}if(id==='PRESS')S.pDrop=true;S.tab='al';hmi()}
 function clearAl(id){S.al.forEach(a=>{if(a.id===id&&a.act){a.act=false;a.clr=now();log('Норма: '+a.t)}});S.al=S.al.filter(a=>a.act||!a.ack);hmi()}
 const unacked=()=>S.al.filter(a=>!a.ack).length;
+function eligible(){const k=curTool.userData.kind,p=['CURT','PRESS','TEMP'];if(k==='vac'&&carry)p.push('VAC');if(k==='nail'&&/Прибивка|Сшивка/.test(S.op)&&cur&&cur.t==='mv')p.push('NAIL');return p}
 function perms(){return[['Световая завеса свободна',!S.al.some(a=>a.id==='CURT'&&a.act)],['Аварийный стоп отпущен',!S.es],['Давление ≥ 5,0 бар',S.press>=5],['Аварии квитированы',!unacked()],['Нет активных аварий останова',!S.al.some(a=>a.act&&AD[a.id].stop)],['Тара шашек не пуста',CARTS[2].lv>0]]}
-function start(){if(S.run)return;const p=perms().find(x=>!x[1]);if(p){flash('Пуск заблокирован: '+p[0].toLowerCase());return}S.run=true;log('Пуск участка, программа SBORKA_EUR','o');hmi()}
+function start(){if(S.run)return;const p=perms().find(x=>!x[1]);if(p){flash('Пуск заблокирован: '+p[0].toLowerCase());return}S.run=true;S.faultT=0;log('Пуск участка, программа SBORKA_EUR','o');hmi()}
 function stop(){if(!S.run)return;S.run=false;log('Стоп оператором','o');hmi()}
 function ack(){if(S.sel!=null){const a=S.al[S.sel];if(a&&!a.ack){a.ack=true;log('Квитировано: '+a.t,'o')}S.sel=null}else{if(!unacked())return;S.al.forEach(a=>a.ack=true);log('Аварии квитированы','o')}S.al=S.al.filter(a=>a.act||!a.ack);hmi()}
 function estop(){S.es=!S.es;if(S.es){raise('ES')}else{clearAl('ES');log('Аварийный стоп отпущен','o')}hmi()}
@@ -289,7 +289,7 @@ function tick(t){const dt=Math.min(.05,(t-last)/1000);last=t;
     if(cur.ph===0){cur.from=cur.from||tip.clone();const k=Math.min(1,cur.e/1.4);tip.lerpVectors(cur.from,P(sl.x,sl.y+.02,sl.z),k*k*(3-2*k));if(k>=1){R.mount.remove(curTool);park(old);curTool=TOOLS[cur.k];cur.ph=1;cur.e=0;cur.from=tip.clone()}}
     else{const k=Math.min(1,cur.e/1.0);tip.lerpVectors(cur.from,P(sn.x,sn.y+.02,sn.z),k);if(k>=1){scene.remove(curTool);R.mount.add(curTool);curTool.position.set(0,0,0);curTool.rotation.set(0,0,0);cur=null}}}}
   S.vac=(carry&&curTool.userData.kind==='vac')?-.72+(Math.random()-.5)*.02:0;S.tA3=Math.min(64,S.tA3+dt*.05);
-  S.faultT=(S.faultT||0)+dt;if(S.faultT>S.nextFault){S.faultT=0;S.nextFault=35+Math.random()*30;const pool=['CURT','PRESS','VAC','NAIL','TEMP'];const id=pool[Math.floor(Math.random()*pool.length)];if(id==='TEMP')S.tA3=78;raise(id)}}
+  if(!S.al.some(a=>!a.ack)){S.faultT=(S.faultT||0)+dt;if(S.faultT>5){const pool=eligible();if(pool.length){let id=pool[Math.floor(Math.random()*pool.length)];if(id===S.lastFault&&pool.length>1)id=pool.find(x=>x!==id);S.lastFault=id;S.faultT=0;if(id==='TEMP')S.tA3=78;raise(id)}}}else S.faultT=0}
  else S.vac=0;
  /* причины аварий уходят сами */
  S.al.forEach(a=>{if(a.act&&a.clrAt&&t>a.clrAt){if(a.id==='TEMP')S.tA3=58;if(a.id==='PRESS')S.pDrop=false;clearAl(a.id)}});
