@@ -234,7 +234,7 @@ function drawTr(){const cfg={p:[3.5,6.5,5,'бар'],v:[-0.9,0.1,null,'бар'],t
  const c=$('#cyc');if(c)c.innerHTML=S.last.length?S.last.map(v=>`<div style="flex:1;height:${Math.min(100,v/5*100)}%;background:${v>3.8?'#e0a100':'#8c939a'};border-radius:3px 3px 0 0" title="${f1(v)} мин"></div>`).join(''):'<span style="color:var(--mute);font-size:13px">Нет данных — запустите участок</span>'}
 function vEv(){return`<div class="h">Журнал событий</div><div class="card">${S.ev.length?`<ul class="ev">${S.ev.map(e=>`<li><time>${e.t}</time><span class="${e.c}">${e.x}</span></li>`).join('')}</ul>`:'<p style="margin:4px;color:var(--mute)">Пусто</p>'}</div>`}
 function vLr(){const n=LESSONS.filter(l=>P.done[l.id]).length;return`<div class="h">Обучение · ${n} из ${LESSONS.length}</div><div class="card">${LESSONS.map((l,i)=>`<div class="les ${P.done[l.id]?'ok':''}"><span class="n">${P.done[l.id]?'✓':i+1}</span><div><b>${l.title}</b></div><button class="mini" data-a="lesson" data-v="${i}">${P.done[l.id]?'Повторить':'Начать'}</button></div>`).join('')}</div>
- <div class="card"><b>Уровни управления</b><div class="pyr" style="margin-top:8px"><div>Датчики и приводы</div><div>ПЛК и контроллер робота</div><div class="me">SCADA — участок в реальном времени</div><div><a class="lnk" href="../mes/" target="_blank" rel="noopener">MES</a> — задания, выпуск, брак</div><div><a class="lnk" href="../" target="_blank" rel="noopener">ERP</a> — заказы, склад, деньги</div></div></div>
+ <div class="card"><b>Уровни управления</b><div class="pyr" style="margin-top:8px"><div>Датчики и приводы</div><div>ПЛК и контроллер робота</div><div class="me">SCADA — участок в реальном времени</div><div><a class="lnk" href="../mes/" target="_blank" rel="noopener">MES</a> — задания, выпуск, брак · <a class="lnk" href="../wms/" target="_blank" rel="noopener">WMS</a> — склад</div><div><a class="lnk" href="../" target="_blank" rel="noopener">ERP</a> — заказы, склад, деньги</div></div></div>
  <div class="card" style="text-align:center"><b>Открыть на телефоне</b><div style="margin:8px 0">${QR.svg(BASE,190)}</div></div>`}
 function fp(id){const o=OPS[S.op];const T={
  robot:['Робот KUKA KR 120 R3100-2',`<dl class="kv"><dt>Программа</dt><dd>SBORKA_EUR</dd><dt>Шаг</dt><dd>${S.op+1} / ${OPS.length}</dd><dt>Захват</dt><dd>${GR[o.g]}</dd>${S.a.map((v,i)=>`<dt>A${i+1}</dt><dd>${f1(v)}°</dd>`).join('')}<dt>POV</dt><dd>100 %</dd><dt>Режим</dt><dd>AUT EXT</dd></dl><b>Разрешения на пуск</b><ul class="il">${perms().map(([n,ok])=>`<li class="${ok?'ok':'no'}">${ok?'✓':'✕'} ${n}</li>`).join('')}</ul><div class="ctl"><button class="btn go" data-a="start">Пуск</button><button class="btn st" data-a="stop">Стоп</button></div>`],
@@ -307,7 +307,7 @@ const A={
 };
 app.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&A[a.dataset.a])A[a.dataset.a](a.dataset.v,a,e)});
 addEventListener('resize',()=>{sched();if(S.view==='tr')drawTr()});$('#main').addEventListener('scroll',sched);
-$('#side').innerHTML=`<h2>Откройте на телефоне</h2><div class="qr">${QR.svg(BASE,210)}</div><p><a href="../mes/">MES</a> · <a href="../">ERP</a></p>`;
+$('#side').innerHTML=`<h2>Откройте на телефоне</h2><div class="qr">${QR.svg(BASE,210)}</div><p><a href="../mes/">MES</a> · <a href="../wms/">WMS</a> · <a href="../">ERP</a></p>`;
 for(let i=0;i<30;i++){S.p=6.2+(Math.random()-.5)*.03;sample()}
 if(!P.seen)UI.dlg={t:'welcome'};
 draw();requestAnimationFrame(loop);

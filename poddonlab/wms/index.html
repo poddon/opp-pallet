@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e2935">
+<title>ОПП WMS — тренажёр</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: терминал сбора данных кладовщика: крупно, коротко, статусы цветом
+   IDEA: WMS склада ОПП в телефоне — приёмка пиломатериала, размещение по ячейкам, отбор и отгрузка по FIFO
+   PICTURE: текущая задача крупно: что сканировать дальше и куда идти; карта ячеек склада
+   COLOUR and TYPE: тёмно-синяя шапка, светлый фон, оранжевый акцент ОПП, зелёный/жёлтый/красный — состояния; системный шрифт, Nunito для кота
+   LAYOUT: мобильное приложение с нижней навигацией и кнопкой сканера; на широком экране — телефон по центру и QR для открытия на телефоне */
+:root{color-scheme:light;--bg:#eef0ee;--card:#fff;--ink:#1f2328;--mute:#69707a;--line:#dde1e4;--top:#1e2935;--acc:#f08a24;--accd:#c26a0f;--ok:#2e9e5b;--warn:#d99a00;--bad:#d64545;--idle:#8a9099;--info:#2f6fd6;--nav:72px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:#d9ddd8;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="cat" viewBox="0 0 100 100">
+  <path d="M16 100c1-14 15-23 34-23s33 9 34 23z" fill="#ff7a1a"/><path d="M22 92h56M24 86h52" stroke="#e8f2f5" stroke-width="3.2"/><path d="M43 77l7 9 7-9z" fill="#fde7c8"/>
+  <path d="M5 22l12 27 17-13zM95 22l-12 27-17-13z" fill="#f4a347"/><path d="M10 28l7 15 9-7zM90 28l-7 15-9-7z" fill="#f7b9b4"/>
+  <ellipse cx="50" cy="55" rx="35" ry="28" fill="#f4a347"/><path d="M15 58l8 1M16 64l7-1M85 58l-8 1M84 64l-7-1" stroke="#d97e22" stroke-width="2.6" stroke-linecap="round"/>
+  <ellipse cx="50" cy="68" rx="17" ry="12" fill="#fde7c8"/>
+  <circle cx="35" cy="56.5" r="9" fill="#2a2320"/><circle cx="65" cy="56.5" r="9" fill="#2a2320"/><circle cx="35.5" cy="57" r="7.8" fill="#c98a2b"/><circle cx="64.5" cy="57" r="7.8" fill="#c98a2b"/>
+  <circle cx="35.5" cy="57.5" r="4" fill="#2a2320"/><circle cx="64.5" cy="57.5" r="4" fill="#2a2320"/><circle cx="32" cy="52.5" r="3" fill="#fff"/><circle cx="61" cy="52.5" r="3" fill="#fff"/>
+  <ellipse cx="24" cy="67" rx="5" ry="3" fill="#f59a8f" opacity=".55"/><ellipse cx="76" cy="67" rx="5" ry="3" fill="#f59a8f" opacity=".55"/>
+  <path d="M46.5 65.5h7l-3.5 3.5z" fill="#e8708a"/><path d="M50 69v2M50 71c-1.8 2.6-5 2.6-6 .4M50 71c1.8 2.6 5 2.6 6 .4" stroke="#3a2a22" fill="none" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M33 68l-17-2M33 72l-16 3M67 68l17-2M67 72l16 3" stroke="#a0663a" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M25 36c0-18 11-27 25-27s25 9 25 27z" fill="#ffc928"/><path d="M46 10h8v26h-8z" fill="#ffd95a"/><path d="M16 34h68a4 4 0 0 1 0 8H16a4 4 0 0 1 0-8z" fill="#f0b400"/>
+ </symbol>
+ <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 12h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+ <symbol id="i-jobs" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 11h7M9 15h7" stroke="currentColor" stroke-width="2"/></symbol>
+ <symbol id="i-st" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="8" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="13" width="8" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="8" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+ <symbol id="i-log" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="i-learn" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 11.5V16c3 2.5 9 2.5 12 0v-4.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+</svg>
+
+<style>
+.wrap{display:flex;justify-content:center;align-items:flex-start;gap:40px;min-height:100%}
+.app{position:relative;width:100%;max-width:440px;height:100vh;height:100dvh;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.side{display:none}
+@media (min-width:900px){.wrap{align-items:center;padding:20px}.app{height:min(900px,calc(100dvh - 40px));border-radius:28px;box-shadow:0 0 0 10px #1b1f24,0 30px 60px rgba(0,0,0,.35)}
+ .side{display:block;max-width:330px;font-size:15px}.side h2{font-size:24px;line-height:1.15;margin:0 0 10px}.side .qr{background:#fff;border-radius:14px;padding:12px;display:inline-block;margin:10px 0}.side .qr svg{display:block;width:220px;height:220px}.side a{color:var(--info)}}
+.top{background:var(--top);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px;flex:none}
+.top .logo{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 50% 60%,#fff6c9 0 45%,#ffd83d 46%);display:grid;place-items:center;overflow:hidden;flex:none}
+.top .logo svg{width:34px;height:34px;margin-top:3px}
+.top b{display:block;font-size:17px;letter-spacing:.01em}.top b i{font-style:normal;color:#ffb35c}
+.top small{display:block;color:#b8c2cc;font-size:13px}
+.top .who{margin-left:auto;text-align:right;font-size:13px;color:#d5dde5;line-height:1.25}
+.clock{display:block;color:#ffb35c;font-variant-numeric:tabular-nums}
+.main{flex:1;overflow-y:auto;padding:14px 14px calc(var(--nav) + 24px + env(safe-area-inset-bottom))}
+.h{font-size:22px;line-height:1.15;margin:4px 2px 12px;font-weight:700}
+.sub{color:var(--mute);margin:-6px 2px 12px;font-size:14px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:20px;background:#eef1f4;color:#46505a;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--idle);flex:none}
+.s-ok .dot{background:var(--ok)}.s-ok{background:#e4f4ea;color:#1f6e40}.s-warn .dot{background:var(--warn)}.s-warn{background:#fbf1d6;color:#7a5600}
+.s-bad .dot{background:var(--bad);animation:blink 1s steps(2) infinite}.s-bad{background:#fbe4e4;color:#9b2020}.s-info{background:#e5edfb;color:#1d4fa8}.s-info .dot{background:var(--info)}
+@keyframes blink{50%{opacity:.2}}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:12px;background:#e7eaee;font-weight:700;cursor:pointer;padding:0 16px;text-align:center}
+.btn.pri{background:var(--acc);color:#fff}.btn.go{background:var(--ok);color:#fff}.btn.stop{background:var(--bad);color:#fff}.btn:disabled{opacity:.45;cursor:default}
+.btn svg{width:22px;height:22px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:600;text-align:right}
+.bar{height:10px;background:#e6e9ec;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:6px;transition:width .3s}
+.toast{position:absolute;left:14px;right:14px;bottom:calc(var(--nav) + 18px + env(safe-area-inset-bottom));z-index:90;background:#1f2328;color:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);font-size:15px}
+.toast.err{background:#a52a2a}.toast.ok{background:#1f6e40}
+</style>
+<div class="wrap">
+<div class="app" id="app">
+ <header class="top"><div class="logo"><svg><use href="#cat"/></svg></div><div><b>ОПП <i>WMS</i></b><small>ТСД кладовщика</small></div><div class="who" id="who"></div></header>
+ <main class="main" id="main"></main>
+
+<style>
+.nav{position:absolute;left:0;right:0;bottom:0;height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;z-index:40}
+.nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--mute);cursor:pointer;height:100%;justify-content:center}
+.nav button svg{width:24px;height:24px}.nav button.on{color:var(--accd);font-weight:700}
+.nav .fab{position:relative;top:-16px;width:66px;height:66px;margin:0 auto;border-radius:50%;background:var(--acc);color:#fff;box-shadow:0 6px 16px rgba(240,138,36,.45);font-weight:700}
+.nav .fab svg{width:30px;height:30px}
+.job{display:block;width:100%;text-align:left;border:0;cursor:pointer}
+.job .t{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.job b{font-size:17px}.job p{margin:2px 0 10px;color:var(--mute);font-size:14px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0 12px;font-size:12px;text-align:center;color:var(--mute)}
+.steps span{padding-top:8px;border-top:4px solid #dfe3e7}.steps .done{border-color:var(--ok);color:#1f6e40}.steps .cur{border-color:var(--acc);color:var(--accd);font-weight:700}
+.kit li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.kit{list-style:none;margin:0;padding:0}
+.kit .ck{width:26px;height:26px;border-radius:50%;border:2px solid #c6ccd2;display:grid;place-items:center;flex:none;font-weight:800;color:#fff;font-size:14px}
+.kit .on .ck{background:var(--ok);border-color:var(--ok)}
+.kit div{flex:1}.kit small{display:block;color:var(--mute);font-size:13px}.kit em{font-style:normal;font-weight:700;white-space:nowrap}
+.big{display:flex;align-items:baseline;gap:8px;justify-content:center;margin:6px 0 2px}.big b{font-size:64px;line-height:1;font-variant-numeric:tabular-nums}.big span{font-size:22px;color:var(--mute)}
+.lamp{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:18px;margin-bottom:8px}
+.lamp .dot{width:16px;height:16px}
+.alert{border:2px solid var(--bad);background:#fff6f6}
+.alert.warn{border-color:var(--warn);background:#fffbef}
+.alert h3{margin:0 0 6px;font-size:18px}
+.opts{display:grid;gap:8px;margin:10px 0}
+.opt{display:flex;align-items:center;gap:10px;min-height:48px;border:2px solid var(--line);border-radius:12px;background:#fff;padding:8px 12px;text-align:left;cursor:pointer}
+.opt.on{border-color:var(--acc);background:#fff4e6}
+.photo{height:120px;border-radius:10px;background:repeating-linear-gradient(90deg,#d9b27c 0 22px,#c99a5f 22px 24px);position:relative;margin:8px 0}
+.photo::after{content:"";position:absolute;width:34px;height:34px;border:3px solid var(--bad);border-radius:50%;left:var(--x,60%);top:var(--y,40%)}
+.st{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:0;cursor:pointer}
+.st .n{font-weight:700;font-size:15px;line-height:1.25}.st p{margin:3px 0 6px;color:var(--mute);font-size:13px}
+.st .m{margin-left:auto;text-align:right;font-weight:700;white-space:nowrap;font-size:15px}
+.gauge{margin:8px 0}.gauge div{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}.gauge .bar i{background:var(--ok)}
+.oee{font-size:44px;font-weight:800;text-align:center;line-height:1;margin:6px 0}
+.log li{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.log{list-style:none;margin:0;padding:0}
+.log time{color:var(--mute);font-variant-numeric:tabular-nums}.log .e{color:var(--bad)}.log .p{color:#1d4fa8}
+.lesson{display:grid;grid-template-columns:32px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+.lesson .n{width:30px;height:30px;border-radius:50%;border:2px solid #f0b46a;color:var(--accd);font-weight:800;display:grid;place-items:center;font-size:14px}
+.lesson.ok .n{background:var(--acc);color:#fff;border-color:var(--acc)}.lesson small{display:block;color:var(--mute);font-size:13px}
+.sbtn{min-height:44px;border-radius:10px;border:0;background:#e7eaee;font-weight:700;padding:0 14px;cursor:pointer;white-space:nowrap}.sbtn.pri{background:var(--acc);color:#fff}
+.erp{border-left:4px solid var(--info)}
+.lnk{background:none;border:0;color:var(--info);text-decoration:underline;cursor:pointer;padding:0;font-size:15px}
+.qrbox{text-align:center}.qrbox svg{width:200px;height:200px}
+.map h3{margin:4px 2px 8px;font-size:15px}
+.cells{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cell{min-height:58px;border-radius:10px;border:2px solid var(--line);background:#fff;font-size:12px;line-height:1.2;padding:5px;text-align:left;cursor:pointer}
+.cell b{display:block;font:700 13px ui-monospace,Menlo,Consolas,monospace}
+.cell.full{background:#dfe6ee;border-color:#b8c5d3}.cell.go{border-color:var(--acc);background:#fff4e6}
+.next{font-size:13px;color:var(--mute);margin:0 0 2px}.what{font-size:22px;font-weight:800;line-height:1.15;margin:0 0 4px}.where{font:700 30px ui-monospace,Menlo,Consolas,monospace;color:var(--accd)}
+</style>
+ <nav class="nav" id="nav"></nav>
+
+<style>
+.sheet{position:absolute;inset:0;z-index:70;background:rgba(10,15,20,.55);display:flex;align-items:flex-end}
+.sh{background:#fff;width:100%;border-radius:20px 20px 0 0;max-height:92%;overflow-y:auto;padding:12px 16px calc(18px + env(safe-area-inset-bottom))}
+.sh .grab{width:44px;height:5px;border-radius:3px;background:#d0d5da;margin:0 auto 10px}
+.sh h2{margin:0 0 4px;font-size:20px}.sh p{margin:6px 0;color:var(--mute);font-size:14px}
+.cam{position:relative;border-radius:14px;overflow:hidden;background:#111;aspect-ratio:4/3;margin:10px 0}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam::after{content:"";position:absolute;inset:18% 22%;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.man{display:flex;gap:8px;margin:10px 0}.man input{flex:1;height:48px;border:2px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;text-transform:uppercase}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tag{border:1px solid var(--line);background:#f6f7f8;border-radius:10px;padding:8px 10px;cursor:pointer;text-align:left;font-size:13px;line-height:1.2;min-height:44px}
+.tag b{display:block;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.dlg{position:absolute;inset:0;z-index:75;background:rgba(10,15,20,.55);display:grid;place-items:center;padding:18px}
+.dlg .card{width:100%;font:16px/1.5 Nunito,system-ui,sans-serif}
+.dlg svg.cat{width:96px;height:96px;display:block;margin:0 auto}
+.dlg h2{font-size:24px;line-height:1.15;margin:6px 0 8px;text-align:center}
+.dlg ul{padding-left:20px;margin:8px 0 14px}
+#hint{position:absolute;z-index:80;left:10px;right:10px;background:#fff;border:2px solid var(--acc);border-radius:16px;box-shadow:0 12px 30px rgba(60,30,0,.3);display:grid;grid-template-columns:52px 1fr;gap:10px;padding:10px 12px;font:15px/1.4 Nunito,system-ui,sans-serif}
+#hint svg{width:52px;height:52px}#hint .hs{font-size:12.5px;color:var(--accd);font-weight:800}#hint p{margin:3px 0 8px}#hint .lost{color:var(--bad);font-size:14px}
+#hint .ha{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#ring{position:absolute;z-index:78;border:3px solid var(--acc);border-radius:12px;pointer-events:none;box-shadow:0 0 0 9999px rgba(20,15,0,.18);animation:pulse 1.6s ease-in-out infinite;transition:all .2s}
+@keyframes pulse{50%{border-color:#ffc56b}}
+</style>
+ <div id="sheet"></div>
+ <div id="dlg"></div>
+ <div id="ring" hidden></div>
+ <div id="hint" hidden aria-live="polite"></div>
+ <div id="toast" class="toast" hidden role="status"></div>
+</div>
+<aside class="side" id="side"></aside>
+</div>
+
+<script src="qr.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const BASE=location.href.split('#')[0].replace(/[^/]*$/,'');
+const ts=()=>new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+/* Метки склада */
+const TAGS={
+ 'KL-005':{g:'Бейдж',n:'Кладовщик',d:'Табельный № 005'},
+ 'DOC-0003':{g:'Документы',n:'Накладная ПТ00-000003',d:'ООО «ЛесПромТорг» · 3 пачки пиломатериала'},
+ 'PCK-0101':{g:'Пачки пиломатериала',n:'Пачка 25×150, 3,2 м³',d:'Поставщик ООО «ЛесПромТорг»'},
+ 'PCK-0102':{g:'Пачки пиломатериала',n:'Пачка 25×150, 3,1 м³',d:'Поставщик ООО «ЛесПромТорг»'},
+ 'PCK-0103':{g:'Пачки пиломатериала',n:'Брус 150×150, 2,8 м³',d:'Поставщик ООО «ЛесПромТорг»'},
+ 'PCK-0199':{g:'Пачки пиломатериала',n:'Пачка 25×100, 3,0 м³',d:'Чужая пачка: нет в накладной'},
+ 'A-01':{g:'Ячейки: пиломатериал',n:'Ячейка A-01'},'A-02':{g:'Ячейки: пиломатериал',n:'Ячейка A-02'},'A-03':{g:'Ячейки: пиломатериал',n:'Ячейка A-03'},'A-04':{g:'Ячейки: пиломатериал',n:'Ячейка A-04'},'A-05':{g:'Ячейки: пиломатериал',n:'Ячейка A-05'},
+ 'B-12':{g:'Ячейки: готовая продукция',n:'Ячейка B-12'},'B-14':{g:'Ячейки: готовая продукция',n:'Ячейка B-14'},'B-15':{g:'Ячейки: готовая продукция',n:'Ячейка B-15'},
+ 'STK-2011':{g:'Стопки поддонов',n:'Стопка EUR, 20 шт',d:'Партия от 10.11'},
+ 'STK-2012':{g:'Стопки поддонов',n:'Стопка EUR, 20 шт',d:'Партия от 10.11'},
+ 'STK-2031':{g:'Стопки поддонов',n:'Стопка EUR, 20 шт',d:'Партия от 03.12'},
+ 'GATE-1':{g:'Ворота',n:'Ворота отгрузки 1'}
+};
+const ZONES=[['A','Склад пиломатериалов',['A-01','A-02','A-03','A-04','A-05','A-06','A-07','A-08']],['B','Склад готовой продукции',['B-11','B-12','B-13','B-14','B-15','B-16','B-17','B-18']]];
+function seed(){return{role:null,view:'login',task:null,log:[],
+ cells:{'A-01':'PCK-0088','A-03':'PCK-0090','A-06':'PCK-0091','B-11':'STK-1990','B-12':'STK-2011','B-14':'STK-2012','B-15':'STK-2031','B-16':'STK-2032','B-18':'STK-2033'},
+ tasks:[
+  {id:'ПР-0045',type:'in',title:'Приёмка пиломатериала',src:'ПТ00-000003 · ООО «ЛесПромТорг»',stage:'new',exp:['PCK-0101','PCK-0102','PCK-0103'],got:[]},
+  {id:'РЗ-0046',type:'put',title:'Размещение пиломатериала',src:'После приёмки ПР-0045',stage:'wait',items:[['PCK-0101','A-02'],['PCK-0102','A-04'],['PCK-0103','A-05']],idx:0,ph:'pck'},
+  {id:'ОТ-0047',type:'out',title:'Отбор и отгрузка',src:'ОП00-000005 · АО «Молочный двор» · 40 шт',stage:'new',picks:[['B-12','STK-2011'],['B-14','STK-2012']],idx:0,ph:'cell'}
+ ]}}
+const NAMES={'PCK-0088':'Пачка 25×150','PCK-0090':'Брус 150×150','PCK-0091':'Пачка 25×150','STK-1990':'EUR 20 шт · 28.10','STK-2011':'EUR 20 шт · 10.11','STK-2012':'EUR 20 шт · 10.11','STK-2031':'EUR 20 шт · 03.12','STK-2032':'EUR 20 шт · 03.12','STK-2033':'EUR 20 шт · 04.12','PCK-0101':'Пачка 25×150','PCK-0102':'Пачка 25×150','PCK-0103':'Брус 150×150'};
+let S=ls.get('opp-wms-v1')||seed(),P=ls.get('opp-wms-prog-v1')||{done:{},seen:false};
+let UI={sheet:null,dlg:null,stream:null},L=null,hkey='',toastT=0;
+const save=()=>{ls.set('opp-wms-v1',S);ls.set('opp-wms-prog-v1',P)};
+const T=id=>S.tasks.find(t=>t.id===id),ct=()=>T(S.task);
+function log(x,c){S.log.unshift({t:ts(),x,c:c||''});S.log=S.log.slice(0,80)}
+function toast(t,c){const el=$('#toast');el.textContent=t;el.className='toast '+(c||'');el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,3200)}
+const STN={new:['Новая','s-info'],wait:['Ожидает',''],doc:['Накладная','s-warn'],scan:['Сканирование','s-warn'],work:['В работе','s-warn'],gate:['К воротам','s-warn'],ready:['Проверено','s-ok'],closed:['Выполнена','']};
+function nextHint(t){
+ if(t.type==='in')return t.stage==='doc'?['Отсканируйте','накладную','DOC-0003']:t.stage==='scan'?['Отсканируйте пачки','осталось '+(t.exp.length-t.got.length),t.exp.find(x=>!t.got.includes(x))]:null;
+ if(t.type==='put'&&t.stage==='work'){const[p,c]=t.items[t.idx];return t.ph==='pck'?['Возьмите пачку',NAMES[p],p]:['Положите в ячейку',NAMES[p],c]}
+ if(t.type==='out'&&t.stage==='work'){const[c,k]=t.picks[t.idx];return t.ph==='cell'?['Подойдите к ячейке','стопка '+(t.idx+1)+' из '+t.picks.length,c]:['Возьмите стопку',NAMES[k],k]}
+ if(t.type==='out'&&t.stage==='gate')return['Отвезите к воротам','40 поддонов','GATE-1'];return null}
+
+/* ---------- уроки ---------- */
+const LESSONS=[
+{id:'login',title:'Вход и задачи',desc:'бейдж, список задач',recap:['WMS ведёт склад: приёмка, ячейки, отбор, отгрузка.','Телефон работает как ТСД.'],steps:[
+ {say:'<b>WMS</b> — система склада. Телефон здесь — терминал сбора данных.',next:1},
+ {t:'fab',code:'KL-005',say:'Отсканируйте бейдж <b>KL-005</b>.',on:'scan:KL-005'},
+ {t:'tasks',say:'Задачи склада формируются из документов ERP.',next:1},
+ {t:'task-ПР-0045',say:'Откройте <b>ПР-0045</b>.',on:'open:ПР-0045'}]},
+{id:'in',title:'Приёмка',desc:'накладная и пачки',recap:['Приёмка сверяет груз с накладной.','Лишнее WMS не примет.'],steps:[
+ {t:'btn-start',say:'Нажмите <b>«Начать»</b>.',on:'st:ПР-0045:doc',skip:()=>T('ПР-0045').stage!=='new'},
+ {t:'fab',code:'DOC-0003',say:'Отсканируйте накладную <b>DOC-0003</b>.',on:'scan:DOC-0003',skip:()=>!['new','doc'].includes(T('ПР-0045').stage)},
+ {t:'fab',code:'PCK-0199',say:'Отсканируйте пачку <b>PCK-0199</b>.',on:'scanerr:PCK-0199',skip:()=>T('ПР-0045').stage!=='scan'},
+ {t:'fab',code:'PCK-0101',say:'Её нет в накладной. Отсканируйте <b>PCK-0101…0103</b>.',on:'st:ПР-0045:ready',skip:()=>T('ПР-0045').stage!=='scan'},
+ {t:'btn-close',say:'Нажмите <b>«Завершить приёмку»</b>.',on:'st:ПР-0045:closed'}]},
+{id:'put',title:'Размещение',desc:'пачки по ячейкам',recap:['WMS сама предлагает ячейку.','В занятую ячейку положить нельзя.'],steps:[
+ {t:'btn-start',say:'Нажмите <b>«Начать»</b>.',on:'st:РЗ-0046:work',skip:()=>T('РЗ-0046').stage!=='new'},
+ {t:'next-card',say:'WMS говорит, что взять и куда положить.',next:1},
+ {t:'fab',code:'PCK-0101',say:'Отсканируйте пачку <b>PCK-0101</b>.',on:'scan:PCK-0101',skip:()=>T('РЗ-0046').idx>0||T('РЗ-0046').ph==='cell'},
+ {t:'fab',code:'A-01',say:'Отсканируйте ячейку <b>A-01</b>.',on:'scanerr:A-01',skip:()=>T('РЗ-0046').idx>0},
+ {t:'fab',code:'A-02',say:'A-01 занята. Отсканируйте <b>A-02</b>.',on:'scan:A-02',skip:()=>T('РЗ-0046').idx>0},
+ {t:'fab',code:'PCK-0102',say:'Разместите остальные пачки по подсказкам.',on:'st:РЗ-0046:closed'}]},
+{id:'out',title:'Отбор и отгрузка',desc:'FIFO, ворота',recap:['Отгружают сначала старые партии — FIFO.','Отгрузка подтверждается сканом ворот.'],steps:[
+ {t:'btn-start',say:'Нажмите <b>«Начать»</b>.',on:'st:ОТ-0047:work',skip:()=>T('ОТ-0047').stage!=='new'},
+ {t:'fab',code:'B-15',say:'Отсканируйте ячейку <b>B-15</b>.',on:'scanerr:B-15',skip:()=>T('ОТ-0047').idx>0||T('ОТ-0047').ph!=='cell'},
+ {t:'fab',code:'B-12',say:'Там партия новее. По FIFO — <b>B-12</b>.',on:'scan:B-12',skip:()=>T('ОТ-0047').idx>0||T('ОТ-0047').ph!=='cell'},
+ {t:'fab',code:'STK-2011',say:'Отсканируйте стопку <b>STK-2011</b>.',on:'scan:STK-2011',skip:()=>T('ОТ-0047').idx>0},
+ {t:'fab',code:'B-14',say:'Вторая стопка: <b>B-14</b>, затем <b>STK-2012</b>.',on:'scan:STK-2012'},
+ {t:'fab',code:'GATE-1',say:'Отсканируйте ворота <b>GATE-1</b>.',on:'st:ОТ-0047:closed'}]},
+{id:'map',title:'Карта склада',desc:'ячейки и остатки',recap:['Карта показывает занятые и свободные ячейки.'],steps:[
+ {t:'nav-map',say:'Откройте <b>«Склад»</b>.',on:'open:map',skip:()=>S.view==='map'},
+ {t:'map',say:'Серые — заняты, белые — свободны.',next:1},
+ {t:'cell-B-15',say:'Нажмите на ячейку <b>B-15</b>.',on:'cell:B-15'}]}
+];
+function fire(e,v){if(!L)return;const st=LESSONS[L.li].steps[L.si];if(st&&st.on&&(typeof st.on==='string'?st.on===e:st.on(e,v)))next()}
+function skipAhead(){const ss=LESSONS[L.li].steps;while(L.si<ss.length&&ss[L.si].skip&&ss[L.si].skip())L.si++}
+function next(){L.si++;skipAhead();if(L.si>=LESSONS[L.li].steps.length){P.done[LESSONS[L.li].id]=true;UI.dlg={t:'done',li:L.li};L=null;save();render();return}hkey='';sched()}
+function startLesson(li){UI.dlg=null;UI.sheet=null;L={li,si:0};const id=LESSONS[li].id;
+ if(id!=='login'&&!S.role){S.role='kl';log('Вход: кладовщик (KL-005)')}
+ const map={in:'ПР-0045',put:'РЗ-0046',out:'ОТ-0047'};
+ if(map[id]){if(id==='put'&&T('ПР-0045').stage!=='closed'){T('ПР-0045').stage='closed';T('ПР-0045').got=[...T('ПР-0045').exp];T('РЗ-0046').stage='new';log('Приёмка ПР-0045 завершена')}S.task=map[id];S.view='task'}
+ skipAhead();render()}
+
+/* ---------- логика ---------- */
+function setSt(t,s){t.stage=s;fire('st:'+t.id+':'+s)}
+function scan(raw){let code=String(raw||'').trim();if(code.includes('#'))code=code.split('#').pop();code=code.toUpperCase().replace(/\s/g,'');
+ const tg=TAGS[code];UI.sheet=null;stopCam();
+ if(!tg){toast('Метка не распознана: '+(code||'пусто'),'err');render();return}
+ log('Скан: '+code,'p');
+ const err=m=>{log(m,'e');toast(m,'err');render();fire('scanerr:'+code);save()};
+ const ok=m=>{if(m){log(m);toast(m,'ok')}render();fire('scan:'+code);save()};
+ if(code==='KL-005'){S.role='kl';if(S.view==='login')S.view='tasks';return ok('Вход выполнен: кладовщик')}
+ if(!S.role)return err('Сначала отсканируйте бейдж');
+ const t=ct();
+ if(t&&S.view==='task'){
+  if(t.type==='in'&&t.stage==='doc'){if(code!=='DOC-0003')return err('Отсканируйте накладную');t.stage='scan';log('Накладная ПТ00-000003: ожидается 3 пачки');return ok()}
+  if(t.type==='in'&&t.stage==='scan'){if(!code.startsWith('PCK-'))return err('Ожидается пачка');if(!t.exp.includes(code))return err(code+': нет в накладной — отложите в зону претензий');if(t.got.includes(code)){toast(code+' уже принята');render();return}
+   t.got.push(code);log('Принята '+code+' — '+NAMES[code]);if(t.got.length===t.exp.length){setSt(t,'ready')}toast('Принята '+code,'ok');render();fire('scan:'+code);save();return}
+  if(t.type==='put'&&t.stage==='work'){const[p,c]=t.items[t.idx];
+   if(t.ph==='pck'){if(code!==p)return err('Возьмите пачку '+p);t.ph='cell';return ok('Пачка '+p+': ячейка '+c)}
+   if(!/^A-/.test(code))return err('Отсканируйте ячейку');if(S.cells[code]&&code!==c)return err('Ячейка '+code+' занята. WMS предлагает '+c);if(code!==c)return err('WMS предлагает ячейку '+c);
+   S.cells[c]=p;log(p+' размещена в '+c);t.idx++;t.ph='pck';if(t.idx>=t.items.length){t.stage='closed';log('Размещение РЗ-0046 завершено');toast('Размещение завершено','ok');render();fire('scan:'+code);fire('st:'+t.id+':closed');save();return}return ok('Размещено в '+c)}
+  if(t.type==='out'&&t.stage==='work'){const[c,k]=t.picks[t.idx];
+   if(t.ph==='cell'){if(!/^B-/.test(code))return err('Отсканируйте ячейку');if(code!==c){const k2=S.cells[code];return err(k2&&NAMES[k2]?.includes('03.12')||k2&&NAMES[k2]?.includes('04.12')?'FIFO: в '+code+' партия новее. Сначала '+c:'Нужна ячейка '+c)}t.ph='stk';return ok()}
+   if(code!==k)return err('В ячейке '+c+' стопка '+k);delete S.cells[c];log('Отобрана '+k+' из '+c);t.idx++;t.ph='cell';if(t.idx>=t.picks.length){t.stage='gate';fire('st:'+t.id+':gate')}return ok('Отобрано '+t.idx+' из '+t.picks.length)}
+  if(t.type==='out'&&t.stage==='gate'){if(code!=='GATE-1')return err('Отсканируйте ворота');t.stage='closed';log('Отгружено 40 поддонов, ворота 1. Реализация передана в ERP','p');toast('Отгрузка подтверждена','ok');render();fire('scan:'+code);fire('st:'+t.id+':closed');save();return}}
+ UI.dlg={t:'tag',code};render();fire('scan:'+code);save()}
+
+/* ---------- экраны ---------- */
+function vLogin(){return`<div class="card" style="text-align:center;margin-top:10px"><svg style="width:120px;height:120px"><use href="#cat"/></svg><h1 class="h" style="margin:6px 0">Вход в WMS</h1><p class="sub" style="margin:0 0 14px">Отсканируйте бейдж.</p><button class="btn pri" data-a="scan"><svg><use href="#i-scan"/></svg>Сканировать бейдж</button></div>`}
+function vTasks(){return`<h1 class="h">Задачи склада</h1><div data-t="tasks">${S.tasks.map(t=>{const s=STN[t.stage];const pr=t.type==='in'?t.got.length/t.exp.length:t.type==='put'?t.idx/t.items.length:t.idx/t.picks.length;return`<button class="card job" data-a="task" data-v="${t.id}" data-t="task-${t.id}"><div class="t"><b>${t.id}</b><span class="chip ${s[1]}"><span class="dot"></span>${s[0]}</span></div><div><b style="font-size:16px">${t.title}</b></div><p>${esc(t.src)}</p><div class="bar"><i style="width:${(t.stage==='closed'?1:pr)*100}%"></i></div></button>`}).join('')}</div>`}
+function vTask(){const t=ct();if(!t)return vTasks();const s=STN[t.stage],h=nextHint(t);let body='';
+ if(t.stage==='wait')body=`<div class="card">Доступна после приёмки ПР-0045.</div>`;
+ else if(t.stage==='new')body=`<button class="btn pri" data-a="start" data-t="btn-start">Начать</button>`;
+ if(h)body=`<div class="card" data-t="next-card"><p class="next">${h[0]}</p><p class="what">${esc(h[1])}</p><div class="where">${h[2]}</div></div><button class="btn pri" data-a="scan"><svg><use href="#i-scan"/></svg>Сканировать</button>`;
+ if(t.type==='in'&&['scan','ready','closed'].includes(t.stage))body+=`<div class="card" style="margin-top:12px"><b>По накладной</b><ul class="kit" style="margin-top:4px">${t.exp.map(p=>{const g=t.got.includes(p);return`<li class="${g?'on':''}"><span class="ck">${g?'✓':''}</span><div>${p}<small>${NAMES[p]}</small></div></li>`}).join('')}</ul></div>`;
+ if(t.type==='in'&&t.stage==='ready')body+=`<button class="btn go" data-a="closein" data-t="btn-close">Завершить приёмку</button>`;
+ if(t.type==='put'&&t.stage!=='wait')body+=`<div class="card" style="margin-top:12px"><b>Размещение</b><ul class="kit" style="margin-top:4px">${t.items.map(([p,c],i)=>`<li class="${i<t.idx||t.stage==='closed'?'on':''}"><span class="ck">${i<t.idx||t.stage==='closed'?'✓':''}</span><div>${p}<small>${NAMES[p]}</small></div><em>${c}</em></li>`).join('')}</ul></div>`;
+ if(t.type==='out'&&t.stage!=='new')body+=`<div class="card" style="margin-top:12px"><b>Отбор</b><ul class="kit" style="margin-top:4px">${t.picks.map(([c,k],i)=>`<li class="${i<t.idx||t.stage==='closed'?'on':''}"><span class="ck">${i<t.idx||t.stage==='closed'?'✓':''}</span><div>${k}<small>${NAMES[k]}</small></div><em>${c}</em></li>`).join('')}</ul></div>`;
+ if(t.stage==='closed')body=`<div class="card" data-t="done-card"><b>Задача выполнена</b><p style="margin:4px 0 0;color:var(--mute)">${t.type==='in'?'Остатки переданы в ERP.':t.type==='out'?'Реализация передана в ERP.':'Пачки в ячейках.'}</p></div>`+body;
+ return`<button class="lnk" data-a="go" data-v="tasks" style="margin:0 2px 8px">← Все задачи</button><div class="card"><div class="job"><div class="t"><b>${t.id}</b><span class="chip ${s[1]}"><span class="dot"></span>${s[0]}</span></div></div><div style="font-size:18px;font-weight:700">${t.title}</div><p style="margin:4px 0 0;color:var(--mute);font-size:14px">${esc(t.src)}</p></div>${body}`}
+function vMap(){return`<h1 class="h">Склад</h1><div data-t="map">${ZONES.map(([z,n,cs])=>`<div class="card map"><h3>${n}</h3><div class="cells">${cs.map(c=>{const v=S.cells[c],go=(()=>{const t=ct();if(!t||S.view!=='map')return false;return false})();return`<button class="cell ${v?'full':''}" data-a="cell" data-v="${c}" data-t="cell-${c}"><b>${c}</b>${v?esc((NAMES[v]||v).split(' · ')[0]):'свободна'}</button>`}).join('')}</div></div>`).join('')}</div>`}
+function vLog(){return`<h1 class="h">Журнал</h1><div class="card">${S.log.length?`<ul class="log">${S.log.map(l=>`<li><time>${l.t}</time><span class="${l.c}">${esc(l.x)}</span></li>`).join('')}</ul>`:'<p style="margin:0;color:var(--mute)">Пусто</p>'}</div>`}
+function vLearn(){const n=LESSONS.filter(l=>P.done[l.id]).length,first=LESSONS.findIndex(l=>!P.done[l.id]);
+ return`<h1 class="h">Обучение</h1><p class="sub">${n} из ${LESSONS.length}</p><div class="card">${LESSONS.map((l,i)=>`<div class="lesson ${P.done[l.id]?'ok':''}"><span class="n">${P.done[l.id]?'✓':i+1}</span><div><b>${l.title}</b><small>${l.desc}</small></div><button class="sbtn ${i===first&&!L?'pri':''}" data-a="lesson" data-v="${i}">${P.done[l.id]?'Повторить':'Начать'}</button></div>`).join('')}</div>
+ <div class="card qrbox"><b>Открыть на телефоне</b><div style="margin:8px 0">${QR.svg(BASE,200)}</div><p style="margin:0;font-size:14px"><a class="lnk" href="qr.html" target="_blank" rel="noopener">Метки для печати</a> · <a class="lnk" href="../mes/" target="_blank" rel="noopener">MES</a> · <a class="lnk" href="../scada/" target="_blank" rel="noopener">SCADA</a> · <a class="lnk" href="../" target="_blank" rel="noopener">ERP</a></p></div>
+ <button class="btn" data-a="reset">Сбросить склад</button>`}
+function view(){if(!S.role)return vLogin();return({tasks:vTasks,task:vTask,map:vMap,log:vLog,learn:vLearn})[S.view]?.()||vTasks()}
+function sheet(){if(!UI.sheet)return'';const groups=[...new Set(Object.values(TAGS).map(t=>t.g))];
+ return`<div class="sheet" data-a="closesheet"><div class="sh" data-stop="1"><div class="grab"></div><h2>Сканер</h2>
+ <div class="cam" id="cam" hidden><video id="vid" playsinline muted></video></div><p id="camnote"></p>
+ <div class="man"><input id="man" placeholder="Код метки" aria-label="Код метки" autocomplete="off"><button class="sbtn pri" data-a="manual">OK</button></div>
+ <p style="margin-top:12px"><b style="color:var(--ink)">Или выберите метку:</b></p>
+ ${groups.map(g=>`<div style="font-size:13px;color:var(--mute);margin-top:8px">${g}</div><div class="tags">${Object.entries(TAGS).filter(([,t])=>t.g===g).map(([c,t])=>`<button class="tag" data-a="tag" data-v="${c}" data-t="chip-${c}"><b>${c}</b>${esc(t.n)}</button>`).join('')}</div>`).join('')}
+ <button class="btn" data-a="closesheet" style="margin-top:12px">Закрыть</button></div></div>`}
+function dlg(){const d=UI.dlg;if(!d)return'';
+ if(d.t==='welcome')return`<div class="dlg"><div class="card"><svg class="cat"><use href="#cat"/></svg><h2>ОПП WMS</h2><p style="text-align:center">Приёмка, размещение и отгрузка с ТСД.</p><div style="display:grid;gap:8px;margin-top:12px"><button class="btn pri" data-a="wstart">Начать первый урок</button><button class="btn" data-a="wclose">Осмотрюсь сам</button></div></div></div>`;
+ if(d.t==='done'){const l=LESSONS[d.li],nx=LESSONS[d.li+1];return`<div class="dlg"><div class="card"><svg class="cat"><use href="#cat"/></svg><h2>Урок пройден!</h2><ul>${l.recap.map(x=>`<li>${x}</li>`).join('')}</ul><div style="display:grid;gap:8px">${nx?`<button class="btn pri" data-a="lesson" data-v="${d.li+1}">Дальше: ${nx.title}</button>`:''}<button class="btn" data-a="dclose">${nx?'Позже':'Закрыть'}</button></div></div></div>`}
+ if(d.t==='tag'||d.t==='cell'){const code=d.code,tg=TAGS[code],v=S.cells[code];return`<div class="dlg"><div class="card" style="font-family:system-ui,sans-serif"><div style="font-family:ui-monospace,Menlo,monospace;color:var(--mute)">${code}</div><h2 style="text-align:left;font-size:20px">${esc(tg?tg.n:'Ячейка '+code)}</h2><p style="margin:0 0 12px">${/^[AB]-/.test(code)?(v?'Занята: '+v+' · '+esc(NAMES[v]||''):'Свободна'):esc(tg.d||'')}</p><button class="btn" data-a="dclose">Понятно</button></div></div>`}
+ if(d.t==='reset')return`<div class="dlg"><div class="card" style="font-family:system-ui,sans-serif"><h2 style="font-size:20px">Сбросить склад?</h2><div class="row2"><button class="btn stop" data-a="resetok">Сбросить</button><button class="btn" data-a="dclose">Отмена</button></div></div></div>`;
+ return''}
+function render(){
+ $('#who').innerHTML=S.role?`Кладовщик<span class="clock">Смена 1 · ${ts()}</span>`:'<span class="clock">не выполнен вход</span>';
+ $('#main').innerHTML=view();
+ const nv=[['tasks','Задачи','i-jobs','nav-tasks'],['map','Склад','i-st','nav-map'],['scan','Сканер','i-scan','fab'],['log','Журнал','i-log','nav-log'],['learn','Обучение','i-learn','nav-learn']];
+ $('#nav').innerHTML=nv.map(([v,n,ic,t])=>v==='scan'?`<button class="fab" data-a="scan" data-t="${t}" aria-label="Сканер"><svg><use href="#${ic}"/></svg></button>`:`<button class="${(S.view===v||(v==='tasks'&&S.view==='task'))&&S.role?'on':''}" data-a="go" data-v="${v}" data-t="${t}"><svg><use href="#${ic}"/></svg>${n}</button>`).join('');
+ $('#sheet').innerHTML=sheet();$('#dlg').innerHTML=dlg();if(UI.sheet)startCam();hkey='';sched()}
+async function startCam(){const note=$('#camnote');if(UI.stream){attach();return}
+ if(!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia){note.textContent='Сканер недоступен в этом браузере — используйте камеру телефона или выберите метку ниже.';return}
+ try{UI.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});attach()}catch(e){note.textContent='Нет доступа к камере.'}}
+function attach(){const v=$('#vid'),c=$('#cam');if(!v||!UI.stream)return;c.hidden=false;v.srcObject=UI.stream;v.play().catch(()=>{});const det=new BarcodeDetector({formats:['qr_code']});const loop=async()=>{if(!UI.sheet||!UI.stream)return;try{const r=await det.detect(v);if(r.length){scan(r[0].rawValue);return}}catch(e){}setTimeout(loop,250)};loop()}
+function stopCam(){if(UI.stream){UI.stream.getTracks().forEach(t=>t.stop());UI.stream=null}}
+let raf=0;const sched=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(hint)};
+function hint(){const ring=$('#ring'),h=$('#hint');if(!L||UI.dlg){ring.hidden=h.hidden=true;hkey='';return}
+ const les=LESSONS[L.li],st=les.steps[L.si];let t=st.t;if(UI.sheet&&st.code)t='chip-'+st.code;
+ let el=t?app.querySelector(`[data-t="${t}"]`):null;if(el&&!el.getClientRects().length)el=null;
+ const key=L.li+':'+L.si+':'+!!el+':'+!!UI.sheet;
+ if(key!==hkey){hkey=key;if(el)el.scrollIntoView({block:UI.sheet?'center':'nearest'});h.innerHTML=`<svg><use href="#cat"/></svg><div><div class="hs">Урок ${L.li+1} · шаг ${L.si+1} из ${les.steps.length}</div><p>${st.say}</p>${t&&!el?'<p class="lost">Вернитесь к задаче.</p>':''}<div class="ha">${st.next?`<button class="sbtn pri" data-a="nexts">Далее</button>`:''}<button class="lnk" data-a="stop" style="font-size:13px;color:var(--mute)">Прервать урок</button></div></div>`}
+ h.hidden=false;const ar=app.getBoundingClientRect(),hh=h.offsetHeight,navH=$('#nav').offsetHeight;
+ if(el){const r=el.getBoundingClientRect(),x=r.left-ar.left,y=r.top-ar.top;Object.assign(ring.style,{left:x-4+'px',top:y-4+'px',width:r.width+8+'px',height:r.height+8+'px'});ring.hidden=false;
+  let top;if(UI.sheet)top=10;else if(y+r.height/2>ar.height*.55)top=Math.max(70,y-hh-12);else top=Math.min(ar.height-navH-hh-10,y+r.height+12);if(!UI.sheet&&t==='fab')top=ar.height-navH-hh-24;h.style.top=Math.max(8,top)+'px'}
+ else{ring.hidden=true;h.style.top=(st.t?ar.height-navH-hh-14:ar.height*.25)+'px'}}
+const A={
+ go:v=>{if(!S.role&&v!=='learn'){toast('Сначала отсканируйте бейдж');return}S.view=v;render();fire('open:'+v)},
+ task:v=>{S.task=v;S.view='task';render();fire('open:'+v)},
+ start:()=>{const t=ct();setSt(t,t.type==='in'?'doc':'work');log('Задача '+t.id+' начата');render();save()},
+ closein:()=>{const t=ct();log('Приёмка ПР-0045 завершена: 3 пачки, остатки переданы в ERP','p');setSt(t,'closed');if(T('РЗ-0046').stage==='wait')T('РЗ-0046').stage='new';render();save()},
+ cell:v=>{UI.dlg={t:'cell',code:v};render();fire('cell:'+v)},
+ scan:()=>{UI.sheet=true;render()},
+ closesheet:(v,a,e)=>{if(e.target.closest('[data-stop]')&&!e.target.closest('.btn'))return;UI.sheet=null;stopCam();render()},
+ tag:v=>scan(v),manual:()=>scan($('#man').value),
+ lesson:v=>startLesson(+v),nexts:()=>next(),stop:()=>{L=null;render()},
+ wstart:()=>{P.seen=true;save();startLesson(0)},wclose:()=>{P.seen=true;UI.dlg=null;save();render()},dclose:()=>{UI.dlg=null;render()},
+ reset:()=>{UI.dlg={t:'reset'};render()},resetok:()=>{S=seed();UI.dlg=null;L=null;save();render();toast('Склад сброшен','ok')}
+};
+app.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&A[a.dataset.a])A[a.dataset.a](a.dataset.v,a,e)});
+app.addEventListener('keydown',e=>{if(e.target.id==='man'&&e.key==='Enter')scan(e.target.value)});
+addEventListener('resize',sched);$('#main').addEventListener('scroll',sched);
+function fromHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return;history.replaceState(null,'',location.pathname+location.search);if(TAGS[h.toUpperCase()])setTimeout(()=>scan(h),60)}
+addEventListener('hashchange',fromHash);
+$('#side').innerHTML=`<h2>Откройте на телефоне</h2><div class="qr">${QR.svg(BASE,220)}</div><p><a href="qr.html" target="_blank" rel="noopener">Метки для печати</a> · <a href="../mes/">MES</a> · <a href="../scada/">SCADA</a> · <a href="../">ERP</a></p>`;
+if(!P.seen&&!location.hash)UI.dlg={t:'welcome'};
+render();fromHash();
+}
+
+</script>
+</body>
+</html>
