@@ -442,96 +442,92 @@ function need(){const dem={},rank={'Продукция':0,'Полуфабрик�
 const onlyOn=k=>()=>cur()===k;
 const since=e=>!!L&&LOG.slice(L.from).includes(e);
 const LESSONS=[
-{id:'ui',title:'Интерфейс 1С:ERP',desc:'разделы, списки, отборы',time:'4 мин',recap:['Слева — разделы, у каждого своё меню: документы, справочники, отчёты, «Создать».','Отборы над списком оставляют только нужные строки.','Красным подсвечиваются просроченные заказы.','Каждое окно открывается во вкладке сверху.'],steps:[
- {say:'Мур! Я <b>Барсик Иваныч</b>, наставник опытного производства поддонов. Путь доски у нас такой: расштабелирование → сушка → распиловка и раскрой → кассеты → фаски и маркировка → <b>участок 10</b> (робот KUKA KR 120 собирает европоддон) → склад готовой продукции. А управляем всем этим в ERP — сейчас покажу.',next:1},
- {t:'sec-sales',say:'Слева — <b>панель разделов</b>. Каждый раздел — свой участок работы предприятия. Откройте <b>«Продажи»</b>.',on:'menu:sales'},
- {t:'lnk-list-order',say:'Открылась <b>панель функций раздела</b>: документы, справочники, отчёты и команды «Создать». Откройте <b>«Заказы клиентов»</b>.',on:'open:list:order',hint:'Ссылка «Заказы клиентов» — первая в группе «Продажи». Если панель закрылась, нажмите «Продажи» ещё раз.'},
- {t:'flt-st',say:'Над списком — <b>отборы</b>. В поле «Текущее состояние» выберите <b>«Ожидается обеспечение»</b> — останутся заказы, под которые поддоны ещё надо выпустить.',on:(e,v)=>e==='filter:st'&&v},
- {t:'flt-st-x',say:'Теперь снимите отбор крестиком справа от поля — вернётся весь список.',on:(e,v)=>e==='filter:st'&&!v},
- {t:'list-table',say:'<b class="red">Красным</b> выделены заказы с истёкшим сроком выполнения. Откройте любой заказ: щёлкните по строке и ещё раз (или двойной щелчок).',on:'open:form:order'},
- {t:'ord-status',say:'Вверху формы — <b>текущее состояние</b> заказа: сколько отгружено и оплачено. ERP пересчитывает его сама после каждого документа.',next:1},
- {t:'ftab-goods',say:'Форма заказа разбита на <b>закладки</b>, как в 1С:ERP. Откройте закладку <b>«Товары»</b>.',on:'ftab:goods'},
- {t:'win-close',say:'Закройте форму крестиком в правом верхнем углу окна.',on:'close:order'},
- {t:'btn-home',say:'Вернитесь на <b>начальную страницу</b> — значок домика на панели вкладок. Там «Текущие дела»: что требует внимания прямо сейчас.',on:'open:home'}]},
-{id:'order',title:'Заказ клиента',desc:'с чего начинается продажа',time:'4 мин',recap:['Цепочка начинается с заказа клиента: клиент, срок, приоритет и товары.','Обязательные поля подчёркнуты красным пунктиром.','«Ожидается обеспечение» — поддонов на складе пока нет, их нужно выпустить.'],steps:[
- {say:'Звонит <b>ООО «СеверТрансЛогистик»</b>: нужно 50 европоддонов к концу недели. Оформим <b>заказ клиента</b> — с него начинается цепочка: производство, отгрузка, оплата.',next:1},
- {t:'sec-sales',say:'Откройте раздел <b>«Продажи»</b>.',on:'menu:sales',skip:onlyOn('list:order')},
+{id:'ui',title:'Интерфейс',desc:'разделы, списки, отборы',time:'4 мин',recap:['Разделы слева, у каждого своё меню.','Отборы над списком.','Окна открываются во вкладках.'],steps:[
+ {say:'Покажу, как устроена программа.',next:1},
+ {t:'sec-sales',say:'Откройте раздел <b>«Продажи»</b>.',on:'menu:sales'},
+ {t:'lnk-list-order',say:'Откройте <b>«Заказы клиентов»</b>.',on:'open:list:order'},
+ {t:'flt-st',say:'В отборе «Текущее состояние» выберите <b>«Ожидается обеспечение»</b>.',on:(e,v)=>e==='filter:st'&&v},
+ {t:'flt-st-x',say:'Снимите отбор крестиком.',on:(e,v)=>e==='filter:st'&&!v},
+ {t:'list-table',say:'Красным — просроченные. Откройте любой заказ двойным щелчком.',on:'open:form:order'},
+ {t:'ord-status',say:'Состояние заказа: сколько отгружено и оплачено.',next:1},
+ {t:'ftab-goods',say:'Откройте закладку <b>«Товары»</b>.',on:'ftab:goods'},
+ {t:'win-close',say:'Закройте форму.',on:'close:order'},
+ {t:'btn-home',say:'Вернитесь на начальную страницу.',on:'open:home'}]},
+{id:'order',title:'Заказ клиента',desc:'оформление заказа',time:'4 мин',recap:['Продажа начинается с заказа.','Красный пунктир — обязательное поле.'],steps:[
+ {say:'ООО «СеверТрансЛогистик» заказывает 50 европоддонов.',next:1},
+ {t:'sec-sales',say:'Откройте <b>«Продажи»</b>.',on:'menu:sales',skip:onlyOn('list:order')},
  {t:'lnk-list-order',say:'Откройте <b>«Заказы клиентов»</b>.',on:'open:list:order',skip:onlyOn('list:order')},
  {t:'btn-create',say:'Нажмите <b>«Создать»</b>.',on:'new:order'},
- {t:'f-partner',say:'Красный пунктир — обязательное поле. Клиент — <b>ООО «СеверТрансЛогистик»</b>.',on:(e,v)=>e==='field:partner'&&v},
- {t:'f-srok',say:'Укажите <b>срок выполнения</b> — дату, к которой клиент ждёт поддоны.',on:(e,v)=>e==='field:srok'&&v},
- {t:'f-prio',say:'Клиент постоянный — поставьте приоритет <b>«Высокий»</b>.',on:'field:prio'},
- {t:'ftab-goods',say:'Товары заказа — на отдельной закладке. Откройте <b>«Товары»</b>.',on:'ftab:goods',skip:()=>(S.ft[cur()]||'main')==='goods'},
- {t:'btn-addrow',say:'Нажмите <b>«Добавить»</b> на командной панели табличной части.',on:'addrow'},
- {t:'tbl-rows',say:'Выберите <b>«Поддон EUR 1200×800»</b> и укажите количество <b>50</b>. Цена подставится из карточки товара.',on:'row:ok',hint:'Сначала выберите номенклатуру в колонке «Номенклатура», затем впишите количество и нажмите Tab.'},
+ {t:'f-partner',say:'Клиент — <b>ООО «СеверТрансЛогистик»</b>.',on:(e,v)=>e==='field:partner'&&v},
+ {t:'f-srok',say:'Укажите срок выполнения.',on:(e,v)=>e==='field:srok'&&v},
+ {t:'f-prio',say:'Приоритет — <b>«Высокий»</b>.',on:'field:prio'},
+ {t:'ftab-goods',say:'Откройте закладку <b>«Товары»</b>.',on:'ftab:goods',skip:()=>(S.ft[cur()]||'main')==='goods'},
+ {t:'btn-addrow',say:'Нажмите <b>«Добавить»</b>.',on:'addrow'},
+ {t:'tbl-rows',say:'<b>Поддон EUR 1200×800</b>, количество <b>50</b>.',on:'row:ok',hint:'Выберите номенклатуру, введите количество и нажмите Tab.'},
  {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:'post:order'},
- {t:'ord-status',say:'Состояние — <b>«Ожидается обеспечение»</b>: готовых поддонов на складе нет, их соберёт участок 10. Этим займёмся дальше.',next:1}]},
-{id:'buy',title:'Потребность и закупка сырья',desc:'отчёт и приобретение',time:'5 мин',recap:['«Потребность в материалах» разворачивает заказы по ресурсным спецификациям: поддоны → заготовки → пиломатериал и брус.','Сырьё приходует документ «Приобретение товаров и услуг».','Проводка Дт 10.01 Кт 60.01: сырьё на складе, долг перед поставщиком.'],steps:[
- {say:'Хватит ли сырья на все заказы? Отчёт <b>«Потребность в материалах»</b> разворачивает заказы по ресурсным спецификациям в два уровня: поддоны → заготовки → пиломатериал и брус.',next:1},
- {t:'sec-prod',say:'Откройте раздел <b>«Производство»</b>.',on:'menu:prod',skip:onlyOn('rep:need')},
- {t:'lnk-rep-need',say:'Откройте отчёт <b>«Потребность в материалах»</b>.',on:'open:rep:need',skip:onlyOn('rep:need')},
- {t:'need-table',say:'Красным — <b>нехватка</b>. На все заказы не хватит пиломатериала (из него режут доски) и бруса (из него — шашки). Закупим у <b>ООО «ЛесПромТорг»</b>.',next:1},
- {t:'sec-buy',say:'Откройте раздел <b>«Закупки»</b>.',on:'menu:buy'},
- {t:'lnk-list-purchase',say:'Откройте <b>«Документы закупки (приобретения)»</b>.',on:'open:list:purchase'},
- {t:'btn-create',say:'Создайте документ.',on:'new:purchase'},
+ {t:'ord-status',say:'«Ожидается обеспечение» — поддонов на складе нет.',next:1}]},
+{id:'buy',title:'Потребность и закупка',desc:'отчёт и приобретение',time:'5 мин',recap:['Потребность считается по спецификациям: поддон → заготовки → сырьё.','Приобретение: Дт 10.01 Кт 60.01.'],steps:[
+ {t:'sec-prod',say:'Откройте <b>«Производство»</b>.',on:'menu:prod',skip:onlyOn('rep:need')},
+ {t:'lnk-rep-need',say:'Откройте <b>«Потребность в материалах»</b>.',on:'open:rep:need',skip:onlyOn('rep:need')},
+ {t:'need-table',say:'Красным — нехватка пиломатериала и бруса.',next:1},
+ {t:'sec-buy',say:'Откройте <b>«Закупки»</b>.',on:'menu:buy'},
+ {t:'lnk-list-purchase',say:'Откройте <b>«Документы закупки»</b>.',on:'open:list:purchase'},
+ {t:'btn-create',say:'Нажмите <b>«Создать»</b>.',on:'new:purchase'},
  {t:'f-partner',say:'Поставщик — <b>ООО «ЛесПромТорг»</b>.',on:(e,v)=>e==='field:partner'&&v},
  {t:'btn-addrow',say:'Нажмите <b>«Добавить»</b>.',on:'addrow'},
- {t:'tbl-rows',say:'Заполните две строки: <b>пиломатериал</b> — 20 м³ по 14 000 ₽ и <b>брус</b> — 10 м³ по 15 000 ₽. Для второй строки ещё раз нажмите «Добавить».',on:(e,v)=>e==='row:ok'&&v>=2},
+ {t:'tbl-rows',say:'Пиломатериал — 20 м³ по 14 000 ₽, брус — 10 м³ по 15 000 ₽.',on:(e,v)=>e==='row:ok'&&v>=2},
  {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:'post:purchase'},
- {t:'btn-dtkt',say:'Посмотрим проводки: нажмите <b>«Дт/Кт»</b>.',on:'movements'},
- {t:'mov-table',say:'<b>Дт 10.01</b> «Сырьё и материалы» — пиломатериал и брус на складе. <b>Кт 60.01</b> — долг перед поставщиком. Дальше сырьё уйдёт в сушильную камеру и на линию раскроя.',next:1}]},
-{id:'cut',title:'Раскрой: заготовки',desc:'этап производства на линии раскроя',time:'4 мин',recap:['Заготовки (доски и шашки) — полуфабрикаты собственного производства.','Ресурсная спецификация задаёт норму сырья и подразделение.','Дт 20.01 Кт 10.01 — сырьё в производство, Дт 21 Кт 20.01 — заготовки на склад.'],steps:[
- {say:'Шашки для поддонов режут из бруса на <b>линии распиловки, строгания и раскроя</b>: строгание, сканирование дефектов, обрезка брака, нарезка. Оформим выпуск 300 шашек 145×145×78 документом <b>«Этап производства»</b>.',next:1},
- {t:'sec-prod',say:'Откройте раздел <b>«Производство»</b>.',on:'menu:prod',skip:onlyOn('list:prod')},
+ {t:'btn-dtkt',say:'Нажмите <b>«Дт/Кт»</b>.',on:'movements'},
+ {t:'mov-table',say:'Дт 10.01 — сырьё на складе, Кт 60.01 — долг поставщику.',next:1}]},
+{id:'cut',title:'Раскрой',desc:'заготовки на линии раскроя',time:'4 мин',recap:['Доски и шашки — полуфабрикаты.','Дт 20.01 Кт 10.01, затем Дт 21 Кт 20.01.'],steps:[
+ {t:'sec-prod',say:'Откройте <b>«Производство»</b>.',on:'menu:prod',skip:onlyOn('list:prod')},
  {t:'lnk-list-prod',say:'Откройте <b>«Этапы производства»</b>.',on:'open:list:prod',skip:onlyOn('list:prod')},
- {t:'btn-create',say:'Создайте документ.',on:'new:prod'},
- {t:'f-item',say:'Продукция — <b>«Шашка 145×145×78»</b>. Подразделение программа подставит из ресурсной спецификации.',on:(e,v)=>e==='field:item'&&v},
- {t:'f-uch',say:'Проверьте: подразделение — <b>линия распиловки, строгания и раскроя</b>. Именно здесь брус превращается в шашки.',next:1},
- {t:'f-qty',say:'Количество — <b>300</b> шт.',on:(e,v)=>e==='field:qty'&&v>0},
- {t:'mats-table',say:'Норма — 0,0021 м³ бруса на шашку с учётом обрезки брака. На 300 шашек уйдёт 0,63 м³.',next:1},
+ {t:'btn-create',say:'Нажмите <b>«Создать»</b>.',on:'new:prod'},
+ {t:'f-item',say:'Продукция — <b>Шашка 145×145×78</b>.',on:(e,v)=>e==='field:item'&&v},
+ {t:'f-uch',say:'Подразделение подставилось из спецификации.',next:1},
+ {t:'f-qty',say:'Количество — <b>300</b>.',on:(e,v)=>e==='field:qty'&&v>0},
+ {t:'mats-table',say:'Расход бруса по норме.',next:1},
  {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:e=>e==='post:prod'||e==='error:stock'},
- {t:'msgs',say:'Бруса не хватило. Уменьшите количество или сначала пройдите урок «Закупка», затем снова нажмите «Провести».',on:'post:prod',skip:()=>since('post:prod')},
- {t:'btn-dtkt',say:'Проведено. Откройте <b>«Дт/Кт»</b>.',on:'movements'},
- {t:'mov-table',say:'<b>Дт 20.01 Кт 10.01</b> — брус списан в производство. <b>Дт 21 Кт 20.01</b> — шашки пришли на склад заготовок как полуфабрикаты собственного производства.',next:1}]},
-{id:'prod',title:'Сборка на участке 10',desc:'робот KUKA KR 120 и спецификация поддона',time:'5 мин',recap:['Участок 10 собирает европоддон из заготовок и гвоздей по ресурсной спецификации.','Европоддон: 11 досок, 9 шашек, 24 гвоздя (9 + 15 точек прибивки).','Дт 20.01 Кт 21 и Кт 10.01 — заготовки и гвозди в производство, Дт 43 Кт 20.01 — готовые поддоны.'],steps:[
- {say:'Заказ <b>ИП Гордеева</b> — 80 европоддонов. Их собирает <b>участок 10</b>: робот KUKA KR 120 R3100-2 по программе SBORKA_EUR раскладывает шашки и доски на кондукторе, прибивает, переворачивает лыжи — около 3,5 минуты на поддон.',next:1},
- {t:'sec-prod',say:'Откройте раздел <b>«Производство»</b>.',on:'menu:prod',skip:onlyOn('list:prod')},
+ {t:'msgs',say:'Не хватает бруса. Уменьшите количество и проведите снова.',on:'post:prod',skip:()=>since('post:prod')},
+ {t:'btn-dtkt',say:'Нажмите <b>«Дт/Кт»</b>.',on:'movements'},
+ {t:'mov-table',say:'Брус списан в производство, шашки поступили на склад заготовок.',next:1}]},
+{id:'prod',title:'Сборка на участке 10',desc:'выпуск поддонов',time:'5 мин',recap:['Поддон собирают из заготовок по спецификации.','Выпуск: Дт 43 Кт 20.01.'],steps:[
+ {say:'Соберём 80 поддонов для ИП Гордеева на участке 10.',next:1},
+ {t:'sec-prod',say:'Откройте <b>«Производство»</b>.',on:'menu:prod',skip:onlyOn('list:prod')},
  {t:'lnk-list-prod',say:'Откройте <b>«Этапы производства»</b>.',on:'open:list:prod',skip:onlyOn('list:prod')},
- {t:'btn-create',say:'Создайте документ.',on:'new:prod'},
- {t:'f-item',say:'Продукция — <b>«Поддон EUR 1200×800»</b>.',on:(e,v)=>e==='field:item'&&v},
- {t:'f-uch',say:'Подразделение подставилось — <b>участок 10</b>. Если выбрать другое, программа не даст провести: спецификация поддона привязана к участку сборки.',next:1},
- {t:'f-qty',say:'Количество — <b>80</b> шт.',on:(e,v)=>e==='field:qty'&&v>0},
- {t:'mats-table',say:'Состав по спецификации: на один поддон 4 доски 1200×145, 4 доски 1200×100, 3 поперечные доски 800×145, 3 шашки 145×145, 6 шашек 145×100 и 24 гвоздя.',next:1},
- {t:'f-order',say:'Свяжите этап с <b>заказом ИП Гордеева</b> — так видно, под кого собрана партия.',on:(e,v)=>e==='field:order'&&v},
+ {t:'btn-create',say:'Нажмите <b>«Создать»</b>.',on:'new:prod'},
+ {t:'f-item',say:'Продукция — <b>Поддон EUR 1200×800</b>.',on:(e,v)=>e==='field:item'&&v},
+ {t:'f-uch',say:'Подразделение — участок 10.',next:1},
+ {t:'f-qty',say:'Количество — <b>80</b>.',on:(e,v)=>e==='field:qty'&&v>0},
+ {t:'mats-table',say:'На поддон: 11 досок, 9 шашек, 24 гвоздя.',next:1},
+ {t:'f-order',say:'Выберите заказ ИП Гордеева.',on:(e,v)=>e==='field:order'&&v},
  {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:e=>e==='post:prod'||e==='error:stock'},
- {t:'msgs',say:'Не хватило заготовок. Уменьшите количество или выпустите недостающие заготовки на линии раскроя, затем снова нажмите «Провести».',on:'post:prod',skip:()=>since('post:prod')},
- {t:'btn-dtkt',say:'Поддоны собраны. Откройте <b>«Дт/Кт»</b>.',on:'movements'},
- {t:'mov-table',say:'<b>Дт 20.01 Кт 21</b> — заготовки в производство, <b>Дт 20.01 Кт 10.01</b> — гвозди. <b>Дт 43 Кт 20.01</b> — готовые поддоны на складе по себестоимости. На ОПП их отвозит мобильная платформа AMR-10.',next:1}]},
-{id:'ship',title:'Отгрузка по заказу',desc:'«Создать на основании»',time:'4 мин',recap:['Отгрузку оформляют на основании заказа — данные переносятся сами.','После реализации состояние заказа меняется автоматически.','Реализация: Дт 62.01 Кт 90.01.1 (выручка) и Дт 90.02.1 Кт 43 (себестоимость).'],steps:[
- {say:'Поддоны для ИП Гордеева на складе готовой продукции. Отгрузим их <b>на основании заказа</b>: программа сама перенесёт клиента, товары и цены.',next:1},
- {t:'sec-sales',say:'Откройте раздел <b>«Продажи»</b>.',on:'menu:sales',skip:onlyOn('list:order')},
+ {t:'msgs',say:'Не хватает заготовок. Уменьшите количество и проведите снова.',on:'post:prod',skip:()=>since('post:prod')},
+ {t:'btn-dtkt',say:'Нажмите <b>«Дт/Кт»</b>.',on:'movements'},
+ {t:'mov-table',say:'Заготовки и гвозди списаны, поддоны на складе готовой продукции.',next:1}]},
+{id:'ship',title:'Отгрузка',desc:'реализация по заказу',time:'4 мин',recap:['Реализацию создают на основании заказа.','Состояние заказа меняется само.'],steps:[
+ {t:'sec-sales',say:'Откройте <b>«Продажи»</b>.',on:'menu:sales',skip:onlyOn('list:order')},
  {t:'lnk-list-order',say:'Откройте <b>«Заказы клиентов»</b>.',on:'open:list:order',skip:onlyOn('list:order')},
- {t:'list-table',say:'Найдите заказ <b>ИП Гордеева</b> (состояние «Готов к отгрузке») и откройте его.',on:e=>e==='open:form:order'&&curObj()?.partner===6},
+ {t:'list-table',say:'Откройте заказ <b>ИП Гордеева</b>.',on:e=>e==='open:form:order'&&curObj()?.partner===6},
  {t:'btn-based',say:'Нажмите <b>«Создать на основании»</b>.',on:'dd:based'},
  {t:'dd-sale',say:'Выберите <b>«Реализация товаров и услуг»</b>.',on:'based:sale'},
- {t:'tbl-rows',say:'Клиент, заказ и товары уже заполнены. В колонке «Остаток» видно, что поддоны на складе есть.',next:1},
+ {t:'tbl-rows',say:'Всё заполнено из заказа.',next:1},
  {t:'btn-post-close',say:'Нажмите <b>«Провести и закрыть»</b>.',on:'post:sale'},
- {t:'ord-status',say:'Вы снова в заказе. Состояние — <b>«Ожидается оплата»</b>: поддоны отгружены, денег пока нет.',next:1}]},
-{id:'pay',title:'Оплата и закрытие заказа',desc:'казначейство и ОСВ',time:'5 мин',recap:['Оплата по заказу закрывает долг клиента: Дт 51 Кт 62.01.','Отгруженный и оплаченный заказ — «Готов к закрытию».','ОСВ: 10.01 — сырьё, 21 — заготовки, 43 — готовые поддоны; итоги дебета и кредита равны.'],steps:[
- {say:'ИП Гордеев оплатил счёт. Отразим поступление денег — и заказ будет готов к закрытию.',next:1},
- {t:'sec-bank',say:'Откройте раздел <b>«Казначейство»</b>.',on:'menu:bank',skip:onlyOn('list:payin')},
+ {t:'ord-status',say:'Заказ ждёт оплату.',next:1}]},
+{id:'pay',title:'Оплата и ОСВ',desc:'поступление денег',time:'5 мин',recap:['Оплата: Дт 51 Кт 62.01.','Итоги ОСВ по дебету и кредиту равны.'],steps:[
+ {t:'sec-bank',say:'Откройте <b>«Казначейство»</b>.',on:'menu:bank',skip:onlyOn('list:payin')},
  {t:'lnk-list-payin',say:'Откройте <b>«Поступления безналичных ДС»</b>.',on:'open:list:payin',skip:onlyOn('list:payin')},
- {t:'btn-create',say:'Создайте документ.',on:'new:payin'},
+ {t:'btn-create',say:'Нажмите <b>«Создать»</b>.',on:'new:payin'},
  {t:'f-partner',say:'Плательщик — <b>ИП Гордеев Н. П.</b>',on:(e,v)=>e==='field:partner'&&v},
- {t:'f-order',say:'Выберите <b>заказ</b>, который оплачивается.',on:(e,v)=>e==='field:order'&&v},
- {t:'btn-fill',say:'Нажмите <b>«По заказу»</b> — подставится сумма к оплате.',on:(e,v)=>e==='field:sum'&&v>0},
+ {t:'f-order',say:'Выберите заказ.',on:(e,v)=>e==='field:order'&&v},
+ {t:'btn-fill',say:'Нажмите <b>«По заказу»</b>.',on:(e,v)=>e==='field:sum'&&v>0},
  {t:'btn-post-close',say:'Нажмите <b>«Провести и закрыть»</b>.',on:'post:payin'},
- {t:'sec-sales',say:'Проверим заказ. Откройте <b>«Продажи»</b>.',on:'menu:sales'},
+ {t:'sec-sales',say:'Откройте <b>«Продажи»</b>.',on:'menu:sales'},
  {t:'lnk-list-order',say:'Откройте <b>«Заказы клиентов»</b>.',on:'open:list:order'},
- {t:'list-table',say:'Заказ ИП Гордеева — <b>«Готов к закрытию»</b>. Цепочка замкнулась: заказ → закупка → раскрой → сборка на участке 10 → отгрузка → оплата.',next:1},
- {t:'sec-reg',say:'Напоследок — главный отчёт бухгалтера. Откройте <b>«Регламентированный учёт»</b>.',on:'menu:reg'},
+ {t:'list-table',say:'Заказ ИП Гордеева — «Готов к закрытию».',next:1},
+ {t:'sec-reg',say:'Откройте <b>«Регламентированный учёт»</b>.',on:'menu:reg'},
  {t:'lnk-rep-osv',say:'Откройте <b>«Оборотно-сальдовая ведомость»</b>.',on:'open:rep:osv'},
- {t:'rep-table',say:'10.01 — сырьё, 21 — заготовки в кассетах, 43 — готовые поддоны, 62.01 — долги клиентов. Итоги дебета и кредита равны — учёт сбалансирован. Мур, курс пройден!',next:1}]}
+ {t:'rep-table',say:'Итоги по дебету и кредиту равны.',next:1}]}
 ];
 function fire(e,v){LOG.push(e);if(!L)return;const st=LESSONS[L.li].steps[L.si];if(st&&st.on&&(typeof st.on==='string'?st.on===e:st.on(e,v)))next()}
 function skipAhead(){const ss=LESSONS[L.li].steps;while(L.si<ss.length&&ss[L.si].skip&&ss[L.si].skip())L.si++}
@@ -553,7 +549,7 @@ function mk(k){const id=S.nid++;
  if(k==='sale')o.order=null;
  if(k==='payin')Object.assign(o,{order:null,sum:0,note:''});
  return o}
-function newObj(k,init){if(K[k].ro){toast('Справочник ведёт технолог ОПП — в учебной базе только просмотр');return}const o=Object.assign(mk(k),init||{});col(k).push(o);open('form:'+k+':'+o.id);fire('new:'+k);return o}
+function newObj(k,init){if(K[k].ro){toast('Только просмотр');return}const o=Object.assign(mk(k),init||{});col(k).push(o);open('form:'+k+':'+o.id);fire('new:'+k);return o}
 const numFor=k=>K[k].pre+String(S.docs.filter(d=>d.kind===k&&d.num).length+1).padStart(6,'0');
 function validate(d){const er=[],m=K[d.kind];
  if(m.pl&&!d.partner)er.push(`Поле «${m.pl}» не заполнено`);
@@ -571,7 +567,7 @@ function post(d,close){const er=validate(d);
  if(er.length){S.msgs=er.map(t=>({e:1,t}));render();fire(er.stock?'error:stock':'error:post');return}
  if(!d.num)d.num=numFor(d.kind);d.posted=true;d.isNew=false;S.msgs=[];
  if(close)closeWin(S.act);else render();fire('post:'+d.kind);save()}
-function unpost(o){if(o.posted){o.posted=false;S.msgs=[{t:'Документ изменён — проведение отменено. Проведите его повторно.'}];render()}}
+function unpost(o){if(o.posted){o.posted=false;S.msgs=[{t:'Документ изменён, проведите повторно.'}];render()}}
 const okRows=o=>o.rows.filter(r=>r.item&&r.qty>0&&r.price>0).length;
 function setField(el,done){const o=curObj();if(!o)return;
  if(el.dataset.c){const i=+el.dataset.r,r=o.rows[i],c=el.dataset.c;if(!r)return;
@@ -613,8 +609,8 @@ const A={
  post:v=>{const o=curObj();if(o)post(o,v==='1')},
  save:v=>{const o=curObj(),k=cur().split(':')[1];if(!o)return;
   if(K[k].cat){if(!String(o.name).trim()){S.msgs=[{e:1,t:'Поле «Наименование» не заполнено'}];render();return}o.isNew=false;S.msgs=[];fire('save:'+k);if(v==='1')closeWin(S.act);else render()}
-  else{if(!o.num)o.num=numFor(k);o.isNew=false;S.msgs=[{t:o.posted?'Документ записан и остаётся проведённым.':'Документ записан, но не проведён — на учёт он пока не влияет.'}];render()}save()},
- dtkt:()=>{const o=curObj();if(!o.posted){S.msgs=[{e:1,t:'Документ не проведён — движений нет. Сначала нажмите «Провести».'}];render();return}S.modal={type:'mov',id:o.id};render();fire('movements')},
+  else{if(!o.num)o.num=numFor(k);o.isNew=false;S.msgs=[{t:o.posted?'Документ записан и остаётся проведённым.':'Документ записан, не проведён.'}];render()}save()},
+ dtkt:()=>{const o=curObj();if(!o.posted){S.msgs=[{e:1,t:'Документ не проведён.'}];render();return}S.modal={type:'mov',id:o.id};render();fire('movements')},
  dd:v=>{S.dd=S.dd===v?null:v;render();if(S.dd)fire('dd:'+v)},
  based:v=>based(v),
  fill:()=>{S.dd=null;const o=curObj(),ord=o.order&&doc(o.order);if(!ord){S.msgs=[{e:1,t:'Сначала выберите заказ клиента'}];render();return}o.rows=oi(ord).rem.map(r=>({...r}));unpost(o);render();fire('fill');save()},
@@ -674,7 +670,7 @@ function pHome(){const{cost}=calc(),db=debts();let cash=1500000;S.docs.forEach(d
  <h3>Маршрут ОПП</h3><ol class="route">${[1,2,3,4,5,6,7,8].map(id=>`<li><button class="lnkb" data-a="open" data-v="form:uch:${id}">${esc(uchN(id))}</button></li>`).join('')}</ol></section>
  <section><div class="kpis">${[['Деньги на расчётном счёте',cash],['Сырьё (пиломатериал, брус, гвозди)',val('Материал')],['Заготовки в кассетах',val('Полуфабрикат')],['Готовые поддоны',val('Продукция')],['Долг клиентов',rec]].map(([l,v])=>`<div class="kpi"><span>${l}</span><b>${money(v)} ₽</b></div>`).join('')}</div>
  <div class="box"><h2>Создать</h2><div class="quick">${['order','purchase','prod','sale','payin'].map(k=>`<button class="b" data-a="new" data-v="${k}">${I.add}${K[k].t}</button>`).join('')}</div></div>
- <p class="note">Учебная информационная база ОПП. Номенклатура, участки и спецификация европоддона — по материалам ОПП; клиенты, поставщики, люди и суммы вымышлены. Базу можно сбросить в панели «Обучение».</p></section></div>`}
+ <p class="note">Учебная база. Клиенты, поставщики и суммы условные.</p></section></div>`}
 function pList(k){const m=K[k],q=S.q.toLowerCase(),f=S.f;
  let rows=col(k).filter(o=>!o.isNew&&(!m.doc||o.kind===k));
  const pn=o=>esc(ptn(o.partner)?.name||''),on=o=>o.order?esc(doc(o.order)?.num||''):'';
@@ -694,7 +690,7 @@ function pList(k){const m=K[k],q=S.q.toLowerCase(),f=S.f;
  const pair=a=>a.map(x=>[x,x]);
  const see={order:['list:sale','Документы продажи (реализации)'],sale:['list:order','Заказы клиентов'],purchase:['rep:need','Потребность в материалах'],prod:['list:specs','Ресурсные спецификации'],payin:['rep:mutual','Расчёты с клиентами и поставщиками'],uch:['rep:uchrep','Выпуск продукции по подразделениям']}[k];
  return fh('list:'+k)+(k==='order'?`<div class="flt">${cb('st','Текущее состояние',pair(STATES),'flt-st')}${cb('srok','Срок выполнения',[['over','Просрочен'],['ok','Не просрочен']])}${cb('prio','Приоритет',pair(PRIO))}${cb('mgr','Менеджер',pair(MGR))}</div>`:'')+
- `<div class="tb">${m.ro?'':`<button class="b" data-a="new" data-v="${k}" data-t="btn-create">Создать</button>`}${m.doc?`<button class="b" data-a="copy" title="Скопировать" aria-label="Скопировать">${I.copy}</button><button class="b" data-a="toast" data-v="Структура подчинённости: откройте документ, чтобы увидеть связанные" aria-label="Структура подчинённости">${I.tree}</button><button class="b" data-a="toast" data-v="Печатные формы в учебной базе отключены">${I.print}<span class="ar">▼</span></button><button class="b" data-a="toast" data-v="Групповые действия в учебной базе отключены">Действия <span class="ar">▼</span></button><button class="b" data-a="toast" data-v="Отчёты по документу появятся в следующей версии тренажёра">${I.rep}<span class="ar">▼</span></button>`:''}
+ `<div class="tb">${m.ro?'':`<button class="b" data-a="new" data-v="${k}" data-t="btn-create">Создать</button>`}${m.doc?`<button class="b" data-a="copy" title="Скопировать" aria-label="Скопировать">${I.copy}</button><button class="b" data-a="toast" data-v="Недоступно в учебной базе" aria-label="Структура подчинённости">${I.tree}</button><button class="b" data-a="toast" data-v="Печатные формы в учебной базе отключены">${I.print}<span class="ar">▼</span></button><button class="b" data-a="toast" data-v="Групповые действия в учебной базе отключены">Действия <span class="ar">▼</span></button><button class="b" data-a="toast" data-v="Недоступно в учебной базе">${I.rep}<span class="ar">▼</span></button>`:''}
  <div class="srch"><input id="q" type="search" placeholder="Поиск (Ctrl+F)" value="${esc(S.q)}" aria-label="Поиск"><button class="cbx" data-a="sclr" aria-label="Очистить поиск">×</button></div>${more('Настройка списка недоступна в учебной базе')}</div>
  ${rows.length?`<div class="scroll"><table class="grid" data-t="list-table"><thead><tr>${C.map(c=>`<th class="${c[2]==='n'?'n':c[2]==='ic'?'ic':''}">${c[0]}${c[0]==='Дата'?' ↓':''}</th>`).join('')}</tr></thead><tbody>${rows.map(o=>{const v=`form:${k}:${o.id}`;return`<tr data-a="row" data-v="${v}" class="${S.sel===v?'sel':''}">${C.map(c=>`<td class="${c[2]||''}">${c[2]==='k'?`<span>${c[1](o)}</span>`:c[1](o)}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`
  :`<div class="empty" data-t="list-table">${q||Object.values(f).some(Boolean)?'Нет строк, подходящих под отбор.':'Список пуст. Нажмите «Создать».'}</div>`}
@@ -702,12 +698,12 @@ function pList(k){const m=K[k],q=S.q.toLowerCase(),f=S.f;
 function fr(lab,ctl,id){return`<div class="fr"><label${id?` for="${id}"`:''}>${lab}:</label>${ctl}</div>`}
 function pCat(o,k){const k2='form:'+k+':'+o.id;
  if(k==='specs'){const{cost}=calc();let t=0;const s=SPEC[o.id];return fh(k2)+`<div class="ost">Основная спецификация · Подразделение: <button class="lnkb" data-a="open" data-v="form:uch:${s.uch}">${esc(uchN(s.uch))}</button> · Выход: 1 ${esc(item(o.id).unit)}</div>${s.note?`<p class="note" style="margin-top:0">${esc(s.note)}</p>`:''}<div class="tph"><b>Материалы и работы</b></div><div class="scroll"><table class="grid"><thead><tr><th>Номенклатура</th><th>Вид</th><th class="n">Количество</th><th>Ед.</th><th class="n">Себестоимость ед.</th><th class="n">Сумма</th></tr></thead><tbody>${s.rows.map(([m,n])=>{const c=n*cost(m);t+=c;return`<tr><td><button class="lnkb" data-a="open" data-v="form:${SPEC[m]?'specs':'items'}:${m}">${esc(item(m).name)}</button></td><td>${esc(item(m).type)}</td><td class="n">${fq(n)}</td><td>${esc(item(m).unit)}</td><td class="n">${money(cost(m))}</td><td class="n">${money(c)}</td></tr>`}).join('')}</tbody></table></div><div class="tot">Плановая себестоимость 1 ${esc(item(o.id).unit)}: <b>${money(t)}</b> ₽</div>`}
- if(k==='uch'){const pr=Object.keys(SPEC).filter(id=>SPEC[id].uch===o.id);return fh(k2)+`<div class="fg2"><div>${fr('Наименование',`<input class="ro" readonly value="${esc(o.name)}" aria-label="Наименование">`)}${fr('Оборудование',`<input class="ro" readonly value="${esc(o.eq)}" aria-label="Оборудование">`)}${fr('Организация',`<input class="ro" readonly value="${esc(ORG)}" aria-label="Организация">`)}</div></div><div class="card"><p>${esc(o.d)}</p>${pr.length?`<p><b>Выпускает по ресурсным спецификациям:</b> ${pr.map(id=>`<button class="lnkb" data-a="open" data-v="form:specs:${id}">${esc(item(+id).name)}</button>`).join(', ')}</p>`:'<p class="note">Учёт операций этого участка ведётся в MES/SCADA; в ERP выпуск не оформляется.</p>'}</div>`}
- const tb=`<div class="tb"><button class="b pri" data-a="save" data-v="1" data-t="btn-post-close">Записать и закрыть</button><button class="b" data-a="save" data-t="btn-save">Записать</button>${more('Дополнительные команды недоступны в учебной базе')}</div>`;
+ if(k==='uch'){const pr=Object.keys(SPEC).filter(id=>SPEC[id].uch===o.id);return fh(k2)+`<div class="fg2"><div>${fr('Наименование',`<input class="ro" readonly value="${esc(o.name)}" aria-label="Наименование">`)}${fr('Оборудование',`<input class="ro" readonly value="${esc(o.eq)}" aria-label="Оборудование">`)}${fr('Организация',`<input class="ro" readonly value="${esc(ORG)}" aria-label="Организация">`)}</div></div><div class="card"><p>${esc(o.d)}</p>${pr.length?`<p><b>Выпускает по ресурсным спецификациям:</b> ${pr.map(id=>`<button class="lnkb" data-a="open" data-v="form:specs:${id}">${esc(item(+id).name)}</button>`).join(', ')}</p>`:'<p class="note">Выпуск в ERP не оформляется.</p>'}</div>`}
+ const tb=`<div class="tb"><button class="b pri" data-a="save" data-v="1" data-t="btn-post-close">Записать и закрыть</button><button class="b" data-a="save" data-t="btn-save">Записать</button>${more('Недоступно в учебной базе')}</div>`;
  if(k==='items')return fh(k2)+tb+`<div class="fg2"><div>${fr('Наименование',`<input id="f1" data-f="name" required value="${esc(o.name)}" autocomplete="off">`,'f1')}${fr('Артикул',`<input id="f2" data-f="art" value="${esc(o.art)}">`,'f2')}${fr('Вид номенклатуры',`<select id="f3" data-f="type">${sopts(['Материал','Полуфабрикат','Продукция'],o.type)}</select>`,'f3')}${fr('Единица измерения',`<select id="f4" data-f="unit">${sopts(['шт','м³','кг','м'],o.unit)}</select>`,'f4')}${fr('Цена продажи, ₽',`<input id="f5" data-f="price" data-n class="num" inputmode="decimal" value="${o.price||''}">`,'f5')}</div><div>${SPEC[o.id]?`<p>Задана <button class="lnkb" data-a="open" data-v="form:specs:${o.id}">ресурсная спецификация</button>.</p>`:''}${!o.isNew?`<p class="note">Остаток на складе «${esc(WH[o.type])}»: ${fq(stockQ(o.id))} ${esc(o.unit)}</p>`:''}</div></div>${msgs()}`;
  return fh(k2)+tb+`<div class="fg2"><div>${fr('Наименование',`<input id="f1" data-f="name" required value="${esc(o.name)}" autocomplete="off">`,'f1')}${fr('ИНН',`<input id="f2" data-f="inn" inputmode="numeric" value="${esc(o.inn)}">`,'f2')}${fr('Вид отношений',`<select id="f3" data-f="role">${sopts(['Клиент','Поставщик','Клиент и поставщик'],o.role)}</select>`,'f3')}</div></div>${msgs()}`}
 function rowsTable(o){const m=K[o.kind],stk=o.kind!=='purchase',list=S.items.filter(x=>!x.isNew&&m.rows.includes(x.type));
- return`<div class="tp"><div class="tph"><b>Товары</b><button class="b" data-a="addrow" data-t="btn-addrow">${I.add}Добавить</button><button class="b" data-a="toast" data-v="Подбор в учебной базе: используйте «Добавить»">${I.pick}Подбор</button>${o.kind==='sale'?`<span style="position:relative"><button class="b ${S.dd==='fill'?'on':''}" data-a="dd" data-v="fill">Заполнить <span class="ar">▼</span></button>${S.dd==='fill'?'<div class="dd"><button data-a="fill">По заказу клиента</button></div>':''}</span>`:''}<button class="b" data-a="toast" data-v="Дополнительные команды недоступны в учебной базе">Ещё <span class="ar">▼</span></button><span class="per">${o.rows.length} стр.</span></div>
+ return`<div class="tp"><div class="tph"><b>Товары</b><button class="b" data-a="addrow" data-t="btn-addrow">${I.add}Добавить</button><button class="b" data-a="toast" data-v="Используйте «Добавить»">${I.pick}Подбор</button>${o.kind==='sale'?`<span style="position:relative"><button class="b ${S.dd==='fill'?'on':''}" data-a="dd" data-v="fill">Заполнить <span class="ar">▼</span></button>${S.dd==='fill'?'<div class="dd"><button data-a="fill">По заказу клиента</button></div>':''}</span>`:''}<button class="b" data-a="toast" data-v="Недоступно в учебной базе">Ещё <span class="ar">▼</span></button><span class="per">${o.rows.length} стр.</span></div>
  <div class="scroll"><table class="grid edit" data-t="tbl-rows"><thead><tr><th class="n">N</th><th style="min-width:250px">Номенклатура</th><th class="n" style="width:110px">Количество</th><th>Ед.</th><th class="n" style="width:110px">Цена</th><th class="n">Сумма</th>${stk?'<th class="n">Остаток</th>':''}<th></th></tr></thead>
  <tbody>${o.rows.length?o.rows.map((r,i)=>{const it=item(r.item);return`<tr><td class="n">${i+1}</td><td>${rf(`<select data-r="${i}" data-c="item" aria-label="Номенклатура, строка ${i+1}">${opts(list,r.item,'— выберите —')}</select>`,'items',r.item)}</td><td><input data-r="${i}" data-c="qty" class="num" inputmode="decimal" value="${r.qty||''}" aria-label="Количество"></td><td id="u${i}">${esc(it?.unit||'')}</td><td><input data-r="${i}" data-c="price" class="num" inputmode="decimal" value="${r.price||''}" aria-label="Цена"></td><td class="n" id="s${i}">${money(r.qty*r.price)}</td>${stk?`<td class="n" style="color:var(--mute)" id="o${i}">${it?fq(stockQ(it.id,o.id)):''}</td>`:''}<td><button class="x" data-a="delrow" data-v="${i}" aria-label="Удалить строку">×</button></td></tr>`}).join('')
  :`<tr><td colspan="8" style="color:var(--mute);padding:10px">Строк нет. Нажмите «Добавить».</td></tr>`}</tbody></table></div>
@@ -716,7 +712,7 @@ function mats(o){if(!o.item||!SPEC[o.item])return`<tr><td colspan="6" style="col
  return sp(o.item).map(([m,n])=>{const it=item(m),q=n*(o.qty||0),st=stockQ(m,o.id),sh=Math.max(0,q-st);return`<tr><td>${esc(it.name)}</td><td>${esc(WH[it.type])}</td><td class="n">${fq(n)}</td><td class="n">${fq(q)}</td><td class="n">${fq(st)}</td><td class="n ${sh>1e-9?'red':''}">${sh>1e-9?fq(sh):'—'}</td></tr>`}).join('')}
 const bottom=o=>`<div class="fbot">${fr('Комментарий',`<input id="fc" data-f="comment" value="${esc(o.comment||'')}">`,'fc')}<span class="per">Ответственный: Ученик</span></div>`;
 function pDoc(o){const m=K[o.kind],k2=cur();
- const tb=`<div class="tb"><button class="b pri" data-a="post" data-v="1" data-t="btn-post-close">Провести и закрыть</button><button class="b" data-a="save" data-t="btn-save">Записать</button><button class="b" data-a="post" data-t="btn-post">Провести</button>${o.kind==='order'?`<span style="position:relative"><button class="b ${S.dd==='based'?'on':''}" data-a="dd" data-v="based" data-t="btn-based" title="Создать на основании">${I.based}Создать на основании <span class="ar">▼</span></button>${S.dd==='based'?`<div class="dd"><button data-a="based" data-v="sale" data-t="dd-sale">Реализация товаров и услуг</button><button data-a="based" data-v="payin">Поступление безналичных ДС</button><button data-a="based" data-v="prod">Этап производства</button></div>`:''}</span>`:`<button class="b" data-a="dtkt" data-t="btn-dtkt" style="font-weight:bold;color:var(--link)" title="Движения документа">Дт/Кт</button>`}<button class="b" data-a="toast" data-v="Печатные формы в учебной базе отключены">${I.print}<span class="ar">▼</span></button><button class="b" data-a="toast" data-v="Структура подчинённости в учебной базе отключена">${I.tree}</button>${more('Дополнительные команды недоступны в учебной базе')}</div>`;
+ const tb=`<div class="tb"><button class="b pri" data-a="post" data-v="1" data-t="btn-post-close">Провести и закрыть</button><button class="b" data-a="save" data-t="btn-save">Записать</button><button class="b" data-a="post" data-t="btn-post">Провести</button>${o.kind==='order'?`<span style="position:relative"><button class="b ${S.dd==='based'?'on':''}" data-a="dd" data-v="based" data-t="btn-based" title="Создать на основании">${I.based}Создать на основании <span class="ar">▼</span></button>${S.dd==='based'?`<div class="dd"><button data-a="based" data-v="sale" data-t="dd-sale">Реализация товаров и услуг</button><button data-a="based" data-v="payin">Поступление безналичных ДС</button><button data-a="based" data-v="prod">Этап производства</button></div>`:''}</span>`:`<button class="b" data-a="dtkt" data-t="btn-dtkt" style="font-weight:bold;color:var(--link)" title="Движения документа">Дт/Кт</button>`}<button class="b" data-a="toast" data-v="Печатные формы в учебной базе отключены">${I.print}<span class="ar">▼</span></button><button class="b" data-a="toast" data-v="Структура подчинённости в учебной базе отключена">${I.tree}</button>${more('Недоступно в учебной базе')}</div>`;
  const nd=fr('Номер',`<div class="pair"><input class="ro" readonly value="${esc(o.num)}" placeholder="присвоится при записи" aria-label="Номер"><span>от:</span><input class="ro" readonly value="${esc(o.date)}" aria-label="Дата"></div>`);
  const pt=(roles,id='fp')=>fr(m.pl,rf(`<select id="${id}" data-f="partner" data-t="f-partner" required>${opts(S.partners.filter(x=>!x.isNew&&roles.some(r=>x.role.includes(r))),o.partner,'')}</select>`,'partners',o.partner),id);
  const ordSel=list=>rf(`<select id="fo" data-f="order" data-t="f-order">${opts(list,o.order,'— не выбран —',x=>x.num+' от '+x.date.split(' ')[0]+' · '+(ptn(x.partner)?.name||''))}</select>`,'order',o.order);
@@ -747,38 +743,24 @@ function pRep(r){let h='',x='';const{cost}=calc();
   h=`<thead><tr><th>Подразделение</th><th>Продукция</th><th>Выпущено</th><th>Себестоимость, ₽</th></tr></thead><tbody>${Object.entries(g).map(([k,q])=>{const[u,i]=k.split(':').map(Number);return`<tr><td>${esc(uchN(u))}</td><td>${esc(item(i).name)}</td><td class="n">${fq(q)} ${esc(item(i).unit)}</td><td class="n">${money(q*cost(i))}</td></tr>`}).join('')}</tbody>`}
  if(r==='osv'){const{en}=calc(),dt={},kt={};en.forEach(e=>{dt[e.dt]=(dt[e.dt]||0)+e.s;kt[e.kt]=(kt[e.kt]||0)+e.s});const T=[0,0,0,0,0,0],cell=v=>`<td class="n">${Math.abs(v)>.004?money(v):''}</td>`;
   h=`<thead><tr><th rowspan="2">Счёт</th><th rowspan="2">Наименование</th><th colspan="2">Сальдо на начало</th><th colspan="2">Обороты за период</th><th colspan="2">Сальдо на конец</th></tr><tr><th>Дебет</th><th>Кредит</th><th>Дебет</th><th>Кредит</th><th>Дебет</th><th>Кредит</th></tr></thead><tbody>${ACC.map(([a,n])=>{const o=OPEN[a]||0,d=dt[a]||0,k=kt[a]||0,c=o+d-k,v=[Math.max(o,0),Math.max(-o,0),d,k,Math.max(c,0),Math.max(-c,0)];v.forEach((y,i)=>T[i]+=y);return`<tr><td>${a}</td><td>${n}</td>${v.map(cell).join('')}</tr>`}).join('')}<tr class="tr"><td colspan="2">Итого</td>${T.map(cell).join('')}</tr></tbody>`}
- return fh('rep:'+r)+`<div class="tb"><button class="b pri" data-a="gen">Сформировать</button><button class="b" data-a="toast" data-v="Настройки отчёта недоступны в учебной базе">Настройки…</button><span class="per">Период: 01.11.2026 – 31.12.2026</span>${more('Дополнительные команды недоступны в учебной базе')}</div>
+ return fh('rep:'+r)+`<div class="tb"><button class="b pri" data-a="gen">Сформировать</button><button class="b" data-a="toast" data-v="Настройки отчёта недоступны в учебной базе">Настройки…</button><span class="per">Период: 01.11.2026 – 31.12.2026</span>${more('Недоступно в учебной базе')}</div>
  <div class="sheet"><h3>${esc(ORG)}</h3><p>${REP[r]}${r==='need'?' на '+new Date().toLocaleDateString('ru-RU'):' за период 01.11.2026 – 31.12.2026'}</p>${x}<div class="scroll"><table class="rep" data-t="${r==='need'?'need-table':'rep-table'}">${h}</table></div></div>`}
 function page(k){const p=k.split(':');if(k==='home')return pHome();if(p[0]==='list')return pList(p[1]);if(p[0]==='rep')return pRep(p[1]);
  const o=get(p[1],+p[2]);if(!o)return'<p>Объект не найден.</p>';return K[p[1]].doc?pDoc(o):pCat(o,p[1])}
 function menu(){const s=SEC.find(x=>x.id===S.menu);if(!s)return'';
  return`<div class="mh2">${s.n.replace('<br>',' ')}</div><div class="mcols">${s.g.map(([gn,l])=>`<div class="mg ${gn==='Создать'?'mcr':''}"><h4>${gn}</h4>${l.map(([k,n])=>`<button class="ml" data-a="open" data-v="${k}" data-t="lnk-${k.replace(':','-')}">${gn==='Создать'?I.add:''}${n}</button>`).join('')}</div>`).join('')}</div>`}
 function learn(){const n=LESSONS.filter(l=>P.done[l.id]).length,first=LESSONS.findIndex(l=>!P.done[l.id]);
- return`<div class="lh"><svg class="cat"><use href="#cat"/></svg><div><b>Курс «1С:ERP на опытном производстве поддонов»</b><span>Пройдено ${n} из ${LESSONS.length} уроков</span></div><button class="x" data-a="lp" aria-label="Скрыть панель">×</button></div>
+ return`<div class="lh"><svg class="cat"><use href="#cat"/></svg><div><b>Обучение</b><span>Пройдено ${n} из ${LESSONS.length} уроков</span></div><button class="x" data-a="lp" aria-label="Скрыть панель">×</button></div>
  <div class="bar"><i style="width:${n/LESSONS.length*100}%"></i></div>
  ${L?`<div class="now">Идёт урок «${LESSONS[L.li].title}», шаг ${L.si+1} из ${LESSONS[L.li].steps.length}. <button class="lnk" data-a="stop">Прервать</button></div>`:''}
  <ol class="ll">${LESSONS.map((l,i)=>`<li class="${P.done[l.id]?'ok':''} ${L&&L.li===i?'cur':''}"><span class="n">${P.done[l.id]?'✓':i+1}</span><div><b>${l.title}</b><small>${l.desc} · ${l.time}</small></div><button class="b ${i===first&&!L?'pri':''}" data-a="start" data-v="${i}">${L&&L.li===i?'Заново':P.done[l.id]?'Повторить':'Начать'}</button></li>`).join('')}</ol>
- <details class="gl"><summary>Словарик бухкота</summary><dl>
- <dt>ERP</dt><dd>Единая цифровая платформа, объединяющая производство, склад, продажи, финансы и персонал. Вершина пирамиды: датчики → ПЛК → SCADA → MES → ERP.</dd>
- <dt>Заказ клиента</dt><dd>Договорённость с клиентом: что, сколько, по какой цене и к какому сроку. Сам по себе не меняет остатки.</dd>
- <dt>Ресурсная спецификация</dt><dd>Норма материалов на единицу продукции и подразделение, где её выпускают. Для поддона — сколько досок, шашек и гвоздей.</dd>
- <dt>Полуфабрикат</dt><dd>Своя промежуточная продукция: доски и шашки после раскроя, которые потом идут на сборку.</dd>
- <dt>Этап производства</dt><dd>Документ подразделения: списывает материалы по спецификации и приходует выпуск.</dd>
- <dt>Подразделение</dt><dd>Участок ОПП в учёте: линия раскроя, участок 10 и т. д.</dd>
- <dt>Обеспечение</dt><dd>Есть ли под заказ продукция на складе. Нет — нужно производить.</dd>
- <dt>Проведение</dt><dd>Документ «вступает в силу»: меняет остатки, долги и формирует проводки.</dd>
- <dt>Создать на основании</dt><dd>Новый документ, заполненный данными из исходного, — без ручного ввода.</dd>
- <dt>Себестоимость поддона</dt><dd>Сырьё, затраты на труд и накладные расходы. В тренажёре считается только сырьё.</dd>
- <dt>ОСВ</dt><dd>Оборотно-сальдовая ведомость: остатки и обороты по всем счетам за период.</dd></dl></details>
+ <details class="gl"><summary>Термины</summary><dl><dt>Ресурсная спецификация</dt><dd>Нормы материалов на единицу продукции.</dd><dt>Этап производства</dt><dd>Списание материалов и выпуск продукции.</dd><dt>Проведение</dt><dd>Документ меняет остатки и формирует проводки.</dd><dt>ОСВ</dt><dd>Остатки и обороты по счетам.</dd></dl></details>
  <div class="lf"><button class="lnk" data-a="reset">Сбросить учебную базу</button></div>`}
 function modal(){const m=S.modal;if(!m)return'';
- if(m.type==='welcome')return`<div class="ov"><div class="dlg"><div class="db cute"><svg><use href="#cat"/></svg><div><h2>Добро пожаловать на ОПП!</h2>
-  <p>Я <b>Барсик Иваныч</b>, буду вашим наставником. Это тренажёр 1С:ERP опытного производства поддонов: заказ клиента, закупка пиломатериала, раскрой на заготовки, сборка европоддона роботом на участке 10, отгрузка и оплата — всё связано и работает по-настоящему.</p>
-  <p>Ошибаться не страшно: база учебная, её можно сбросить одной кнопкой.</p>
-  <div class="ha"><button class="b pri" data-a="wstart">Начать первый урок</button><button class="b" data-a="wclose">Осмотрюсь сам</button></div></div></div></div></div>`;
- if(m.type==='done'){const l=LESSONS[m.li],nx=LESSONS[m.li+1];return`<div class="ov"><div class="dlg"><div class="db cute"><svg><use href="#cat"/></svg><div><h2>Урок пройден!</h2><p>«${l.title}» — готово. Что запомнить:</p><ul>${l.recap.map(x=>`<li>${x}</li>`).join('')}</ul>
+ if(m.type==='welcome')return`<div class="ov"><div class="dlg"><div class="db cute"><svg><use href="#cat"/></svg><div><h2>Учебная 1С:ERP</h2><p>Опытное производство поддонов: заказ, закупка, раскрой, сборка, отгрузка, оплата.</p><div class="ha"><button class="b pri" data-a="wstart">Начать первый урок</button><button class="b" data-a="wclose">Осмотрюсь сам</button></div></div></div></div></div>`;
+ if(m.type==='done'){const l=LESSONS[m.li],nx=LESSONS[m.li+1];return`<div class="ov"><div class="dlg"><div class="db cute"><svg><use href="#cat"/></svg><div><h2>Урок пройден!</h2><ul>${l.recap.map(x=>`<li>${x}</li>`).join('')}</ul>
   <div class="ha">${nx?`<button class="b pri" data-a="start" data-v="${m.li+1}">Следующий: ${nx.title}</button>`:''}<button class="b" data-a="mclose">${nx?'Позже':'Закрыть'}</button></div></div></div></div></div>`}
- if(m.type==='reset')return`<div class="ov"><div class="dlg"><div class="dh">Сброс учебной базы<button class="x" data-a="mclose" aria-label="Закрыть">×</button></div><div class="db"><p>Все созданные документы, товары и контрагенты будут удалены, база вернётся к исходному состоянию. Пройденные уроки сохранятся.</p><div class="ha"><button class="b pri" data-a="resetok">Сбросить</button><button class="b" data-a="mclose">Отмена</button></div></div></div></div>`;
+ if(m.type==='reset')return`<div class="ov"><div class="dlg"><div class="dh">Сброс учебной базы<button class="x" data-a="mclose" aria-label="Закрыть">×</button></div><div class="db"><p>Созданные документы будут удалены.</p><div class="ha"><button class="b pri" data-a="resetok">Сбросить</button><button class="b" data-a="mclose">Отмена</button></div></div></div></div>`;
  if(m.type==='mov'){const d=doc(m.id),{cost}=calc(),en=entries(d,cost),used=new Set(en.flatMap(e=>[e.dt,e.kt]));
   return`<div class="ov"><div class="dlg wide"><div class="dh">Движения документа: ${esc(K[d.kind].t)} ${esc(d.num)}<button class="x" data-a="mclose" aria-label="Закрыть">×</button></div><div class="db"><span class="mtab">Бухгалтерский и налоговый учёт</span>
   <div class="scroll"><table class="rep" data-t="mov-table"><thead><tr><th>Дт</th><th>Кт</th><th>Сумма, ₽</th><th>Содержание</th></tr></thead><tbody>${en.map(e=>`<tr><td>${e.dt}</td><td>${e.kt}</td><td class="n">${money(e.s)}</td><td>${esc(e.t)}</td></tr>`).join('')}</tbody></table></div>
@@ -807,7 +789,7 @@ function hint(){const ring=$('#ring'),h=$('#hint');
  if(el&&!L.scrolled){L.scrolled=true;el.scrollIntoView({block:'nearest',inline:'nearest'})}
  const key=L.li+':'+L.si+':'+L.more+':'+!!el;
  if(key!==hkey){hkey=key;
-  h.innerHTML=`<svg class="cat"><use href="#cat"/></svg><div><div class="hs">Урок ${L.li+1} · шаг ${L.si+1} из ${les.steps.length}</div><p>${st.say}</p>${st.t&&!el?'<p class="lost">Нужное место сейчас не видно — вернитесь к окну урока на вкладках сверху или откройте раздел заново.</p>':''}${L.more&&st.hint?`<p class="more">${st.hint}</p>`:''}<div class="ha">${st.next?`<button class="b pri" data-a="nexts">${L.si===les.steps.length-1?'Завершить урок':'Далее'}</button>`:''}${st.hint&&!L.more?'<button class="b" data-a="more">Не получается?</button>':''}<button class="lnk" data-a="stop">Прервать урок</button></div></div>`}
+  h.innerHTML=`<svg class="cat"><use href="#cat"/></svg><div><div class="hs">Урок ${L.li+1} · шаг ${L.si+1} из ${les.steps.length}</div><p>${st.say}</p>${st.t&&!el?'<p class="lost">Вернитесь к нужному окну.</p>':''}${L.more&&st.hint?`<p class="more">${st.hint}</p>`:''}<div class="ha">${st.next?`<button class="b pri" data-a="nexts">${L.si===les.steps.length-1?'Завершить урок':'Далее'}</button>`:''}${st.hint&&!L.more?'<button class="b" data-a="more">Подсказка</button>':''}<button class="lnk" data-a="stop">Прервать урок</button></div></div>`}
  h.hidden=false;
  const vw=innerWidth,vh=innerHeight,hw=h.offsetWidth,hh=h.offsetHeight,cl=(v,a,b)=>Math.max(a,Math.min(v,b));let x,y;
  if(el){const r=el.getBoundingClientRect();Object.assign(ring.style,{left:r.left-4+'px',top:r.top-4+'px',width:r.width+8+'px',height:r.height+8+'px'});ring.hidden=false;
