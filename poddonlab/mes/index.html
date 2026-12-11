@@ -338,7 +338,7 @@ function vSt10(){const o=oee(),j=J('ЗД-0101');
 function vLog(){return`<h1 class="h">Журнал смены</h1><div class="card">${S.log.length?`<ul class="log">${S.log.map(l=>`<li><time>${l.t}</time><span class="${l.c}">${esc(l.x)}</span></li>`).join('')}</ul>`:'<p style="margin:0;color:var(--mute)">Пусто</p>'}</div>`}
 function vLearn(){const n=LESSONS.filter(l=>P.done[l.id]).length,first=LESSONS.findIndex(l=>!P.done[l.id]);
  return`<h1 class="h">Обучение</h1><p class="sub">${n} из ${LESSONS.length}</p><div class="card">${LESSONS.map((l,i)=>`<div class="lesson ${P.done[l.id]?'ok':''}"><span class="n">${P.done[l.id]?'✓':i+1}</span><div><b>${l.title}</b><small>${l.desc}</small></div><button class="sbtn ${i===first&&!L?'pri':''}" data-a="lesson" data-v="${i}">${P.done[l.id]?'Повторить':'Начать'}</button></div>`).join('')}</div>
- <div class="card qrbox"><b>Открыть на телефоне</b><div style="margin:8px 0">${QR.svg(BASE,200)}</div><p style="margin:0;font-size:14px"><a class="lnk" href="qr.html" target="_blank" rel="noopener">Метки для печати</a> · <a class="lnk" href="../" target="_blank" rel="noopener">ERP-тренажёр</a></p></div>
+ <div class="card qrbox"><b>Открыть на телефоне</b><div style="margin:8px 0">${QR.svg(BASE,200)}</div><p style="margin:0;font-size:14px"><a class="lnk" href="qr.html" target="_blank" rel="noopener">Метки для печати</a> · <a class="lnk" href="../scada/" target="_blank" rel="noopener">SCADA</a> · <a class="lnk" href="../" target="_blank" rel="noopener">ERP-тренажёр</a></p></div>
  <button class="btn" data-a="reset">Начать смену заново</button>`}
 function view(){if(!S.role)return vLogin();return({jobs:vJobs,job:vJob,st:vSt,st10:vSt10,log:vLog,learn:vLearn})[S.view]?.()||vJobs()}
 function sheet(){if(!UI.sheet)return'';const j=cj(),ctx=j&&S.view==='job'?j.stage:'';
@@ -421,7 +421,7 @@ app.addEventListener('keydown',e=>{if(e.target.id==='man'&&e.key==='Enter')scan(
 addEventListener('resize',sched);$('#main').addEventListener('scroll',sched);
 function fromHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return;history.replaceState(null,'',location.pathname+location.search);if(TAGS[h.toUpperCase()])setTimeout(()=>scan(h),60)}
 addEventListener('hashchange',fromHash);
-$('#side').innerHTML=`<h2>Откройте на телефоне</h2><div class="qr">${QR.svg(BASE,220)}</div><p><a href="qr.html" target="_blank" rel="noopener">Метки для печати</a> · <a href="../" target="_blank" rel="noopener">ERP</a></p>`;
+$('#side').innerHTML=`<h2>Откройте на телефоне</h2><div class="qr">${QR.svg(BASE,220)}</div><p><a href="qr.html" target="_blank" rel="noopener">Метки для печати</a> · <a href="../scada/" target="_blank" rel="noopener">SCADA</a> · <a href="../" target="_blank" rel="noopener">ERP</a></p>`;
 if(cj()&&cj().stage==='run')run();
 if(!P.seen&&!location.hash)UI.dlg={t:'welcome'};
 render();fromHash();

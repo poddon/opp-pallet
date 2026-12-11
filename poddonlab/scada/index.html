@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b3138">
+<title>ОПП SCADA — участок 10</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: диспетчерский экран: спокойный серый, цвет только для отклонений, крупные значения
+   IDEA: мнемосхема роботизированной ячейки участка 10 — то, что оператор видит на пульте SCADA
+   PICTURE: план ячейки с роботом KUKA, кондуктором, кантователем, тарами, рольгангом и световой завесой, всё живое
+   COLOUR and TYPE: серые оттенки по ISA-101, красный/жёлтый/синий — только аварии по приоритету; системный шрифт, моноширинные цифры
+   LAYOUT: шапка со статусом и квитированием, мнемосхема, панель тегов, кнопки управления, нижняя навигация; на широком экране — телефон и QR */
+:root{color-scheme:light;--bg:#e3e5e7;--card:#f4f5f6;--ink:#1d2125;--mute:#646b73;--line:#c9cdd1;--eq:#8c939a;--top:#2b3138;--p1:#d32f2f;--p2:#e5533d;--p3:#e0a100;--p4:#3a78c9;--run:#2e8b57;--nav:70px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:#cfd3d6;color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #2b6cb0;outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="cat" viewBox="0 0 100 100">
+  <path d="M16 100c1-14 15-23 34-23s33 9 34 23z" fill="#ff7a1a"/><path d="M22 92h56M24 86h52" stroke="#e8f2f5" stroke-width="3.2"/>
+  <path d="M5 22l12 27 17-13zM95 22l-12 27-17-13z" fill="#f4a347"/><path d="M10 28l7 15 9-7zM90 28l-7 15-9-7z" fill="#f7b9b4"/>
+  <ellipse cx="50" cy="55" rx="35" ry="28" fill="#f4a347"/><ellipse cx="50" cy="68" rx="17" ry="12" fill="#fde7c8"/>
+  <circle cx="35" cy="56.5" r="9" fill="#2a2320"/><circle cx="65" cy="56.5" r="9" fill="#2a2320"/><circle cx="35.5" cy="57" r="7.8" fill="#c98a2b"/><circle cx="64.5" cy="57" r="7.8" fill="#c98a2b"/>
+  <circle cx="35.5" cy="57.5" r="4" fill="#2a2320"/><circle cx="64.5" cy="57.5" r="4" fill="#2a2320"/><circle cx="32" cy="52.5" r="3" fill="#fff"/><circle cx="61" cy="52.5" r="3" fill="#fff"/>
+  <path d="M46.5 65.5h7l-3.5 3.5z" fill="#e8708a"/><path d="M50 69v2M50 71c-1.8 2.6-5 2.6-6 .4M50 71c1.8 2.6 5 2.6 6 .4" stroke="#3a2a22" fill="none" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M25 36c0-18 11-27 25-27s25 9 25 27z" fill="#ffc928"/><path d="M16 34h68a4 4 0 0 1 0 8H16a4 4 0 0 1 0-8z" fill="#f0b400"/>
+ </symbol>
+ <symbol id="i-mn" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 14l3-4 3 3 4-5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 21h8" stroke="currentColor" stroke-width="2"/></symbol>
+ <symbol id="i-al" viewBox="0 0 24 24"><path d="M12 3l10 18H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 17.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+ <symbol id="i-tr" viewBox="0 0 24 24"><path d="M3 20h18M4 16l5-6 4 3 7-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+ <symbol id="i-ev" viewBox="0 0 24 24"><path d="M5 5h14M5 10h14M5 15h14M5 20h9" stroke="currentColor" stroke-width="2"/></symbol>
+ <symbol id="i-lr" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 11.5V16c3 2.5 9 2.5 12 0v-4.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+</svg>
+
+<style>
+.wrap{display:flex;justify-content:center;align-items:flex-start;gap:40px;min-height:100%}
+.app{position:relative;width:100%;max-width:460px;height:100vh;height:100dvh;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+.side{display:none}
+@media (min-width:900px){.wrap{align-items:center;padding:20px}.app{height:min(900px,calc(100dvh - 40px));border-radius:28px;box-shadow:0 0 0 10px #1b1f24,0 30px 60px rgba(0,0,0,.35)}
+ .side{display:block;max-width:300px}.side h2{font-size:24px;margin:0 0 10px}.side .qr{background:#fff;border-radius:14px;padding:12px;display:inline-block}.side .qr svg{display:block;width:210px;height:210px}.side a{color:#2b6cb0}}
+.top{background:var(--top);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:10px;flex:none}
+.top b{font-size:16px;display:block}.top small{color:#aeb6be;font-size:12.5px;display:block}
+.stat{margin-left:auto;display:flex;align-items:center;gap:8px}
+.lamp{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;padding:5px 9px;border-radius:8px;background:#3a424b}
+.lamp i{width:10px;height:10px;border-radius:50%;background:#9aa1a8}
+.lamp.run i{background:#4cc27f}.lamp.stop i{background:var(--p1);animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:.25}}
+.ack{min-height:36px;border:0;border-radius:8px;padding:0 10px;font-weight:700;background:#59626c;color:#fff;cursor:pointer}
+.ack.hot{background:var(--p1);animation:bl 1s steps(2) infinite}
+.main{flex:1;overflow-y:auto;padding:10px 10px calc(var(--nav) + 20px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px}
+.h{font-size:19px;font-weight:700;margin:2px 4px 8px}
+</style>
+<div class="wrap">
+<div class="app" id="app">
+ <header class="top"><div><b>Участок 10 · SCADA</b><small>Сборка европоддонов · KUKA KR 120</small></div><div class="stat"><span class="lamp" id="lamp"><i></i><span></span></span><button class="ack" id="ackb" data-a="ack" data-t="btn-ack">Квит.</button></div></header>
+ <main class="main" id="main"></main>
+
+<style>
+.mn{background:#d7dadd;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.mn svg{display:block;width:100%;height:auto}
+.mn text{font:600 11px system-ui,sans-serif;fill:#3b4249}
+.mn .v{font:700 11px ui-monospace,Menlo,Consolas,monospace;fill:#1d2125}
+.eq{fill:#c4c8cc;stroke:#6f767d;stroke-width:1.2;cursor:pointer}
+.eq.on{fill:#b5bcc3}
+.tags{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.tag{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+.tag span{display:block;font-size:12px;color:var(--mute)}.tag b{font:700 17px ui-monospace,Menlo,Consolas,monospace}
+.tag.bad{border-color:var(--p1);background:#fbe9e9}.tag.bad b{color:var(--p1)}
+.op{grid-column:1/-1}.op b{font:600 15px system-ui,sans-serif}
+.prog{height:6px;background:#d3d7da;border-radius:4px;margin-top:5px;overflow:hidden}.prog i{display:block;height:100%;background:#59626c}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{min-height:50px;border:1px solid #9aa1a8;border-radius:10px;background:#eef0f1;font-weight:700;cursor:pointer;font-size:16px}
+.btn.go{background:#dcefe3;border-color:var(--run);color:#1d5c39}.btn.st{background:#f6dede;border-color:var(--p1);color:#8f1f1f}
+.btn:disabled{opacity:.45;cursor:default}
+.sim summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+.simg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.sb{min-height:46px;border:1px dashed #8c939a;border-radius:10px;background:#fff;cursor:pointer;font-size:14px;font-weight:600;padding:4px 8px}
+.sb.on{background:#fff3cd;border-style:solid;border-color:var(--p3)}
+.al{list-style:none;margin:0;padding:0}
+.al li{display:grid;grid-template-columns:8px 1fr auto;gap:10px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--line)}
+.al .pr{align-self:stretch;border-radius:3px}
+.al .p1 .pr{background:var(--p1)}.al .p2 .pr{background:var(--p2)}.al .p3 .pr{background:var(--p3)}.al .p4 .pr{background:var(--p4)}
+.al .un{animation:bl 1s steps(2) infinite}
+.al small{display:block;color:var(--mute);font-size:12.5px}
+.al .stt{font-size:12.5px;font-weight:700;text-align:right;white-space:nowrap}
+.mini{min-height:36px;border:1px solid #9aa1a8;border-radius:8px;background:#fff;padding:0 10px;font-weight:700;cursor:pointer;font-size:13px}
+.trend{position:relative;height:120px;margin-top:4px}.trend svg{position:absolute;inset:0;width:100%;height:100%}
+.th{display:flex;justify-content:space-between;font-size:13px}.th b{font:700 14px ui-monospace,Menlo,monospace}
+.ev{list-style:none;margin:0;padding:0;font-size:13.5px}.ev li{display:grid;grid-template-columns:64px 1fr;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line)}
+.ev time{color:var(--mute);font-family:ui-monospace,Menlo,monospace}.ev .a{color:var(--p1)}.ev .o{color:#2b5ea8}
+.les{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}
+.les .n{width:28px;height:28px;border-radius:50%;border:2px solid #f0b46a;color:#c26a0f;font-weight:800;display:grid;place-items:center;font-size:13px}
+.les.ok .n{background:#f08a24;color:#fff;border-color:#f08a24}
+.pyr{display:flex;flex-direction:column-reverse;gap:4px;font-size:14px}.pyr div{padding:7px 10px;border-radius:6px;background:#dfe2e5;text-align:center}.pyr .me{background:#59626c;color:#fff;font-weight:700}
+.lnk{color:#2b6cb0}
+</style>
+ <nav class="nav" id="nav"></nav>
+<style>
+.nav{position:absolute;left:0;right:0;bottom:0;height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#f4f5f6;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);z-index:40}
+.nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--mute);cursor:pointer;position:relative}
+.nav svg{width:24px;height:24px}.nav .on{color:var(--ink);font-weight:700}
+.nav .bd{position:absolute;top:6px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--p1);color:#fff;font-size:11px;line-height:18px;font-weight:700;padding:0 4px}
+.sheet{position:absolute;inset:0;z-index:70;background:rgba(10,15,20,.5);display:flex;align-items:flex-end}
+.sh{background:#f4f5f6;width:100%;border-radius:16px 16px 0 0;max-height:88%;overflow-y:auto;padding:12px 14px calc(16px + env(safe-area-inset-bottom))}
+.sh h2{margin:0 0 8px;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.x{width:40px;height:40px;border:0;border-radius:8px;background:#e0e3e6;font-size:20px;cursor:pointer;flex:none}
+.kv{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:14px;margin:6px 0}.kv dt{color:var(--mute)}.kv dd{margin:0;font:700 14px ui-monospace,Menlo,monospace;text-align:right}
+.il{list-style:none;padding:0;margin:6px 0;font-size:14px}.il li{padding:4px 0}.il .ok{color:#1d5c39}.il .no{color:var(--p1)}
+.dlg{position:absolute;inset:0;z-index:75;background:rgba(10,15,20,.5);display:grid;place-items:center;padding:18px}
+.dlg .card{width:100%;font:16px/1.45 Nunito,system-ui,sans-serif;background:#fff;text-align:center}
+.dlg svg{width:90px;height:90px}.dlg h2{margin:4px 0 6px;font-size:22px}.dlg ul{text-align:left;padding-left:20px;margin:6px 0 12px}
+#hint{position:absolute;z-index:80;left:10px;right:10px;background:#fff;border:2px solid #f08a24;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.3);display:grid;grid-template-columns:46px 1fr;gap:10px;padding:9px 12px;font:15px/1.35 Nunito,system-ui,sans-serif}
+#hint svg{width:46px;height:46px}#hint .hs{font-size:12px;color:#c26a0f;font-weight:800}#hint p{margin:2px 0 6px}
+#hint .ha{display:flex;gap:10px;align-items:center}#hint .nx{min-height:38px;border:0;border-radius:8px;background:#f08a24;color:#fff;font-weight:700;padding:0 14px;cursor:pointer}#hint .sp{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:13px;cursor:pointer}
+#ring{position:absolute;z-index:78;border:3px solid #f08a24;border-radius:10px;pointer-events:none;box-shadow:0 0 0 9999px rgba(20,15,0,.18);transition:all .2s}
+</style>
+ <div id="sheet"></div><div id="dlg"></div><div id="ring" hidden></div><div id="hint" hidden aria-live="polite"></div>
+</div>
+<aside class="side" id="side"></aside>
+</div>
+
+<script src="qr.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),app=$('#app');
+const f1=(v,d=1)=>v.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});
+const ts=()=>new Date().toLocaleTimeString('ru-RU');
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const BASE=location.href.split('#')[0].replace(/[^/]*$/,'');
+/* Операции цикла SBORKA_EUR (по описанию участка 10), время ускорено в 10 раз */
+const OPS=[
+ {n:'Смена захвата → вакуумный',g:0,a:150,d:1.5},
+ {n:'Шашки и нижние доски → кондуктор',g:0,a:-25,d:4,vac:1,use:[[3,3],[4,6],[0,1],[1,2]]},
+ {n:'Прибивка нижних досок, 9 точек',g:1,a:-15,d:3,nail:9},
+ {n:'Переворот лыж на кантователе',g:2,a:80,d:3.5},
+ {n:'Поперечные доски и настил',g:0,a:-35,d:4,vac:1,use:[[2,3],[0,3],[1,2]]},
+ {n:'Сшивка настила, 15 точек',g:1,a:-20,d:3,nail:15},
+ {n:'Поддон → рольганг',g:0,a:-75,d:2,vac:1}
+];
+const GR=['вакуумный','гвоздезабивной','кулачковый'];
+const TARES=[{n:'Доски 1200×145',cap:120},{n:'Доски 1200×100',cap:120},{n:'Доски 800×145',cap:90},{n:'Шашки 145×145',cap:90},{n:'Шашки 145×100',cap:180},{n:'Гвозди',cap:2400}];
+const ALD={CURT:{p:1,t:'Световая завеса: человек в зоне робота',stop:1},PRESS:{p:2,t:'Давление пневмосети ниже 5,0 бар',stop:1},VAC:{p:2,t:'Вакуумный захват: нет вакуума',stop:1},NAIL:{p:3,t:'Гвоздезабивной захват: заклинивание',stop:1},LOW:{p:4,t:'Тара: остаток менее 15 %'}};
+const PN=['','Приоритет 1','Приоритет 2','Приоритет 3','Приоритет 4'];
+let S={run:false,op:0,ot:0,a1:0,a:[0,-90,90,0,45,0],cnt:0,cyc:0,cst:0,last:[],p:6.2,vac:0,tmp:38,lv:TARES.map(t=>t.cap),f:{},al:[],ev:[],pal:-1,view:'mn',sh:null};
+let H={p:[],v:[],t:[]},P=ls.get('opp-scada-prog-v1')||{done:{},seen:false},L=null,UI={dlg:null},hkey='';
+const save=()=>ls.set('opp-scada-prog-v1',P);
+function ev(t,c){S.ev.unshift({t:ts(),x:t,c:c||''});S.ev=S.ev.slice(0,120)}
+function raise(id,extra){if(S.al.find(a=>a.id===id&&a.act))return;const d=ALD[id];S.al.unshift({id,p:d.p,t:d.t+(extra||''),on:ts(),act:true,ack:false});ev('Авария: '+d.t+(extra||''),'a');if(d.stop&&S.run){S.run=false;ev('Участок остановлен')}fire('alarm:'+id)}
+function clear(id){S.al.forEach(a=>{if(a.id===id&&a.act){a.act=false;a.clr=ts();ev('Норма: '+a.t)}});tidy()}
+function tidy(){S.al=S.al.filter(a=>a.act||!a.ack)}
+const unacked=()=>S.al.filter(a=>!a.ack).length,active=()=>S.al.filter(a=>a.act).length;
+function perms(){return[['Световая завеса не нарушена',!S.f.curt],['Давление пневмосети ≥ 5,0 бар',S.p>=5],['Аварии квитированы',!unacked()],['Нет активных аварий останова',!S.al.some(a=>a.act&&ALD[a.id].stop)],['Режим AUT EXT',true],['Тары на местах',S.lv.every(v=>v>0)]]}
+function start(){const p=perms().filter(x=>!x[1]);if(p.length){toast('Пуск заблокирован: '+p[0][0].toLowerCase());return}S.run=true;S.cst=S.cst||performance.now();ev('Пуск участка (AUT EXT, SBORKA_EUR)','o');fire('start');draw()}
+function stop(){if(!S.run)return;S.run=false;ev('Стоп участка оператором','o');draw()}
+function ackAll(){if(!unacked())return;S.al.forEach(a=>a.ack=true);ev('Аварии квитированы','o');tidy();fire('ack');draw()}
+/* ---------- модель ---------- */
+let lastT=performance.now(),acc=0;
+function step(dt){
+ const leak=S.f.press?-0.35:0.25;S.p=Math.max(3.8,Math.min(6.2,S.p+leak*dt))+(Math.random()-.5)*.02;
+ if(S.p<5)raise('PRESS');else if(S.al.find(a=>a.id==='PRESS'&&a.act)&&S.p>5.3)clear('PRESS');
+ const o=OPS[S.op];
+ if(S.run){S.ot+=dt;const k=Math.min(1,dt*2.5);S.a1+=(o.a-S.a1)*k;S.a=[S.a1,-90+20*Math.sin(S.ot*2),90-25*Math.sin(S.ot*2),10*Math.sin(S.ot),45+15*Math.cos(S.ot*1.5),S.a1/2];
+  S.vac=o.vac?(S.f.vac?-0.12:-0.72+(Math.random()-.5)*.02):0;S.tmp=Math.min(56,S.tmp+dt*0.15);
+  if(o.vac&&S.f.vac&&S.ot>0.6)raise('VAC');
+  if(o.nail&&S.f.nail&&S.ot>0.8)raise('NAIL');
+  if(S.run&&S.ot>=o.d){if(o.use)o.use.forEach(([i,n])=>S.lv[i]=Math.max(0,S.lv[i]-n));if(o.nail)S.lv[5]=Math.max(0,S.lv[5]-o.nail);
+   S.lv.forEach((v,i)=>{if(v<TARES[i].cap*.15&&!S.al.find(a=>a.id==='LOW'&&a.act))raise('LOW',' — '+TARES[i].n)});
+   S.op++;S.ot=0;if(S.op>=OPS.length){S.op=0;S.cnt++;const c=(S.cyc+dt)*10/60;S.last.push(c);S.last=S.last.slice(-10);S.cyc=0;S.pal=0;ev('Поддон № '+S.cnt+' собран, цикл '+f1(c)+' мин')}}
+  S.cyc+=dt}
+ else{S.vac=0;S.tmp=Math.max(34,S.tmp-dt*0.05)}
+ if(S.pal>=0){S.pal+=dt*0.25;if(S.pal>1)S.pal=-1}}
+function sample(){H.p.push(S.p);H.v.push(S.vac);H.t.push(S.tmp);for(const k in H)H[k]=H[k].slice(-120)}
+function loop(t){const dt=Math.min(0.25,(t-lastT)/1000);lastT=t;step(dt);acc+=dt;if(acc>=1){acc=0;sample();if(S.view==='tr')drawTr()}live();requestAnimationFrame(loop)}
+
+/* ---------- мнемосхема ---------- */
+function mnemo(){const g=OPS[S.op].g;
+ return`<div class="mn" data-t="mnemo"><svg viewBox="0 0 360 290" role="img" aria-label="Мнемосхема участка 10">
+ <rect x="0" y="0" width="360" height="290" fill="#d7dadd"/>
+ <rect id="zone" x="14" y="44" width="282" height="230" rx="6" fill="#dfe2e4" stroke="#6f767d" stroke-width="1.5" stroke-dasharray="6 4"/>
+ <text x="20" y="58">Световая завеса</text>
+ ${[[14,44],[296,44],[14,274],[296,274]].map(([x,y])=>`<rect x="${x-3}" y="${y-3}" width="6" height="6" fill="#59626c"/>`).join('')}
+ <g data-a="fp" data-v="cab"><rect class="eq" x="226" y="6" width="44" height="30" rx="3"/><text x="231" y="19">KR C5</text><rect class="eq" x="276" y="6" width="78" height="30" rx="3"/><text x="281" y="19">Пневмо</text><text class="v" id="mp" x="281" y="31"></text></g>
+ <g data-a="fp" data-v="tool"><text x="22" y="76">Захваты</text>${GR.map((n,i)=>`<rect id="gr${i}" class="eq${g===i?' on':''}" x="${22+i*24}" y="82" width="20" height="18" rx="2"/><text x="${28+i*24}" y="95">${['В','Г','К'][i]}</text>`).join('')}</g>
+ <g data-a="fp" data-v="tares">${TARES.slice(0,5).map((t,i)=>`<rect class="eq" x="22" y="${118+i*24}" width="62" height="18" rx="2"/><rect id="lv${i}" x="23" y="${119+i*24}" width="60" height="16" fill="#9aa1a8"/><text x="27" y="${131+i*24}" style="font-size:10px">${t.n.replace('Доски ','Д ').replace('Шашки ','Ш ')}</text>`).join('')}</g>
+ <g data-a="fp" data-v="kant"><rect class="eq" x="176" y="58" width="74" height="34" rx="3"/><text x="181" y="79">Кантователь</text></g>
+ <g data-a="fp" data-v="cond"><polygon class="eq" points="112,204 200,204 190,248 102,248"/><text x="114" y="230">Кондуктор 45°</text></g>
+ <g data-a="fp" data-v="robot" data-t="eq-robot" style="cursor:pointer"><circle cx="150" cy="148" r="34" fill="transparent"/><circle cx="150" cy="148" r="15" fill="#aab0b6" stroke="#59626c" stroke-width="1.5"/>
+  <g id="arm"><line x1="150" y1="148" x2="150" y2="96" stroke="#59626c" stroke-width="9" stroke-linecap="round"/><line id="fore" x1="150" y1="96" x2="170" y2="74" stroke="#6f767d" stroke-width="6" stroke-linecap="round"/><circle cx="150" cy="96" r="5" fill="#3b4249"/></g>
+  <text x="122" y="185">KR 120</text></g>
+ <g data-a="fp" data-v="conv"><rect class="eq" x="214" y="178" width="140" height="22" rx="2"/>${[...Array(13)].map((_,i)=>`<line x1="${222+i*10}" y1="180" x2="${222+i*10}" y2="198" stroke="#8c939a"/>`).join('')}<rect id="pal" x="214" y="181" width="24" height="16" fill="#b0855a" stroke="#6b4f33" hidden/><text x="218" y="216">Рольганг → AMR-10</text><text x="300" y="232">→ СГП</text></g>
+ <g id="person" hidden><circle cx="246" cy="246" r="6" fill="#d32f2f"/><rect x="241" y="253" width="10" height="16" rx="3" fill="#d32f2f"/></g>
+ <text class="v" id="mcnt" x="22" y="268"></text>
+ </svg></div>`}
+function tagsHtml(){return`<div class="tags" data-t="tags"><div class="tag op"><span>Операция</span><b id="t-op"></b><div class="prog"><i id="t-pr"></i></div></div>
+ <div class="tag" id="tg-p"><span>Давление сети, бар</span><b id="t-p"></b></div><div class="tag"><span>Вакуум захвата, бар</span><b id="t-v"></b></div>
+ <div class="tag"><span>Поддонов за смену</span><b id="t-c"></b></div><div class="tag"><span>Последний цикл, мин</span><b id="t-y"></b></div>
+ <div class="tag"><span>Мотор A2, °C</span><b id="t-t"></b></div><div class="tag"><span>Режим</span><b>AUT EXT</b></div></div>`}
+function live(){if(S.view!=='mn')return;const arm=$('#arm');if(!arm)return;
+ arm.setAttribute('transform',`rotate(${S.a1.toFixed(1)} 150 148)`);const fo=$('#fore');const ang=(-50+S.a[2]/3)*Math.PI/180;fo.setAttribute('x2',150+28*Math.cos(ang));fo.setAttribute('y2',96+28*Math.sin(ang));
+ OPS.forEach(()=>{});GR.forEach((_,i)=>$('#gr'+i).classList.toggle('on',OPS[S.op].g===i));
+ TARES.slice(0,5).forEach((t,i)=>{const r=$('#lv'+i);r.setAttribute('width',Math.max(0,60*S.lv[i]/t.cap));r.setAttribute('fill',S.lv[i]<t.cap*.15?'#e0a100':'#9aa1a8')});
+ $('#mp').textContent=f1(S.p,2)+' бар';$('#mp').style.fill=S.p<5?'#d32f2f':'';
+ $('#zone').setAttribute('stroke',S.f.curt?'#d32f2f':'#6f767d');$('#person').toggleAttribute('hidden',!S.f.curt);
+ const pal=$('#pal');pal.toggleAttribute('hidden',S.pal<0);if(S.pal>=0)pal.setAttribute('x',214+S.pal*110);
+ $('#mcnt').textContent='SBORKA_EUR · шаг '+(S.op+1)+'/'+OPS.length;
+ const o=OPS[S.op];$('#t-op').textContent=S.run?o.n:'Остановлен · '+o.n;$('#t-pr').style.width=(S.run?S.ot/o.d*100:0)+'%';
+ $('#t-p').textContent=f1(S.p,2);$('#tg-p').classList.toggle('bad',S.p<5);$('#t-v').textContent=f1(S.vac,2);$('#t-c').textContent=S.cnt;$('#t-y').textContent=S.last.length?f1(S.last[S.last.length-1]):'—';$('#t-t').textContent=f1(S.tmp);
+ hdr()}
+function hdr(){const l=$('#lamp');l.className='lamp '+(S.run?'run':active()?'stop':'');l.querySelector('span').textContent=S.run?'Работа':active()?'Авария':'Стоп';const b=$('#ackb');b.classList.toggle('hot',unacked()>0);b.textContent='Квит.'+(unacked()?' ('+unacked()+')':'');const bd=$('#albd');if(bd){bd.textContent=unacked();bd.hidden=!unacked()}}
+
+/* ---------- экраны ---------- */
+function vMn(){return mnemo()+tagsHtml()+`<div class="ctl"><button class="btn go" data-a="start" data-t="btn-start">Пуск</button><button class="btn st" data-a="stop">Стоп</button></div>
+ <details class="card sim" style="margin-top:10px" open><summary>Учебные неисправности</summary><div class="simg">${[['curt','Человек в зоне'],['press','Утечка воздуха'],['vac','Износ присосок'],['nail','Заклинивание гвоздя']].map(([k,n])=>`<button class="sb ${S.f[k]?'on':''}" data-a="fault" data-v="${k}" data-t="sim-${k}">${S.f[k]?'Устранить: '+n.toLowerCase():n}</button>`).join('')}</div></details>`}
+function vAl(){return`<div class="h">Аварии</div><div class="card" data-t="al-list">${S.al.length?`<ul class="al">${S.al.map(a=>`<li class="p${a.p}"><span class="pr ${a.ack?'':'un'}"></span><div>${a.t}<small>${a.on} · ${PN[a.p]}</small></div><div class="stt">${a.act?(a.ack?'активна':'<span style="color:var(--p1)">новая</span>'):'норма'}${a.id==='LOW'&&a.act?`<br><button class="mini" data-a="amr">AMR: заменить</button>`:''}</div></li>`).join('')}</ul>`:'<p style="margin:4px;color:var(--mute)">Активных аварий нет</p>'}</div>
+ <button class="btn" data-a="ack" style="width:100%">Квитировать все</button>`}
+function vTr(){return`<div class="h">Тренды · 2 мин</div>${[['p','Давление сети, бар','tr-p'],['v','Вакуум захвата, бар','tr-v'],['t','Мотор A2, °C','tr-t']].map(([k,n,t])=>`<div class="card" data-t="${t}"><div class="th"><span>${n}</span><b id="tv-${k}"></b></div><div class="trend"><svg id="tr-${k}"></svg></div></div>`).join('')}
+ <div class="card"><div class="th"><span>Время цикла, мин (норма 3,5)</span></div><div id="cyc" style="display:flex;gap:4px;align-items:flex-end;height:80px;margin-top:6px"></div></div>`}
+function drawTr(){const cfg={p:[3.5,6.5,5,'бар'],v:[-0.9,0.1,null,'бар'],t:[30,75,70,'°C']};
+ for(const k in cfg){const s=$('#tr-'+k);if(!s)continue;const W=s.clientWidth,Hh=s.clientHeight,[lo,hi,lim]=cfg[k],d=H[k],y=v=>Hh-6-(v-lo)/(hi-lo)*(Hh-12);
+  const pts=d.map((v,i)=>`${(W*(i+120-d.length)/119).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  s.innerHTML=`<rect width="${W}" height="${Hh}" fill="#eceef0"/>${[0.25,.5,.75].map(f=>`<line x1="0" x2="${W}" y1="${Hh*f}" y2="${Hh*f}" stroke="#d3d7da"/>`).join('')}${lim!=null?`<line x1="0" x2="${W}" y1="${y(lim)}" y2="${y(lim)}" stroke="#d32f2f" stroke-dasharray="5 4"/><text x="4" y="${y(lim)-4}" font-size="11" fill="#d32f2f">предел ${f1(lim,1)}</text>`:''}<polyline points="${pts}" fill="none" stroke="#3b4249" stroke-width="2"/>`;
+  const tv=$('#tv-'+k);if(tv&&d.length)tv.textContent=f1(d[d.length-1],k==='t'?1:2)}
+ const c=$('#cyc');if(c)c.innerHTML=S.last.length?S.last.map(v=>`<div style="flex:1;height:${Math.min(100,v/5*100)}%;background:${v>3.8?'#e0a100':'#8c939a'};border-radius:3px 3px 0 0" title="${f1(v)} мин"></div>`).join(''):'<span style="color:var(--mute);font-size:13px">Нет данных — запустите участок</span>'}
+function vEv(){return`<div class="h">Журнал событий</div><div class="card">${S.ev.length?`<ul class="ev">${S.ev.map(e=>`<li><time>${e.t}</time><span class="${e.c}">${e.x}</span></li>`).join('')}</ul>`:'<p style="margin:4px;color:var(--mute)">Пусто</p>'}</div>`}
+function vLr(){const n=LESSONS.filter(l=>P.done[l.id]).length;return`<div class="h">Обучение · ${n} из ${LESSONS.length}</div><div class="card">${LESSONS.map((l,i)=>`<div class="les ${P.done[l.id]?'ok':''}"><span class="n">${P.done[l.id]?'✓':i+1}</span><div><b>${l.title}</b></div><button class="mini" data-a="lesson" data-v="${i}">${P.done[l.id]?'Повторить':'Начать'}</button></div>`).join('')}</div>
+ <div class="card"><b>Уровни управления</b><div class="pyr" style="margin-top:8px"><div>Датчики и приводы</div><div>ПЛК и контроллер робота</div><div class="me">SCADA — участок в реальном времени</div><div><a class="lnk" href="../mes/" target="_blank" rel="noopener">MES</a> — задания, выпуск, брак</div><div><a class="lnk" href="../" target="_blank" rel="noopener">ERP</a> — заказы, склад, деньги</div></div></div>
+ <div class="card" style="text-align:center"><b>Открыть на телефоне</b><div style="margin:8px 0">${QR.svg(BASE,190)}</div></div>`}
+function fp(id){const o=OPS[S.op];const T={
+ robot:['Робот KUKA KR 120 R3100-2',`<dl class="kv"><dt>Программа</dt><dd>SBORKA_EUR</dd><dt>Шаг</dt><dd>${S.op+1} / ${OPS.length}</dd><dt>Захват</dt><dd>${GR[o.g]}</dd>${S.a.map((v,i)=>`<dt>A${i+1}</dt><dd>${f1(v)}°</dd>`).join('')}<dt>POV</dt><dd>100 %</dd><dt>Режим</dt><dd>AUT EXT</dd></dl><b>Разрешения на пуск</b><ul class="il">${perms().map(([n,ok])=>`<li class="${ok?'ok':'no'}">${ok?'✓':'✕'} ${n}</li>`).join('')}</ul><div class="ctl"><button class="btn go" data-a="start">Пуск</button><button class="btn st" data-a="stop">Стоп</button></div>`],
+ cab:['Шкаф KR C5 и пневмошкаф',`<dl class="kv"><dt>Давление сети</dt><dd>${f1(S.p,2)} бар</dd><dt>Порог аварии</dt><dd>5,00 бар</dd><dt>Контроллер</dt><dd>KR C5, связь OK</dd><dt>ПЛК участка</dt><dd>связь OK</dd></dl>`],
+ tool:['Стойка смены захватов',`<dl class="kv">${GR.map((n,i)=>`<dt>${n}</dt><dd>${o.g===i?'на роботе':'на стойке'}</dd>`).join('')}<dt>Вакуум</dt><dd>${f1(S.vac,2)} бар</dd></dl>`],
+ tares:['Тары с заготовками',`<dl class="kv">${TARES.map((t,i)=>`<dt>${t.n}</dt><dd>${S.lv[i]} / ${t.cap}</dd>`).join('')}</dl><button class="btn" data-a="amr" style="width:100%">AMR: заменить тары</button>`],
+ kant:['Кантователь',`<dl class="kv"><dt>Состояние</dt><dd>${o.g===2&&S.run?'переворот лыж':'ожидание'}</dd></dl>`],
+ cond:['Кондуктор 45°',`<dl class="kv"><dt>Состояние</dt><dd>${S.run?'сборка':'ожидание'}</dd><dt>Прибито точек за цикл</dt><dd>24</dd></dl>`],
+ conv:['Рольганг выдачи',`<dl class="kv"><dt>Скорость</dt><dd>0,25 м/с</dd><dt>Фотодатчик на выходе</dt><dd>${S.pal>=0?'поддон':'свободно'}</dd><dt>AMR-10</dt><dd>ожидает</dd></dl>`]}[id];
+ return`<div class="sheet" data-a="fpclose"><div class="sh" data-stop="1" data-t="fp"><h2>${T[0]}<button class="x" data-a="fpclose" data-t="fp-close" aria-label="Закрыть">×</button></h2>${T[1]}</div></div>`}
+function dlg(){const d=UI.dlg;if(!d)return'';
+ if(d.t==='welcome')return`<div class="dlg"><div class="card"><svg><use href="#cat"/></svg><h2>SCADA участка 10</h2><p>Мнемосхема, аварии и тренды роботизированной сборки поддонов.</p><div class="ctl" style="margin-top:10px"><button class="btn go" data-a="lesson" data-v="0">Начать урок</button><button class="btn" data-a="dclose">Сам</button></div></div></div>`;
+ if(d.t==='done'){const l=LESSONS[d.li],nx=LESSONS[d.li+1];return`<div class="dlg"><div class="card"><svg><use href="#cat"/></svg><h2>Урок пройден</h2><ul>${l.recap.map(x=>`<li>${x}</li>`).join('')}</ul><div class="ctl">${nx?`<button class="btn go" data-a="lesson" data-v="${d.li+1}">Дальше</button>`:''}<button class="btn" data-a="dclose">Закрыть</button></div></div></div>`}
+ return''}
+function toast(t){UI.dlg=null;const h=document.createElement('div');h.textContent=t;h.style.cssText='position:absolute;left:12px;right:12px;bottom:calc(var(--nav) + 16px);z-index:90;background:#8f1f1f;color:#fff;padding:11px 13px;border-radius:10px;font-size:14.5px';app.appendChild(h);setTimeout(()=>h.remove(),3000)}
+function draw(){const v=S.view;
+ $('#main').innerHTML=({mn:vMn,al:vAl,tr:vTr,ev:vEv,lr:vLr})[v]();
+ $('#nav').innerHTML=[['mn','Схема','i-mn'],['al','Аварии','i-al'],['tr','Тренды','i-tr'],['ev','Журнал','i-ev'],['lr','Обучение','i-lr']].map(([k,n,ic])=>`<button class="${v===k?'on':''}" data-a="go" data-v="${k}" data-t="nav-${k}"><svg><use href="#${ic}"/></svg>${n}${k==='al'?'<span class="bd" id="albd" hidden></span>':''}</button>`).join('');
+ $('#sheet').innerHTML=S.sh?fp(S.sh):'';$('#dlg').innerHTML=dlg();
+ live();hdr();if(v==='tr')drawTr();hkey='';sched()}
+
+/* ---------- уроки ---------- */
+const LESSONS=[
+ {id:'mn',title:'Мнемосхема',recap:['SCADA показывает участок в реальном времени.','Паспорт оборудования — по нажатию на схеме.'],steps:[
+  {say:'SCADA — экран участка в реальном времени: состояние, значения, управление.',next:1},
+  {t:'eq-robot',say:'Нажмите на робота на схеме.',on:'open:robot'},
+  {t:'fp',say:'Паспорт робота: оси, программа, разрешения на пуск.',next:1},
+  {t:'fp-close',say:'Закройте.',on:'close:fp'},
+  {t:'btn-start',say:'Нажмите «Пуск».',on:'start'},
+  {t:'tags',say:'Значения приходят с контроллеров каждую секунду.',next:1}]},
+ {id:'al',title:'Авария и квитирование',recap:['Авария останавливает участок.','Квитирование — оператор увидел аварию.','Пуск — после устранения причины.'],steps:[
+  {t:'sim-curt',say:'Нажмите «Человек в зоне».',on:'fault:curt',pre:()=>{if(!S.run)start()}},
+  {t:'nav-al',say:'Участок встал. Откройте «Аварии».',on:'open:al'},
+  {t:'al-list',say:'Мигает — авария не квитирована.',next:1},
+  {t:'btn-ack',say:'Нажмите «Квит.».',on:'ack'},
+  {t:'nav-mn',say:'Вернитесь на схему.',on:'open:mn'},
+  {t:'sim-curt',say:'Выведите человека из зоны.',on:'clear:curt'},
+  {t:'btn-start',say:'Нажмите «Пуск».',on:'start'}]},
+ {id:'tr',title:'Тренды',recap:['Тренд показывает, как менялось значение.','По тренду видно причину аварии.'],steps:[
+  {t:'sim-press',say:'Нажмите «Утечка воздуха».',on:'fault:press',pre:()=>{if(!S.run&&!unacked())start()}},
+  {t:'nav-tr',say:'Откройте «Тренды».',on:'open:tr'},
+  {t:'tr-p',say:'Давление падает. Ниже 5 бар — авария.',on:'alarm:PRESS',done:()=>S.al.some(a=>a.id==='PRESS')},
+  {t:'nav-mn',say:'Вернитесь на схему.',on:'open:mn'},
+  {t:'sim-press',say:'Устраните утечку.',on:'clear:press'},
+  {t:'btn-ack',say:'Квитируйте.',on:'ack'},
+  {t:'btn-start',say:'Пуск, когда давление выше 5 бар.',on:'start'}]}
+];
+function fire(e){if(!L)return;const st=LESSONS[L.li].steps[L.si];if(st&&st.on===e)next()}
+function next(){L.si++;if(L.si>=LESSONS[L.li].steps.length){P.done[LESSONS[L.li].id]=true;UI.dlg={t:'done',li:L.li};L=null;save();draw();return}const st=LESSONS[L.li].steps[L.si];if(st.pre)st.pre();if(st.done&&st.done()){next();return}hkey='';sched()}
+function lesson(i){UI.dlg=null;S.sh=null;S.view='mn';L={li:i,si:0};const st=LESSONS[i].steps[0];if(st.pre)st.pre();P.seen=true;save();draw()}
+let raf=0;const sched=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(hint)};
+function hint(){const ring=$('#ring'),h=$('#hint');if(!L||UI.dlg){ring.hidden=h.hidden=true;return}
+ const les=LESSONS[L.li],st=les.steps[L.si];let el=st.t?app.querySelector(`[data-t="${st.t}"]`):null;if(el&&!el.getClientRects().length)el=null;
+ const key=L.li+':'+L.si+':'+!!el;if(key!==hkey){hkey=key;if(el)el.scrollIntoView({block:'nearest'});h.innerHTML=`<svg><use href="#cat"/></svg><div><div class="hs">Урок ${L.li+1} · ${L.si+1}/${les.steps.length}</div><p>${st.say}</p><div class="ha">${st.next?'<button class="nx" data-a="nexts">Далее</button>':''}<button class="sp" data-a="lstop">Прервать</button></div></div>`}
+ h.hidden=false;const ar=app.getBoundingClientRect(),hh=h.offsetHeight,nh=$('#nav').offsetHeight;
+ if(el){const r=el.getBoundingClientRect(),x=r.left-ar.left,y=r.top-ar.top;Object.assign(ring.style,{left:x-3+'px',top:y-3+'px',width:r.width+6+'px',height:r.height+6+'px'});ring.hidden=false;
+  let top=y+r.height/2>ar.height*.5?y-hh-10:y+r.height+10;top=Math.max(56,Math.min(ar.height-nh-hh-8,top));if(S.sh)top=56;h.style.top=top+'px'}
+ else{ring.hidden=true;h.style.top=(ar.height*.3)+'px'}}
+
+/* ---------- события ---------- */
+const A={
+ go:v=>{S.view=v;S.sh=null;draw();fire('open:'+v)},
+ start:()=>start(),stop:()=>stop(),ack:()=>ackAll(),
+ fp:v=>{S.sh=v;draw();fire('open:'+v)},
+ fpclose:(v,a,e)=>{if(e.target.closest('[data-stop]')&&!e.target.closest('.x'))return;S.sh=null;draw();fire('close:fp')},
+ fault:v=>{S.f[v]=!S.f[v];if(S.f[v]){ev('Имитация: '+{curt:'человек вошёл в зону',press:'утечка воздуха',vac:'износ присосок',nail:'заклинивание гвоздя'}[v],'o');if(v==='curt')raise('CURT');fire('fault:'+v)}
+  else{ev('Неисправность устранена: '+{curt:'человек вышел из зоны',press:'утечка устранена',vac:'присоски заменены',nail:'гвоздь извлечён'}[v],'o');({curt:'CURT',vac:'VAC',nail:'NAIL'})[v]&&clear(({curt:'CURT',vac:'VAC',nail:'NAIL'})[v]);fire('clear:'+v)}draw()},
+ amr:()=>{S.lv=TARES.map(t=>t.cap);clear('LOW');ev('AMR заменила тары','o');draw()},
+ lesson:v=>lesson(+v),nexts:()=>next(),lstop:()=>{L=null;draw()},dclose:()=>{UI.dlg=null;P.seen=true;save();draw()}
+};
+app.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&A[a.dataset.a])A[a.dataset.a](a.dataset.v,a,e)});
+addEventListener('resize',()=>{sched();if(S.view==='tr')drawTr()});$('#main').addEventListener('scroll',sched);
+$('#side').innerHTML=`<h2>Откройте на телефоне</h2><div class="qr">${QR.svg(BASE,210)}</div><p><a href="../mes/">MES</a> · <a href="../">ERP</a></p>`;
+for(let i=0;i<30;i++){S.p=6.2+(Math.random()-.5)*.03;sample()}
+if(!P.seen)UI.dlg={t:'welcome'};
+draw();requestAnimationFrame(loop);
+setInterval(()=>{if(S.view==='mn'||S.view==='lr')return;if(S.view==='al'||S.view==='ev'){const y=$('#main').scrollTop;$('#main').innerHTML=({al:vAl,ev:vEv})[S.view]();$('#main').scrollTop=y;sched()}hdr()},1000);
+}
+</script>
+</body>
+</html>
