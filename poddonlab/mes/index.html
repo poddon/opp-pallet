@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e2935">
+<title>ОПП MES — тренажёр</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: цеховой терминал оператора: крупно, ясно, статусы цветом; кот-наставник по-человечески
+   IDEA: MES участка 10 в телефоне — задание из ERP, рабочее место по QR, кассеты по QR, счётчик выпуска, простои, брак, сдача на склад
+   PICTURE: живой экран участка: большой счётчик годных из плана, световой статус и события, которые надо разобрать
+   COLOUR and TYPE: тёмно-синяя шапка, светлый фон, оранжевый акцент ОПП, зелёный/жёлтый/красный — состояния; системный шрифт, Nunito для кота
+   LAYOUT: мобильное приложение с нижней навигацией и кнопкой сканера; на широком экране — телефон по центру и QR для открытия на телефоне */
+:root{color-scheme:light;--bg:#eef0ee;--card:#fff;--ink:#1f2328;--mute:#69707a;--line:#dde1e4;--top:#1e2935;--acc:#f08a24;--accd:#c26a0f;--ok:#2e9e5b;--warn:#d99a00;--bad:#d64545;--idle:#8a9099;--info:#2f6fd6;--nav:72px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:#d9ddd8;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="cat" viewBox="0 0 100 100">
+  <path d="M16 100c1-14 15-23 34-23s33 9 34 23z" fill="#ff7a1a"/><path d="M22 92h56M24 86h52" stroke="#e8f2f5" stroke-width="3.2"/><path d="M43 77l7 9 7-9z" fill="#fde7c8"/>
+  <path d="M5 22l12 27 17-13zM95 22l-12 27-17-13z" fill="#f4a347"/><path d="M10 28l7 15 9-7zM90 28l-7 15-9-7z" fill="#f7b9b4"/>
+  <ellipse cx="50" cy="55" rx="35" ry="28" fill="#f4a347"/><path d="M15 58l8 1M16 64l7-1M85 58l-8 1M84 64l-7-1" stroke="#d97e22" stroke-width="2.6" stroke-linecap="round"/>
+  <ellipse cx="50" cy="68" rx="17" ry="12" fill="#fde7c8"/>
+  <circle cx="35" cy="56.5" r="9" fill="#2a2320"/><circle cx="65" cy="56.5" r="9" fill="#2a2320"/><circle cx="35.5" cy="57" r="7.8" fill="#c98a2b"/><circle cx="64.5" cy="57" r="7.8" fill="#c98a2b"/>
+  <circle cx="35.5" cy="57.5" r="4" fill="#2a2320"/><circle cx="64.5" cy="57.5" r="4" fill="#2a2320"/><circle cx="32" cy="52.5" r="3" fill="#fff"/><circle cx="61" cy="52.5" r="3" fill="#fff"/>
+  <ellipse cx="24" cy="67" rx="5" ry="3" fill="#f59a8f" opacity=".55"/><ellipse cx="76" cy="67" rx="5" ry="3" fill="#f59a8f" opacity=".55"/>
+  <path d="M46.5 65.5h7l-3.5 3.5z" fill="#e8708a"/><path d="M50 69v2M50 71c-1.8 2.6-5 2.6-6 .4M50 71c1.8 2.6 5 2.6 6 .4" stroke="#3a2a22" fill="none" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M33 68l-17-2M33 72l-16 3M67 68l17-2M67 72l16 3" stroke="#a0663a" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M25 36c0-18 11-27 25-27s25 9 25 27z" fill="#ffc928"/><path d="M46 10h8v26h-8z" fill="#ffd95a"/><path d="M16 34h68a4 4 0 0 1 0 8H16a4 4 0 0 1 0-8z" fill="#f0b400"/>
+ </symbol>
+ <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 12h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+ <symbol id="i-jobs" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 11h7M9 15h7" stroke="currentColor" stroke-width="2"/></symbol>
+ <symbol id="i-st" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="8" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="13" width="8" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="8" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+ <symbol id="i-log" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="i-learn" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 11.5V16c3 2.5 9 2.5 12 0v-4.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+</svg>
+
+<style>
+.wrap{display:flex;justify-content:center;align-items:flex-start;gap:40px;min-height:100%}
+.app{position:relative;width:100%;max-width:440px;height:100vh;height:100dvh;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.side{display:none}
+@media (min-width:900px){.wrap{align-items:center;padding:20px}.app{height:min(900px,calc(100dvh - 40px));border-radius:28px;box-shadow:0 0 0 10px #1b1f24,0 30px 60px rgba(0,0,0,.35)}
+ .side{display:block;max-width:330px;font-size:15px}.side h2{font-size:24px;line-height:1.15;margin:0 0 10px}.side .qr{background:#fff;border-radius:14px;padding:12px;display:inline-block;margin:10px 0}.side .qr svg{display:block;width:220px;height:220px}.side a{color:var(--info)}}
+.top{background:var(--top);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px;flex:none}
+.top .logo{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 50% 60%,#fff6c9 0 45%,#ffd83d 46%);display:grid;place-items:center;overflow:hidden;flex:none}
+.top .logo svg{width:34px;height:34px;margin-top:3px}
+.top b{display:block;font-size:17px;letter-spacing:.01em}.top b i{font-style:normal;color:#ffb35c}
+.top small{display:block;color:#b8c2cc;font-size:13px}
+.top .who{margin-left:auto;text-align:right;font-size:13px;color:#d5dde5;line-height:1.25}
+.clock{display:block;color:#ffb35c;font-variant-numeric:tabular-nums}
+.main{flex:1;overflow-y:auto;padding:14px 14px calc(var(--nav) + 24px + env(safe-area-inset-bottom))}
+.h{font-size:22px;line-height:1.15;margin:4px 2px 12px;font-weight:700}
+.sub{color:var(--mute);margin:-6px 2px 12px;font-size:14px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:20px;background:#eef1f4;color:#46505a;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--idle);flex:none}
+.s-ok .dot{background:var(--ok)}.s-ok{background:#e4f4ea;color:#1f6e40}.s-warn .dot{background:var(--warn)}.s-warn{background:#fbf1d6;color:#7a5600}
+.s-bad .dot{background:var(--bad);animation:blink 1s steps(2) infinite}.s-bad{background:#fbe4e4;color:#9b2020}.s-info{background:#e5edfb;color:#1d4fa8}.s-info .dot{background:var(--info)}
+@keyframes blink{50%{opacity:.2}}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:12px;background:#e7eaee;font-weight:700;cursor:pointer;padding:0 16px;text-align:center}
+.btn.pri{background:var(--acc);color:#fff}.btn.go{background:var(--ok);color:#fff}.btn.stop{background:var(--bad);color:#fff}.btn:disabled{opacity:.45;cursor:default}
+.btn svg{width:22px;height:22px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:600;text-align:right}
+.bar{height:10px;background:#e6e9ec;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:6px;transition:width .3s}
+.toast{position:absolute;left:14px;right:14px;bottom:calc(var(--nav) + 18px + env(safe-area-inset-bottom));z-index:90;background:#1f2328;color:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);font-size:15px}
+.toast.err{background:#a52a2a}.toast.ok{background:#1f6e40}
+</style>
+<div class="wrap">
+<div class="app" id="app">
+ <header class="top"><div class="logo"><svg><use href="#cat"/></svg></div><div><b>ОПП <i>MES</i></b><small>учебная версия</small></div><div class="who" id="who"></div></header>
+ <main class="main" id="main"></main>
+
+<style>
+.nav{position:absolute;left:0;right:0;bottom:0;height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;z-index:40}
+.nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--mute);cursor:pointer;height:100%;justify-content:center}
+.nav button svg{width:24px;height:24px}.nav button.on{color:var(--accd);font-weight:700}
+.nav .fab{position:relative;top:-16px;width:66px;height:66px;margin:0 auto;border-radius:50%;background:var(--acc);color:#fff;box-shadow:0 6px 16px rgba(240,138,36,.45);font-weight:700}
+.nav .fab svg{width:30px;height:30px}
+.job{display:block;width:100%;text-align:left;border:0;cursor:pointer}
+.job .t{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.job b{font-size:17px}.job p{margin:2px 0 10px;color:var(--mute);font-size:14px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0 12px;font-size:12px;text-align:center;color:var(--mute)}
+.steps span{padding-top:8px;border-top:4px solid #dfe3e7}.steps .done{border-color:var(--ok);color:#1f6e40}.steps .cur{border-color:var(--acc);color:var(--accd);font-weight:700}
+.kit li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.kit{list-style:none;margin:0;padding:0}
+.kit .ck{width:26px;height:26px;border-radius:50%;border:2px solid #c6ccd2;display:grid;place-items:center;flex:none;font-weight:800;color:#fff;font-size:14px}
+.kit .on .ck{background:var(--ok);border-color:var(--ok)}
+.kit div{flex:1}.kit small{display:block;color:var(--mute);font-size:13px}.kit em{font-style:normal;font-weight:700;white-space:nowrap}
+.big{display:flex;align-items:baseline;gap:8px;justify-content:center;margin:6px 0 2px}.big b{font-size:64px;line-height:1;font-variant-numeric:tabular-nums}.big span{font-size:22px;color:var(--mute)}
+.lamp{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:18px;margin-bottom:8px}
+.lamp .dot{width:16px;height:16px}
+.alert{border:2px solid var(--bad);background:#fff6f6}
+.alert.warn{border-color:var(--warn);background:#fffbef}
+.alert h3{margin:0 0 6px;font-size:18px}
+.opts{display:grid;gap:8px;margin:10px 0}
+.opt{display:flex;align-items:center;gap:10px;min-height:48px;border:2px solid var(--line);border-radius:12px;background:#fff;padding:8px 12px;text-align:left;cursor:pointer}
+.opt.on{border-color:var(--acc);background:#fff4e6}
+.photo{height:120px;border-radius:10px;background:repeating-linear-gradient(90deg,#d9b27c 0 22px,#c99a5f 22px 24px);position:relative;margin:8px 0}
+.photo::after{content:"";position:absolute;width:34px;height:34px;border:3px solid var(--bad);border-radius:50%;left:var(--x,60%);top:var(--y,40%)}
+.st{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:0;cursor:pointer}
+.st .n{font-weight:700;font-size:15px;line-height:1.25}.st p{margin:3px 0 6px;color:var(--mute);font-size:13px}
+.st .m{margin-left:auto;text-align:right;font-weight:700;white-space:nowrap;font-size:15px}
+.gauge{margin:8px 0}.gauge div{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}.gauge .bar i{background:var(--ok)}
+.oee{font-size:44px;font-weight:800;text-align:center;line-height:1;margin:6px 0}
+.log li{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.log{list-style:none;margin:0;padding:0}
+.log time{color:var(--mute);font-variant-numeric:tabular-nums}.log .e{color:var(--bad)}.log .p{color:#1d4fa8}
+.lesson{display:grid;grid-template-columns:32px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+.lesson .n{width:30px;height:30px;border-radius:50%;border:2px solid #f0b46a;color:var(--accd);font-weight:800;display:grid;place-items:center;font-size:14px}
+.lesson.ok .n{background:var(--acc);color:#fff;border-color:var(--acc)}.lesson small{display:block;color:var(--mute);font-size:13px}
+.sbtn{min-height:44px;border-radius:10px;border:0;background:#e7eaee;font-weight:700;padding:0 14px;cursor:pointer;white-space:nowrap}.sbtn.pri{background:var(--acc);color:#fff}
+.erp{border-left:4px solid var(--info)}
+.lnk{background:none;border:0;color:var(--info);text-decoration:underline;cursor:pointer;padding:0;font-size:15px}
+.qrbox{text-align:center}.qrbox svg{width:200px;height:200px}
+</style>
+ <nav class="nav" id="nav"></nav>
+
+<style>
+.sheet{position:absolute;inset:0;z-index:70;background:rgba(10,15,20,.55);display:flex;align-items:flex-end}
+.sh{background:#fff;width:100%;border-radius:20px 20px 0 0;max-height:92%;overflow-y:auto;padding:12px 16px calc(18px + env(safe-area-inset-bottom))}
+.sh .grab{width:44px;height:5px;border-radius:3px;background:#d0d5da;margin:0 auto 10px}
+.sh h2{margin:0 0 4px;font-size:20px}.sh p{margin:6px 0;color:var(--mute);font-size:14px}
+.cam{position:relative;border-radius:14px;overflow:hidden;background:#111;aspect-ratio:4/3;margin:10px 0}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam::after{content:"";position:absolute;inset:18% 22%;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.man{display:flex;gap:8px;margin:10px 0}.man input{flex:1;height:48px;border:2px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;text-transform:uppercase}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tag{border:1px solid var(--line);background:#f6f7f8;border-radius:10px;padding:8px 10px;cursor:pointer;text-align:left;font-size:13px;line-height:1.2;min-height:44px}
+.tag b{display:block;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.dlg{position:absolute;inset:0;z-index:75;background:rgba(10,15,20,.55);display:grid;place-items:center;padding:18px}
+.dlg .card{width:100%;font:16px/1.5 Nunito,system-ui,sans-serif}
+.dlg svg.cat{width:96px;height:96px;display:block;margin:0 auto}
+.dlg h2{font-size:24px;line-height:1.15;margin:6px 0 8px;text-align:center}
+.dlg ul{padding-left:20px;margin:8px 0 14px}
+#hint{position:absolute;z-index:80;left:10px;right:10px;background:#fff;border:2px solid var(--acc);border-radius:16px;box-shadow:0 12px 30px rgba(60,30,0,.3);display:grid;grid-template-columns:52px 1fr;gap:10px;padding:10px 12px;font:15px/1.4 Nunito,system-ui,sans-serif}
+#hint svg{width:52px;height:52px}#hint .hs{font-size:12.5px;color:var(--accd);font-weight:800}#hint p{margin:3px 0 8px}#hint .lost{color:var(--bad);font-size:14px}
+#hint .ha{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#ring{position:absolute;z-index:78;border:3px solid var(--acc);border-radius:12px;pointer-events:none;box-shadow:0 0 0 9999px rgba(20,15,0,.18);animation:pulse 1.6s ease-in-out infinite;transition:all .2s}
+@keyframes pulse{50%{border-color:#ffc56b}}
+</style>
+ <div id="sheet"></div>
+ <div id="dlg"></div>
+ <div id="ring" hidden></div>
+ <div id="hint" hidden aria-live="polite"></div>
+ <div id="toast" class="toast" hidden role="status"></div>
+</div>
+<aside class="side" id="side"></aside>
+</div>
+
+<script src="qr.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fq=n=>(Math.round(n*10)/10).toLocaleString('ru-RU');
+const pct=x=>Math.round(x*1000)/10+' %';
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const BASE=location.href.split('#')[0].replace(/[^/]*$/,'');
+/* QR-метки: бейджи, участки, кассеты, бункер, ячейки склада */
+const TAGS={
+ 'OP-017':{g:'Бейджи',n:'Оператор участка 10',d:'Табельный № 017 · учебный бейдж'},
+ 'MS-002':{g:'Бейджи',n:'Мастер смены',d:'Табельный № 002 · учебный бейдж'},
+ 'UCH-10':{g:'Участки',n:'Участок 10. Роботизированная сборка европоддонов',d:'KUKA KR 120 R3100-2, кондуктор, 3 захвата'},
+ 'UCH-03':{g:'Участки',n:'Линия распиловки, строгания и раскроя',d:'Выпуск заготовок: доски и шашки'},
+ 'KAS-0412':{g:'Кассеты',n:'Кассета: доска 1200×145×22',item:4,q:400},
+ 'KAS-0413':{g:'Кассеты',n:'Кассета: доска 1200×100×22',item:5,q:400},
+ 'KAS-0414':{g:'Кассеты',n:'Кассета: доска 800×145×22',item:6,q:300},
+ 'KAS-0415':{g:'Кассеты',n:'Кассета: шашка 145×145×78',item:7,q:300},
+ 'KAS-0416':{g:'Кассеты',n:'Кассета: шашка 145×100×78',item:8,q:600},
+ 'KAS-0418':{g:'Кассеты',n:'Кассета: шашка 145×100×78',item:8,q:200,block:'Заблокирована ОТК: влажность 26 %, выше допуска для сборки'},
+ 'GV-01':{g:'Кассеты',n:'Бункер гвоздей 4,0×70',item:3,q:12800},
+ 'SGP-B12':{g:'Склад готовой продукции',n:'Ячейка B12',d:'Свободна, вместимость 100 поддонов'},
+ 'SGP-B07':{g:'Склад готовой продукции',n:'Ячейка B07',d:'Занята: 96 поддонов',busy:1}
+};
+const ITEMS={3:['Гвоздь винтовой 4,0×70','шт'],4:['Доска 1200×145×22','шт'],5:['Доска 1200×100×22','шт'],6:['Доска 800×145×22','шт'],7:['Шашка 145×145×78','шт'],8:['Шашка 145×100×78','шт']};
+const SPEC=[[4,4],[5,4],[6,3],[7,3],[8,6],[3,24]];
+const CYCLE=3.5,ACT=3.7,DOWN=12;
+const STATIONS=[
+ {id:1,n:'Участок расштабелирования пиломатериала',eq:'Конвейер и робот',s:'ok',st:'Работает',m:'загрузка 78 %'},
+ {id:2,n:'Сушильная камера',eq:'Камера сушки',s:'info',st:'Сушка',m:'осталось 41 ч'},
+ {id:3,n:'Линия распиловки, строгания и раскроя',eq:'Пилы, строгание, сканер дефектов',s:'ok',st:'Работает',m:'шашка 145×100: 412 / 1 920'},
+ {id:4,n:'Участок 2. Сортировка досок',eq:'KUKA на линейном треке',s:'warn',st:'Наладка',m:'смена захвата'},
+ {id:5,n:'Укладка заготовок в кассеты',eq:'KUKA KR50 R2500',s:'ok',st:'Работает',m:'кассет за смену 14'},
+ {id:6,n:'Линия снятия фасок и маркировки',eq:'Фаскосниматель, печать',s:'idle',st:'Ожидание',m:'нет заготовок'},
+ {id:10,n:'Участок 10. Роботизированная сборка европоддонов',eq:'KUKA KR 120 R3100-2 · SBORKA_EUR',s:'',st:'',m:''},
+ {id:8,n:'Склад готовой продукции',eq:'Перегрузчик, люлька, ячейки',s:'ok',st:'Приём',m:'занято 46 из 120 ячеек'}
+];
+function seed(){return{role:null,view:'login',job:null,clock:480,log:[],nlog:0,
+ jobs:[
+  {id:'ЗД-0101',order:'ОП00-000004',client:'ИП Гордеев Н. П.',item:'Поддон EUR 1200×800',uch:10,plan:80,stage:'new',good:0,bad:0,made:0,kit:{},downs:[],defects:[],erp:null,cell:null},
+  {id:'ЗД-0102',order:'ОП00-000003',client:'ООО «СтройБаза»',item:'Поддон EUR 1200×800',uch:10,plan:250,stage:'queue',good:0,bad:0,made:0,kit:{},downs:[],defects:[]},
+  {id:'ЗД-0098',order:'—',client:'Пополнение кассет',item:'Шашка 145×145×78',uch:3,plan:300,stage:'closed',good:300,bad:0,made:300,kit:{},downs:[],defects:[],hist:1}
+ ]}}
+let S=ls.get('opp-mes-v1')||seed();let P=ls.get('opp-mes-prog-v1')||{done:{},seen:false};
+let UI={sheet:null,dlg:null,reason:null,timer:null,stream:null};
+let L=null,LOG=[],hkey='',toastT=0;
+const save=()=>{ls.set('opp-mes-v1',S);ls.set('opp-mes-prog-v1',P)};
+const J=id=>S.jobs.find(j=>j.id===id),cj=()=>J(S.job);
+const hhmm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0');
+function log(t,c){S.log.unshift({t:hhmm(S.clock),x:t,c:c||''});S.log=S.log.slice(0,80)}
+function toast(t,c){const el=$('#toast');el.textContent=t;el.className='toast '+(c||'');el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,3200)}
+
+/* ---------- уроки ---------- */
+const LESSONS=[
+{id:'login',title:'Вход в MES',desc:'бейдж и сменные задания',recap:['MES — система цеха: какое задание в работе, сколько выпущено, сколько брака и как загружено оборудование.','ERP планирует заказы, MES исполняет их на участках.','Вход — по QR-бейджу, задания приходят из 1С:ERP.'],steps:[
+ {say:'Мур! Я <b>Барсик Иваныч</b>. Это <b>MES</b> — система цеха. 1С:ERP знает заказы и деньги, а MES знает, что происходит на участке прямо сейчас: какое задание в работе, сколько поддонов выпущено, сколько брака, почему стоит робот.',next:1},
+ {t:'fab',code:'OP-017',say:'Войдите по бейджу: нажмите <b>«Сканер»</b> и наведите камеру на бейдж <b>OP-017</b>. Нет печатной метки — выберите её в списке под камерой.',on:'scan:OP-017'},
+ {t:'jobs',say:'Это <b>сменные задания</b>. Их формирует 1С:ERP из заказов клиентов, а выполняет участок. Задание ЗД-0102 ждёт в очереди.',next:1},
+ {t:'job-ЗД-0101',say:'Откройте задание <b>ЗД-0101</b>.',on:'open:ЗД-0101'},
+ {t:'job-head',say:'План — <b>80 европоддонов</b> для заказа ОП00-000004 (ИП Гордеев). Тот же заказ вы видели в ERP-тренажёре.',next:1}]},
+{id:'kit',title:'Рабочее место и кассеты',desc:'QR участка и комплектация',recap:['Оператор подтверждает рабочее место QR-меткой участка.','Кассеты с заготовками сканируют при комплектации — MES сверяет их со спецификацией.','Заблокированную ОТК кассету MES не пропустит на сборку.'],steps:[
+ {say:'Перед пуском оператор подтверждает <b>рабочее место</b> и комплектует участок <b>кассетами с заготовками</b>. MES проверит, то ли привезли.',next:1,skip:()=>!cj()||cj().id!=='ЗД-0101'},
+ {t:'btn-start',say:'Нажмите <b>«Начать задание»</b>.',on:'stage:place',skip:()=>stageAfter('new')},
+ {t:'fab',code:'UCH-03',say:'Сначала проверим защиту от ошибки: отсканируйте метку <b>другого участка — UCH-03</b> (линия раскроя).',on:e=>e==='scanerr:UCH-03'||e==='scan:UCH-10',skip:()=>stageAfter('place')},
+ {t:'fab',code:'UCH-10',say:'MES не пустила: задание для участка 10. Теперь отсканируйте <b>UCH-10</b>.',on:'scan:UCH-10',skip:()=>stageAfter('place')},
+ {t:'kit-list',say:'Это <b>комплектация</b> по ресурсной спецификации: доски, шашки и гвозди на 80 поддонов. Каждую позицию закрывают сканом кассеты.',next:1},
+ {t:'fab',code:'KAS-0418',say:'Отсканируйте кассету <b>KAS-0418</b> с шашками 145×100.',on:e=>e==='scanerr:KAS-0418',skip:()=>stageAfter('kit')},
+ {t:'fab',code:'KAS-0412',say:'Кассета <b>заблокирована ОТК</b> — влажность выше допуска. Ошибку поймали до сборки. Отсканируйте правильные метки: <b>KAS-0412…0416</b> и бункер <b>GV-01</b>.',on:'stage:ready',skip:()=>stageAfter('kit')}]},
+{id:'run',title:'Работа участка 10',desc:'простой и брак',recap:['Счётчик выпуска MES получает с участка после каждого поддона.','Каждый простой фиксируется с причиной — без этого не узнать, куда уходит время.','Камера контроля находит брак, оператор подтверждает.','Факт выпуска уходит в 1С:ERP без ручного ввода.'],steps:[
+ {say:'Запускаем робота <b>KUKA KR 120</b> по программе <b>SBORKA_EUR</b>: настоящий цикл — около 3,5 минуты на поддон, в тренажёре время ускорено.',next:1,skip:()=>!cj()},
+ {t:'btn-run',say:'Нажмите <b>«Пуск участка»</b>.',on:'stage:run',skip:()=>stageAfter('ready')},
+ {t:'run-panel',say:'Счётчик растёт: MES получает сигнал после каждого собранного поддона. Следите за участком…',on:'stage:stop'},
+ {t:'stop-panel',say:'Участок встал — <b>простой</b>. Выберите причину (сработала световая завеса) и нажмите <b>«Квитировать и продолжить»</b>.',on:'ack'},
+ {t:'run-panel',say:'Работаем дальше. Каждый поддон проверяет <b>камера контроля</b>…',on:'stage:defect'},
+ {t:'defect-panel',say:'Камера нашла дефект. Посмотрите описание и отметьте <b>«Брак»</b>.',on:'defect:bad'},
+ {t:'run-panel',say:'Продолжаем…',on:'stage:defect'},
+ {t:'defect-panel',say:'Ещё один дефект — тоже <b>брак</b>.',on:'defect:bad'},
+ {t:'run-panel',say:'Робот добирает план годными поддонами…',on:'stage:done'},
+ {t:'btn-done',say:'План выполнен: 80 годных. Нажмите <b>«Передать выпуск в 1С:ERP»</b>.',on:'stage:sgp'},
+ {t:'erp-note',say:'MES отправила в 1С:ERP <b>этап производства</b>: факт выпуска, брак и простой — без ручного ввода.',next:1}]},
+{id:'sgp',title:'Сдача на склад',desc:'ячейка СГП и AMR-10',recap:['Готовую партию размещают в ячейку склада по QR-метке.','MES не даст положить поддоны в занятую ячейку.','После размещения задание закрыто.'],steps:[
+ {t:'fab',code:'SGP-B07',say:'Поддоны на рольганге, мобильная платформа <b>AMR-10</b> готова. Отсканируйте ячейку склада <b>SGP-B07</b>.',on:e=>e==='scanerr:SGP-B07'||e==='stage:closed',skip:()=>stageAfter('sgp')},
+ {t:'fab',code:'SGP-B12',say:'B07 занята — MES не даст положить партию в занятую ячейку. Отсканируйте <b>SGP-B12</b>.',on:'stage:closed',skip:()=>stageAfter('sgp')},
+ {t:'job-sum',say:'Задание закрыто: 80 годных, 2 брака, один простой, партия в ячейке B12. Всё это теперь видно мастеру и в ERP.',next:1}]},
+{id:'master',title:'Мастер смены: OEE',desc:'участки, простои, брак',recap:['Мастер видит состояние всех участков ОПП сразу.','OEE = доступность × производительность × качество.','Простои и брак с причинами разбирают на планёрке.'],steps:[
+ {t:'fab',code:'MS-002',say:'Смените роль: отсканируйте бейдж мастера <b>MS-002</b>.',on:'scan:MS-002',skip:()=>S.role==='ms'},
+ {t:'nav-st',say:'Откройте раздел <b>«Участки»</b>.',on:'open:st',skip:()=>S.view==='st'},
+ {t:'st-list',say:'Это <b>маршрут ОПП</b> вживую: кто работает, кто на наладке, кто ждёт заготовок.',next:1},
+ {t:'st-10',say:'Откройте <b>участок 10</b>.',on:'open:st10'},
+ {t:'oee',say:'<b>OEE</b> — общая эффективность оборудования: доступность (сколько не стоял) × производительность (насколько быстро) × качество (доля годных).',next:1},
+ {t:'down-list',say:'Простои и брак с причинами — то, что мастер разбирает на планёрке. Мур, курс MES пройден!',next:1}]}
+];
+const ORDER=['new','place','kit','ready','run','stop','defect','done','sgp','closed'];
+const stageAfter=s=>{const j=J('ЗД-0101');return ORDER.indexOf(j.stage)>ORDER.indexOf(s)};
+function fire(e,v){LOG.push(e);if(!L)return;const st=LESSONS[L.li].steps[L.si];if(st&&st.on&&(typeof st.on==='string'?st.on===e:st.on(e,v)))next()}
+function skipAhead(){const ss=LESSONS[L.li].steps;while(L.si<ss.length&&ss[L.si].skip&&ss[L.si].skip())L.si++}
+function next(){L.si++;L.more=false;skipAhead();if(L.si>=LESSONS[L.li].steps.length){const li=L.li;P.done[LESSONS[li].id]=true;L=null;UI.dlg={t:'done',li};save();render();return}hkey='';sched()}
+function startLesson(li){UI.dlg=null;UI.sheet=null;L={li,si:0};
+ if(LESSONS[li].id!=='login'&&!S.role){S.role='op';log('Вход: оператор участка 10 (OP-017)')}
+ if(['kit','run','sgp'].includes(LESSONS[li].id)){S.job='ЗД-0101';S.view='job'}
+ skipAhead();render()}
+
+/* ---------- логика MES ---------- */
+function setStage(j,s){j.stage=s;fire('stage:'+s)}
+function scan(raw){let code=String(raw||'').trim();if(code.includes('#'))code=code.split('#').pop();code=code.toUpperCase().replace(/\s/g,'');
+ const t=TAGS[code];UI.sheet=null;stopCam();
+ if(!t){toast('Метка не распознана: '+(code||'пусто'),'err');render();return}
+ log('Скан: '+code+' — '+t.n,'p');
+ const err=m=>{log(m,'e');toast(m,'err');render();fire('scanerr:'+code);save()};
+ if(code==='OP-017'||code==='MS-002'){S.role=code==='OP-017'?'op':'ms';if(S.view==='login')S.view='jobs';toast(S.role==='op'?'Вход выполнен: оператор участка 10':'Вход выполнен: мастер смены','ok');render();fire('scan:'+code);save();return}
+ if(!S.role)return err('Сначала войдите: отсканируйте бейдж');
+ const j=cj();
+ if(j&&j.stage==='place'&&S.view==='job'){
+  if(code.startsWith('UCH-')){if(code!=='UCH-10')return err('Задание ЗД-0101 выполняется на участке 10, а отсканирован «'+t.n+'»');log('Рабочее место подтверждено: участок 10');setStage(j,'kit');toast('Рабочее место подтверждено','ok');render();fire('scan:'+code);save();return}
+  return err('Сначала отсканируйте QR-метку участка')}
+ if(j&&j.stage==='kit'&&S.view==='job'){
+  if(!t.item)return err('Ожидается кассета или бункер, а отсканировано: '+t.n);
+  if(t.block)return err(code+': '+t.block);
+  const need=SPEC.find(([m])=>m===t.item);if(!need)return err(code+': эта позиция не входит в спецификацию поддона');
+  if(j.kit[t.item]===code){toast(code+' уже отсканирована');render();return}
+  if(t.q<need[1]*j.plan*1.03)return err(code+': в кассете '+t.q+' шт, нужно '+Math.ceil(need[1]*j.plan*1.03));
+  j.kit[t.item]=code;log('Комплектация: '+ITEMS[t.item][0]+' — '+code);toast('Принято: '+t.n,'ok');
+  if(SPEC.every(([m])=>j.kit[m])){log('Комплектация завершена');setStage(j,'ready')}
+  render();fire('scan:'+code);save();return}
+ if(j&&j.stage==='sgp'&&S.view==='job'){
+  if(!code.startsWith('SGP-'))return err('Отсканируйте ячейку склада готовой продукции');
+  if(t.busy)return err('Ячейка '+t.n.replace('Ячейка ','')+' занята — выберите свободную');
+  j.cell=code;S.clock+=6;log('AMR-10 отвезла партию '+j.good+' шт в ячейку '+t.n.replace('Ячейка ',''));log('Задание ЗД-0101 закрыто','p');setStage(j,'closed');toast('Партия размещена в ячейке B12','ok');render();fire('scan:'+code);save();return}
+ UI.dlg={t:'tag',code};render();fire('scan:'+code);save()}
+function tick(){const j=cj()||J('ЗД-0101');if(j.stage!=='run'){clearInterval(UI.timer);UI.timer=null;return}
+ j.made++;j.good++;S.clock+=ACT;
+ if(j.made===24){j.good--;j.made--;S.clock-=ACT;j.downs.push({at:hhmm(S.clock),min:DOWN,r:null});log('Участок 10 остановлен: сработала защита','e');setStage(j,'stop')}
+ else if(j.made===37||j.made===61){j.good--;j.defects.push({no:j.made,d:j.made===37?'Непробитый гвоздь: точка 7 настила':'Трещина доски 1200×145 в настиле',x:j.made===37?'62%':'30%',y:j.made===37?'35%':'55%',r:null});log('Камера контроля: поддон № '+j.made+' — подозрение на дефект','e');setStage(j,'defect')}
+ else if(j.good>=j.plan){log('План выполнен: годных '+j.good+', брак '+j.bad);setStage(j,'done')}
+ if(j.stage!=='run'){clearInterval(UI.timer);UI.timer=null}
+ save();render()}
+function run(){const j=cj();if(UI.timer)clearInterval(UI.timer);UI.timer=setInterval(tick,550)}
+function toErp(j){j.erp={num:'ЭП из MES',at:hhmm(S.clock)};let made=false;
+ const db=ls.get('opp-erp-db-v2');
+ if(db&&Array.isArray(db.docs)){const id=db.nid++;db.docs.push({id,kind:'prod',num:'',date:new Date().toLocaleDateString('ru-RU')+' '+new Date().toLocaleTimeString('ru-RU'),uch:7,item:9,qty:j.good,order:16,rows:[],posted:false,isNew:false,comment:'Создан из MES по заданию '+j.id+': годных '+j.good+', брак '+j.bad});ls.set('opp-erp-db-v2',db);made=true}
+ j.erp.made=made;log('Передано в 1С:ERP: этап производства, '+j.good+' шт'+(made?' (черновик в ERP-тренажёре)':''),'p')}
+function oee(){const j=J('ЗД-0101'),run=j.made*ACT,down=j.downs.reduce((s,d)=>s+d.min,0);
+ if(!j.made)return null;const A=run/(run+down),Pf=j.made*CYCLE/run,Q=j.good/j.made;return{A,P:Pf,Q,O:A*Pf*Q,run,down}}
+
+/* ---------- экраны ---------- */
+function vLogin(){return`<div class="card" style="text-align:center;margin-top:10px"><svg style="width:120px;height:120px"><use href="#cat"/></svg><h1 class="h" style="margin:6px 0">Вход в MES участка</h1><p class="sub" style="margin:0 0 14px">Отсканируйте свой QR-бейдж — камерой телефона или кнопкой «Сканер» внизу.</p>
+ <button class="btn pri" data-a="scan"><svg><use href="#i-scan"/></svg>Сканировать бейдж</button></div>
+ <div class="card"><b>Что такое MES</b><p style="margin:6px 0 0;color:var(--mute);font-size:15px">Система управления производством на уровне цеха. Она знает, какое задание сейчас в работе, сколько выпущено, каков брак и как загружено оборудование. Выше — 1С:ERP (заказы, склад, деньги), ниже — SCADA и контроллеры участков.</p></div>`}
+const SN={new:['Новое','s-info'],queue:['В очереди',''],place:['Рабочее место','s-warn'],kit:['Комплектация','s-warn'],ready:['Готово к пуску','s-warn'],run:['Выполняется','s-ok'],stop:['Простой','s-bad'],defect:['Контроль качества','s-bad'],done:['План выполнен','s-ok'],sgp:['Сдача на склад','s-warn'],closed:['Закрыто','']};
+function vJobs(){return`<h1 class="h">Сменные задания</h1><p class="sub">Смена 1 · участок 10 · из 1С:ERP</p><div data-t="jobs">${S.jobs.map(j=>{const s=SN[j.stage];return`<button class="card job" data-a="job" data-v="${j.id}" data-t="job-${j.id}"><div class="t"><b>${j.id}</b><span class="chip ${s[1]}"><span class="dot"></span>${s[0]}</span></div><div>${esc(j.item)} · <b>${j.plan} шт</b></div><p>${j.order!=='—'?'Заказ '+j.order+' · ':''}${esc(j.client)} · ${j.uch===10?'Участок 10':'Линия раскроя'}</p><div class="bar"><i style="width:${Math.min(100,j.good/j.plan*100)}%"></i></div></button>`}).join('')}</div>`}
+function vJob(){const j=cj();if(!j)return vJobs();const s=SN[j.stage],idx=ORDER.indexOf(j.stage),stg=i=>idx>i?'done':'';
+ const step=[ ['Место',1],['Кассеты',2],['Сборка',7],['Склад',9] ];
+ const cur=idx<=1?0:idx===2||idx===3?1:idx<=7?2:3;
+ let body='';
+ if(j.hist)body=`<div class="card">Задание выполнено в прошлую смену: ${j.good} шт годных.</div>`;
+ else if(j.stage==='queue')body=`<div class="card">Задание начнётся после ЗД-0101. Участок 10 выполняет задания по очереди приоритетов из ERP.</div>`;
+ else if(j.stage==='new')body=`<div class="card"><p style="margin:0 0 12px">Перед пуском подтвердите рабочее место и укомплектуйте участок кассетами.</p><button class="btn pri" data-a="start" data-t="btn-start">Начать задание</button></div>`;
+ else if(j.stage==='place')body=`<div class="card"><h3 style="margin:0 0 6px">Подтвердите рабочее место</h3><p style="margin:0 0 12px;color:var(--mute)">Отсканируйте QR-метку на стойке участка 10.</p><button class="btn pri" data-a="scan"><svg><use href="#i-scan"/></svg>Сканировать метку участка</button></div>`;
+ if(['kit','ready'].includes(j.stage))body=`<div class="card" data-t="kit-list"><h3 style="margin:0 0 4px">Комплектация</h3><p style="margin:0 0 4px;color:var(--mute);font-size:14px">По ресурсной спецификации на ${j.plan} шт + 3 % на брак</p><ul class="kit">${SPEC.map(([m,n])=>{const c=j.kit[m];return`<li class="${c?'on':''}"><span class="ck">${c?'✓':''}</span><div>${ITEMS[m][0]}<small>${c?'Кассета '+c:'Отсканируйте кассету'}</small></div><em>${(n*j.plan).toLocaleString('ru-RU')} ${ITEMS[m][1]}</em></li>`}).join('')}</ul></div>`+
+  (j.stage==='kit'?`<button class="btn pri" data-a="scan"><svg><use href="#i-scan"/></svg>Сканировать кассету</button>`:`<button class="btn go" data-a="run" data-t="btn-run">Пуск участка · SBORKA_EUR</button>`);
+ if(['run','stop','defect','done'].includes(j.stage)){const st=j.stage==='run'?['Работает','s-ok']:j.stage==='done'?['План выполнен','s-ok']:j.stage==='stop'?['Простой','s-bad']:['Контроль качества','s-bad'];
+  body=`<div class="card" data-t="run-panel"><div class="lamp ${st[1]}" style="background:none"><span class="dot"></span>${st[0]}</div><div class="big"><b>${j.good}</b><span>/ ${j.plan}</span></div><p style="text-align:center;margin:0 0 10px;color:var(--mute)">годных поддонов · брак ${j.bad} · всего ${j.made}</p><div class="bar"><i style="width:${Math.min(100,j.good/j.plan*100)}%"></i></div>
+  <dl class="kv" style="margin-top:12px"><dt>Программа</dt><dd>SBORKA_EUR</dd><dt>Цикл (норма / факт)</dt><dd>${CYCLE} / ${ACT} мин</dd><dt>Простои</dt><dd>${j.downs.reduce((s,d)=>s+d.min,0)} мин</dd></dl></div>`;
+  if(j.stage==='stop'){const r=UI.reason;body+=`<div class="card alert" data-t="stop-panel"><h3>Участок 10 остановлен</h3><p style="margin:0">Робот встал в ${j.downs[j.downs.length-1].at}. Укажите причину простоя:</p><div class="opts">${['Сработала световая завеса (человек в зоне)','Нет заготовок в кассете','Смена захвата / наладка','Авария робота'].map((x,i)=>`<button class="opt ${r===i?'on':''}" data-a="reason" data-v="${i}"><span class="dot" style="background:${r===i?'var(--acc)':'#c6ccd2'}"></span>${x}</button>`).join('')}</div><button class="btn stop" data-a="ack" ${r==null?'disabled':''}>Квитировать и продолжить</button></div>`}
+  if(j.stage==='defect'){const d=j.defects[j.defects.length-1];body+=`<div class="card alert warn" data-t="defect-panel"><h3>Камера контроля: поддон № ${d.no}</h3><div class="photo" style="--x:${d.x};--y:${d.y}" role="img" aria-label="Снимок настила с отметкой дефекта"></div><p style="margin:0 0 10px"><b>${d.d}</b></p><div class="row2"><button class="btn stop" data-a="defect" data-v="bad">Брак</button><button class="btn" data-a="defect" data-v="ok">Годный</button></div></div>`}
+  if(j.stage==='run')body+=`<button class="btn" data-a="toast" data-v="Ручной стоп на тренажёре отключён — дождитесь события участка">■ Стоп участка</button>`;
+  if(j.stage==='done')body+=`<button class="btn pri" data-a="erp" data-t="btn-done">Передать выпуск в 1С:ERP</button>`}
+ if(['sgp','closed'].includes(j.stage)){body=`<div class="card erp" data-t="erp-note"><b>Передано в 1С:ERP</b><p style="margin:6px 0 0;font-size:15px">Этап производства: участок 10, поддон EUR 1200×800 — <b>${j.good} шт</b>, брак ${j.bad} шт, заказ ${j.order}.${j.erp&&j.erp.made?' В ERP-тренажёре на этом устройстве появился черновик документа — <a class="lnk" href="../" target="_blank" rel="noopener">откройте ERP</a> и проведите его.':' Откройте <a class="lnk" href="../" target="_blank" rel="noopener">ERP-тренажёр</a> на этом устройстве — черновик появится, если там уже есть учебная база.'}</p></div>`+
+  (j.stage==='sgp'?`<div class="card"><h3 style="margin:0 0 6px">Сдача на склад готовой продукции</h3><p style="margin:0 0 12px;color:var(--mute)">Поддоны на рольганге, AMR-10 ждёт. Отсканируйте ячейку склада.</p><button class="btn pri" data-a="scan"><svg><use href="#i-scan"/></svg>Сканировать ячейку</button></div>`
+  :`<div class="card" data-t="job-sum"><b>Задание закрыто</b><dl class="kv" style="margin-top:8px"><dt>Годных</dt><dd>${j.good} шт</dd><dt>Брак</dt><dd>${j.bad} шт</dd><dt>Простои</dt><dd>${j.downs.reduce((s,d)=>s+d.min,0)} мин</dd><dt>Ячейка СГП</dt><dd>${(j.cell||'').replace('SGP-','')}</dd></dl></div>`)}
+ return`<button class="lnk" data-a="go" data-v="jobs" style="margin:0 2px 8px">← Все задания</button>
+ <div class="card" data-t="job-head"><div class="job"><div class="t"><b>${j.id}</b><span class="chip ${s[1]}"><span class="dot"></span>${s[0]}</span></div></div><div style="font-size:18px;font-weight:700;margin:2px 0 8px">${esc(j.item)}</div>
+ <dl class="kv"><dt>План</dt><dd>${j.plan} шт</dd><dt>Заказ ERP</dt><dd>${j.order}</dd><dt>Клиент</dt><dd>${esc(j.client)}</dd><dt>Участок</dt><dd>${j.uch===10?'Участок 10':'Линия раскроя'}</dd></dl></div>
+ ${j.hist||j.stage==='queue'?'':`<div class="steps">${step.map((x,i)=>`<span class="${i<cur||j.stage==='closed'?'done':i===cur?'cur':''}">${x[0]}</span>`).join('')}</div>`}${body}`}
+function vSt(){const j=J('ЗД-0101'),st10=j.stage==='run'?['s-ok','Работает']:['stop','defect'].includes(j.stage)?['s-bad',j.stage==='stop'?'Простой':'Контроль']:['ready','kit','place'].includes(j.stage)?['s-warn','Подготовка']:['','Ожидание'];
+ return`<h1 class="h">Участки ОПП</h1><p class="sub">Маршрут от пиломатериала до склада · ${hhmm(S.clock)}</p><div data-t="st-list">${STATIONS.map(s=>{const a=s.id===10;const cls=a?st10[0]:'s-'+s.s,stt=a?st10[1]:s.st,m=a?`${j.good} / ${j.plan} шт`:s.m;
+ return`<button class="card st" ${a?'data-a="st10" data-t="st-10"':'data-a="toast" data-v="'+esc(s.n)+': '+esc(s.eq)+'"'}><div style="flex:1"><div class="n">${esc(s.n)}</div><p>${esc(s.eq)}</p><span class="chip ${cls}"><span class="dot"></span>${stt}</span></div><div class="m">${esc(m)}</div></button>`}).join('')}</div>`}
+function vSt10(){const o=oee(),j=J('ЗД-0101');
+ const g=(n,v,hint)=>`<div class="gauge"><div><span>${n}</span><b>${v==null?'—':pct(v)}</b></div><div class="bar"><i style="width:${v==null?0:v*100}%"></i></div><small style="color:var(--mute);font-size:13px">${hint}</small></div>`;
+ return`<button class="lnk" data-a="go" data-v="st" style="margin:0 2px 8px">← Все участки</button><h1 class="h">Участок 10</h1><p class="sub">KUKA KR 120 R3100-2 · кондуктор · 3 захвата · AMR-10</p>
+ <div class="card" data-t="oee"><div style="text-align:center;color:var(--mute)">OEE по заданию ЗД-0101</div><div class="oee">${o?pct(o.O):'—'}</div>${g('Доступность',o&&o.A,'время работы ÷ (работа + простои)')}${g('Производительность',o&&o.P,'норма цикла 3,5 мин ÷ факт 3,7 мин')}${g('Качество',o&&o.Q,'годные ÷ все выпущенные')}${o?'':'<p style="color:var(--mute);margin:6px 0 0">Показатели появятся после пуска задания (урок «Работа участка 10»).</p>'}</div>
+ <div class="card" data-t="down-list"><b>Простои</b>${j.downs.length?`<ul class="log">${j.downs.map(d=>`<li><time>${d.at}</time><span>${d.min} мин · ${esc(d.r||'причина не указана')}</span></li>`).join('')}</ul>`:'<p style="color:var(--mute);margin:6px 0">Простоев нет</p>'}<b style="display:block;margin-top:12px">Брак</b>${j.defects.length?`<ul class="log">${j.defects.map(d=>`<li><time>№ ${d.no}</time><span>${esc(d.d)} · <b>${d.r==='bad'?'брак':d.r==='ok'?'признан годным':'на решении'}</b></span></li>`).join('')}</ul>`:'<p style="color:var(--mute);margin:6px 0">Брака нет</p>'}</div>`}
+function vLog(){return`<h1 class="h">Журнал смены</h1><p class="sub">Все сканы и события участка</p><div class="card">${S.log.length?`<ul class="log">${S.log.map(l=>`<li><time>${l.t}</time><span class="${l.c}">${esc(l.x)}</span></li>`).join('')}</ul>`:'<p style="margin:0;color:var(--mute)">Событий пока нет. Начните со входа по бейджу.</p>'}</div>`}
+function vLearn(){const n=LESSONS.filter(l=>P.done[l.id]).length,first=LESSONS.findIndex(l=>!P.done[l.id]);
+ return`<h1 class="h">Обучение</h1><p class="sub">Курс «MES на опытном производстве поддонов» · ${n} из ${LESSONS.length}</p><div class="card">${LESSONS.map((l,i)=>`<div class="lesson ${P.done[l.id]?'ok':''}"><span class="n">${P.done[l.id]?'✓':i+1}</span><div><b>${l.title}</b><small>${l.desc}</small></div><button class="sbtn ${i===first&&!L?'pri':''}" data-a="lesson" data-v="${i}">${P.done[l.id]?'Повторить':'Начать'}</button></div>`).join('')}</div>
+ <div class="card qrbox"><b>Открыть MES на другом телефоне</b><div style="margin:8px 0">${QR.svg(BASE,200)}</div><p style="margin:0;color:var(--mute);font-size:14px">Покажите этот код коллеге. <a class="lnk" href="qr.html" target="_blank" rel="noopener">Лист всех QR-меток для печати</a> · <a class="lnk" href="../" target="_blank" rel="noopener">ERP-тренажёр</a></p></div>
+ <div class="card"><b>Метки на тренажёре</b><p style="margin:6px 0 0;color:var(--mute);font-size:15px">Распечатайте лист меток и разложите по аудитории: бейджи, метка участка, кассеты, ячейки склада. Каждую можно сканировать камерой телефона — откроется MES и метка засчитается. Без печати метки выбираются в окне сканера.</p></div>
+ <button class="btn" data-a="reset">Начать смену заново</button>`}
+function view(){if(!S.role)return vLogin();return({jobs:vJobs,job:vJob,st:vSt,st10:vSt10,log:vLog,learn:vLearn})[S.view]?.()||vJobs()}
+function sheet(){if(!UI.sheet)return'';const j=cj(),ctx=j&&S.view==='job'?j.stage:'';
+ const order=!S.role?['Бейджи']:ctx==='place'?['Участки']:ctx==='kit'?['Кассеты']:ctx==='sgp'?['Склад готовой продукции']:['Бейджи','Участки','Кассеты','Склад готовой продукции'];
+ const groups=[...new Set([...order,'Бейджи','Участки','Кассеты','Склад готовой продукции'])];
+ const hint=!S.role?'Наведите на бейдж':ctx==='place'?'Наведите на метку участка':ctx==='kit'?'Наведите на кассету или бункер':ctx==='sgp'?'Наведите на метку ячейки склада':'Наведите на любую метку — MES покажет, что это';
+ return`<div class="sheet" data-a="closesheet"><div class="sh" data-stop="1"><div class="grab"></div><h2>Сканер QR</h2><p>${hint}</p>
+ <div class="cam" id="cam" hidden><video id="vid" playsinline muted></video></div><p id="camnote"></p>
+ <div class="man"><input id="man" placeholder="Код метки, например UCH-10" aria-label="Код метки" autocomplete="off"><button class="sbtn pri" data-a="manual">OK</button></div>
+ <p style="margin-top:12px"><b style="color:var(--ink)">Метки без печати</b> — нажмите, чтобы «отсканировать»:</p>
+ ${groups.map(g=>`<div style="font-size:13px;color:var(--mute);margin-top:8px">${g}</div><div class="tags">${Object.entries(TAGS).filter(([,t])=>t.g===g).map(([c,t])=>`<button class="tag" data-a="tag" data-v="${c}" data-t="chip-${c}"><b>${c}</b>${esc(t.n)}</button>`).join('')}</div>`).join('')}
+ <button class="btn" data-a="closesheet" style="margin-top:12px">Закрыть</button></div></div>`}
+function dlg(){const d=UI.dlg;if(!d)return'';
+ if(d.t==='welcome')return`<div class="dlg"><div class="card"><svg class="cat"><use href="#cat"/></svg><h2>MES опытного производства поддонов</h2><p>Я <b>Барсик Иваныч</b>. Здесь вы пройдёте смену оператора участка 10: вход по бейджу, задание из 1С:ERP, рабочее место и кассеты по QR-меткам, сборку поддонов роботом, простой, брак и сдачу на склад. А потом посмотрите на всё глазами мастера.</p><div style="display:grid;gap:8px;margin-top:12px"><button class="btn pri" data-a="wstart">Начать первый урок</button><button class="btn" data-a="wclose">Осмотрюсь сам</button></div></div></div>`;
+ if(d.t==='done'){const l=LESSONS[d.li],nx=LESSONS[d.li+1];return`<div class="dlg"><div class="card"><svg class="cat"><use href="#cat"/></svg><h2>Урок пройден!</h2><p>«${l.title}». Что запомнить:</p><ul>${l.recap.map(x=>`<li>${x}</li>`).join('')}</ul><div style="display:grid;gap:8px">${nx?`<button class="btn pri" data-a="lesson" data-v="${d.li+1}">Дальше: ${nx.title}</button>`:''}<button class="btn" data-a="dclose">${nx?'Позже':'Закрыть'}</button></div></div></div>`}
+ if(d.t==='tag'){const t=TAGS[d.code];return`<div class="dlg"><div class="card" style="font-family:system-ui,sans-serif"><div style="font-family:ui-monospace,Menlo,monospace;color:var(--mute)">${d.code}</div><h2 style="text-align:left;font-size:20px">${esc(t.n)}</h2><p style="margin:0 0 12px">${esc(t.block||t.d||(t.item?'Количество: '+t.q.toLocaleString('ru-RU')+' '+ITEMS[t.item][1]+' · склад заготовок':''))}</p><button class="btn" data-a="dclose">Понятно</button></div></div>`}
+ if(d.t==='reset')return`<div class="dlg"><div class="card" style="font-family:system-ui,sans-serif"><h2 style="font-size:20px">Начать смену заново?</h2><p>Задания, сканы и журнал вернутся к началу смены. Пройденные уроки сохранятся.</p><div class="row2"><button class="btn stop" data-a="resetok">Сбросить</button><button class="btn" data-a="dclose">Отмена</button></div></div></div>`;
+ return''}
+function render(){
+ $('#who').innerHTML=S.role?`${S.role==='op'?'Оператор · участок 10':'Мастер смены'}<span class="clock">Смена 1 · ${hhmm(S.clock)}</span>`:'<span class="clock">не выполнен вход</span>';
+ $('#main').innerHTML=view();
+ const nv=[['jobs','Задания','i-jobs','nav-jobs'],['st','Участки','i-st','nav-st'],['scan','Сканер','i-scan','fab'],['log','Журнал','i-log','nav-log'],['learn','Обучение','i-learn','nav-learn']];
+ $('#nav').innerHTML=nv.map(([v,n,ic,t])=>v==='scan'?`<button class="fab" data-a="scan" data-t="${t}" aria-label="Сканер QR"><svg><use href="#${ic}"/></svg></button>`:`<button class="${(S.view===v||(v==='jobs'&&S.view==='job')||(v==='st'&&S.view==='st10'))&&S.role?'on':''}" data-a="go" data-v="${v}" data-t="${t}"><svg><use href="#${ic}"/></svg>${n}</button>`).join('');
+ $('#sheet').innerHTML=sheet();$('#dlg').innerHTML=dlg();
+ if(UI.sheet)startCam();
+ hkey='';sched()}
+
+/* ---------- камера ---------- */
+async function startCam(){const note=$('#camnote');if(UI.stream){attach();return}
+ if(!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia){note.textContent='Встроенный сканер в этом браузере недоступен. Наведите обычную камеру телефона на метку — MES откроется, и метка засчитается. Или выберите метку ниже.';return}
+ try{UI.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});attach()}catch(e){note.textContent='Нет доступа к камере. Разрешите камеру в настройках браузера или выберите метку ниже.'}}
+function attach(){const v=$('#vid'),c=$('#cam');if(!v||!UI.stream)return;c.hidden=false;v.srcObject=UI.stream;v.play().catch(()=>{});
+ const det=new BarcodeDetector({formats:['qr_code']});const loop=async()=>{if(!UI.sheet||!UI.stream)return;try{const r=await det.detect(v);if(r.length){scan(r[0].rawValue);return}}catch(e){}setTimeout(loop,250)};loop()}
+function stopCam(){if(UI.stream){UI.stream.getTracks().forEach(t=>t.stop());UI.stream=null}}
+
+/* ---------- подсказки ---------- */
+let raf=0;const sched=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(hint)};
+function hint(){const ring=$('#ring'),h=$('#hint');
+ if(!L||UI.dlg){ring.hidden=h.hidden=true;hkey='';return}
+ const les=LESSONS[L.li],st=les.steps[L.si];
+ let t=st.t;if(UI.sheet&&st.code)t='chip-'+st.code;
+ let el=t?app.querySelector(`[data-t="${t}"]`):null;if(el&&!el.getClientRects().length)el=null;
+ const key=L.li+':'+L.si+':'+L.more+':'+!!el+':'+!!UI.sheet;
+ if(key!==hkey){hkey=key;if(el&&!UI.sheet)el.scrollIntoView({block:'nearest'});else if(el)el.scrollIntoView({block:'center'});
+  h.innerHTML=`<svg><use href="#cat"/></svg><div><div class="hs">Урок ${L.li+1} · шаг ${L.si+1} из ${les.steps.length}</div><p>${st.say}</p>${t&&!el?'<p class="lost">Нужное место сейчас не на экране — вернитесь к заданию или нажмите кнопку в нижнем меню.</p>':''}<div class="ha">${st.next?`<button class="sbtn pri" data-a="nexts">${L.si===les.steps.length-1?'Завершить урок':'Далее'}</button>`:''}<button class="lnk" data-a="stop" style="font-size:13px;color:var(--mute)">Прервать урок</button></div></div>`}
+ h.hidden=false;const ar=app.getBoundingClientRect(),hh=h.offsetHeight,navH=$('#nav').offsetHeight;
+ if(el){const r=el.getBoundingClientRect(),x=r.left-ar.left,y=r.top-ar.top;Object.assign(ring.style,{left:x-4+'px',top:y-4+'px',width:r.width+8+'px',height:r.height+8+'px'});ring.hidden=false;
+  const below=y+r.height+12,above=y-hh-12,topLim=70;let top;
+  if(UI.sheet)top=10;else if(y+r.height/2>ar.height*.55)top=Math.max(topLim,above);else top=Math.min(ar.height-navH-hh-10,below);
+  if(!UI.sheet&&top+hh>ar.height-navH-6&&t==='fab')top=ar.height-navH-hh-24;h.style.top=Math.max(8,top)+'px'}
+ else{ring.hidden=true;h.style.top=(st.t?ar.height-navH-hh-14:ar.height*.25)+'px'}}
+
+/* ---------- события ---------- */
+const A={
+ go:v=>{if(!S.role&&v!=='learn'){toast('Сначала войдите по бейджу');return}S.view=v;render();fire('open:'+v)},
+ job:v=>{S.job=v;S.view='job';render();fire('open:'+v)},
+ start:()=>{const j=cj();setStage(j,'place');log('Задание '+j.id+' начато: ожидается подтверждение рабочего места');render();save()},
+ scan:()=>{UI.sheet=true;render()},
+ closesheet:(v,a,e)=>{if(e.target.closest('[data-stop]')&&!e.target.closest('.btn'))return;UI.sheet=null;stopCam();render()},
+ tag:v=>scan(v),
+ manual:()=>scan($('#man').value),
+ run:()=>{const j=cj();log('Пуск участка 10: программа SBORKA_EUR');setStage(j,'run');run();render();save()},
+ reason:v=>{UI.reason=+v;render()},
+ ack:()=>{const j=cj(),d=j.downs[j.downs.length-1],r=['Световая завеса: человек в зоне','Нет заготовок в кассете','Смена захвата / наладка','Авария робота'][UI.reason];d.r=r;S.clock+=DOWN;log('Простой '+DOWN+' мин: '+r+' · квитировано');UI.reason=null;j.made++;j.good++;S.clock+=ACT;setStage(j,'run');fire('ack');run();render();save()},
+ defect:v=>{const j=cj(),d=j.defects[j.defects.length-1];d.r=v;if(v==='bad'){j.bad++;log('Поддон № '+d.no+': брак — '+d.d,'e')}else{j.good++;log('Поддон № '+d.no+' признан годным')}fire('defect:'+v);if(j.good>=j.plan){setStage(j,'done')}else{setStage(j,'run');run()}render();save()},
+ erp:()=>{const j=cj();toErp(j);setStage(j,'sgp');render();save()},
+ st10:()=>{S.view='st10';render();fire('open:st10')},
+ toast:v=>toast(v),
+ lesson:v=>startLesson(+v),
+ nexts:()=>next(),
+ stop:()=>{L=null;render()},
+ wstart:()=>{P.seen=true;save();startLesson(0)},
+ wclose:()=>{P.seen=true;UI.dlg=null;save();render()},
+ dclose:()=>{UI.dlg=null;render()},
+ reset:()=>{UI.dlg={t:'reset'};render()},
+ resetok:()=>{clearInterval(UI.timer);UI.timer=null;S=seed();UI.dlg=null;L=null;save();render();toast('Смена начата заново','ok')}
+};
+app.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&A[a.dataset.a]){A[a.dataset.a](a.dataset.v,a,e)}});
+app.addEventListener('keydown',e=>{if(e.target.id==='man'&&e.key==='Enter')scan(e.target.value)});
+addEventListener('resize',sched);$('#main').addEventListener('scroll',sched);
+function fromHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return;history.replaceState(null,'',location.pathname+location.search);if(TAGS[h.toUpperCase()])setTimeout(()=>scan(h),60)}
+addEventListener('hashchange',fromHash);
+$('#side').innerHTML=`<h2>Откройте на телефоне</h2><p>MES-тренажёр рассчитан на смартфон: наведите камеру на код.</p><div class="qr">${QR.svg(BASE,220)}</div><p><a href="qr.html" target="_blank" rel="noopener">Лист QR-меток для печати</a> — бейджи, участок, кассеты, ячейки склада.</p><p><a href="../" target="_blank" rel="noopener">ERP-тренажёр</a> — та же база заказов.</p>`;
+if(cj()&&cj().stage==='run')run();
+if(!P.seen&&!location.hash)UI.dlg={t:'welcome'};
+render();fromHash();
+}
+</script>
+</body>
+</html>
