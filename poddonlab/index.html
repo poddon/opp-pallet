@@ -5,11 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ОПП — тренажёр 1С:ERP</title>
 <style>
-/* VOICE: тренажёр, неотличимый от рабочей ERP-системы; наставник-кот говорит просто и по делу
-   IDEA: рабочее место в интерфейсе «Такси» 1С:ERP — жёлтая панель разделов, вкладки окон, отборы, состояния заказов
-   PICTURE: сама программа; поверх — пульсирующая рамка вокруг нужного элемента и пузырь кота с заданием
-   COLOUR and TYPE: светло-серая шапка, бледно-жёлтая панель разделов, белые формы, красный для просрочки; Arial 13–14px для программы, Arial для кота
-   LAYOUT: шапка с поиском, полоса вкладок, панель разделов слева, окно справа, панель уроков у правого края; на телефоне разделы уходят в полосу */
+
 :root{color-scheme:light;
 --top:#fff;--pan:#fff;--pan-h:#f6f4ea;--pan-on:#fcefa5;
 --tabs:#f4f4f4;--tab:#ebebeb;--win:#fff;--ink:#333;--mute:#777;
@@ -28,29 +24,7 @@ button,input,select{font:inherit;color:inherit}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
- <symbol id="cat" viewBox="0 0 100 100">
-  <path d="M16 100c1-14 15-23 34-23s33 9 34 23z" fill="#ff7a1a"/>
-  <path d="M22 92h56M24 86h52" stroke="#e8f2f5" stroke-width="3.2"/>
-  <path d="M43 77l7 9 7-9z" fill="#fde7c8"/>
-  <path d="M5 22l12 27 17-13zM95 22l-12 27-17-13z" fill="#f4a347"/>
-  <path d="M10 28l7 15 9-7zM90 28l-7 15-9-7z" fill="#f7b9b4"/>
-  <ellipse cx="50" cy="55" rx="35" ry="28" fill="#f4a347"/>
-  <path d="M15 58l8 1M16 64l7-1M85 58l-8 1M84 64l-7-1" stroke="#d97e22" stroke-width="2.6" stroke-linecap="round"/>
-  <ellipse cx="50" cy="68" rx="17" ry="12" fill="#fde7c8"/>
-  <circle cx="35" cy="56.5" r="9" fill="#2a2320"/><circle cx="65" cy="56.5" r="9" fill="#2a2320"/>
-  <circle cx="35.5" cy="57" r="7.8" fill="#c98a2b"/><circle cx="64.5" cy="57" r="7.8" fill="#c98a2b"/>
-  <circle cx="35.5" cy="57.5" r="4" fill="#2a2320"/><circle cx="64.5" cy="57.5" r="4" fill="#2a2320"/>
-  <circle cx="32" cy="52.5" r="3" fill="#fff"/><circle cx="61" cy="52.5" r="3" fill="#fff"/>
-  <circle cx="38.5" cy="60.5" r="1.3" fill="#fff"/><circle cx="67.5" cy="60.5" r="1.3" fill="#fff"/>
-  <ellipse cx="24" cy="67" rx="5" ry="3" fill="#f59a8f" opacity=".55"/><ellipse cx="76" cy="67" rx="5" ry="3" fill="#f59a8f" opacity=".55"/>
-  <path d="M46.5 65.5h7l-3.5 3.5z" fill="#e8708a"/>
-  <path d="M50 69v2M50 71c-1.8 2.6-5 2.6-6 .4M50 71c1.8 2.6 5 2.6 6 .4" stroke="#3a2a22" fill="none" stroke-width="1.7" stroke-linecap="round"/>
-  <path d="M33 68l-17-2M33 72l-16 3M67 68l17-2M67 72l16 3" stroke="#a0663a" stroke-width="1.2" stroke-linecap="round"/>
-  <path d="M25 36c0-18 11-27 25-27s25 9 25 27z" fill="#ffc928"/>
-  <path d="M46 10h8v26h-8z" fill="#ffd95a"/>
-  <path d="M16 34h68a4 4 0 0 1 0 8H16a4 4 0 0 1 0-8z" fill="#f0b400"/>
-  <path d="M31 30c0-10 5-16 11-18" stroke="#fff3b8" stroke-width="3" fill="none" stroke-linecap="round"/>
- </symbol>
+ 
  <symbol id="doc" viewBox="0 0 16 16"><path d="M2.5 1.5h7l3 3v10h-10z" fill="#fff" stroke="#7d8a7a"/><path d="M4.5 6h6M4.5 8.5h6M4.5 11h4" stroke="#b5bdb3"/></symbol>
  <symbol id="docok" viewBox="0 0 16 16"><path d="M2.5 1.5h7l3 3v10h-10z" fill="#fff" stroke="#7d8a7a"/><path d="M4.5 6h6M4.5 8.5h3" stroke="#b5bdb3"/><path d="M7.5 11.5h6M11 9l2.5 2.5L11 14" stroke="#3f9a3a" stroke-width="1.6" fill="none"/></symbol>
  <symbol id="item" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="2" fill="#6a9f3c"/></symbol>
@@ -80,8 +54,8 @@ button,input,select{font:inherit;color:inherit}
 <header id="top">
  <button id="homeShortcut" class="ib" data-a="open" data-v="home" aria-label="Начальная страница" style="font-size:21px">⌂</button><button class="ib" data-a="lp" aria-label="Меню обучения"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 5h14v2H3zM3 9h14v2H3zM3 13h14v2H3z"/></svg></button>
  <div class="brand"><div class="wm"><b>ОПП <i>ERP</i></b></div></div>
- <div class="app">Опытное производство поддонов · Учебная база</div>
- <label class="gs"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><input id="gsq" placeholder="Поиск Ctrl+Shift+F" aria-label="Поиск по базе"></label>
+ <div class="app">Опытное производство поддонов</div>
+ <label class="gs"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><input id="gsq" placeholder="Поиск по базе" aria-label="Поиск по базе"></label>
  <button class="ib" data-a="bell" title="Просроченные заказы" aria-label="Просроченные заказы"><span class="bell"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a5 5 0 0 0-5 5v4l-2 3h14l-2-3V7a5 5 0 0 0-5-5zM8 16a2 2 0 0 0 4 0z"/></svg></span><span class="badge" id="bcnt"></span></button>
  <button class="ib" data-a="back" title="История" aria-label="Назад по истории"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 10a6.5 6.5 0 1 0 2-4.7"/><path d="M3 3v4h4M10 6.5V10l2.5 2"/></svg></button>
  <button class="learnbtn" data-a="lp" data-t="btn-learn">Обучение <i id="lprog"></i></button>
@@ -406,13 +380,13 @@ const OPEN={'51':1500000,'80':-1500000};
 const WH={'Материал':'Склад пиломатериалов','Полуфабрикат':'Склад заготовок (кассеты)','Продукция':'Склад готовой продукции'};
 const SEC=[
  {id:'main',n:'Главное',ic:'<path d="M3 5h14v2H3zM3 9h14v2H3zM3 13h14v2H3z"/>',g:[['Начало работы',[['home','Начальная страница']]],['Отчёты',[['rep:osv','Оборотно-сальдовая ведомость']]]]},
- {id:'crm',n:'CRM и маркетинг',off:1,ic:'<path d="M10 2a8 8 0 1 0 8 8h-8z"/><path d="M12 0v8h8a8 8 0 0 0-8-8z" opacity=".6"/>'},
+
  {id:'sales',n:'Продажи',ic:'<path d="M4 7h12l1 11H3z"/><path d="M7 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/>',g:[['Продажи',[['list:order','Заказы клиентов'],['list:sale','Документы продажи (реализации)']]],['Справочники',[['list:partners','Клиенты'],['list:items','Номенклатура']]],['Отчёты',[['rep:mutual','Расчёты с клиентами и поставщиками']]],['Создать',[['new:order','Заказ клиента'],['new:sale','Реализация товаров и услуг']]]]},
  {id:'buy',n:'Закупки',ic:'<path d="M1 3h3.4l2 9h9l2-6.5H6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="7.5" cy="16" r="1.7"/><circle cx="14.5" cy="16" r="1.7"/>',g:[['Закупки',[['list:purchase','Документы закупки (приобретения)']]],['Справочники',[['list:partners','Поставщики'],['list:items','Номенклатура']]],['Отчёты',[['rep:need','Потребность в материалах'],['rep:mutual','Расчёты с клиентами и поставщиками']]],['Создать',[['new:purchase','Приобретение товаров и услуг']]]]},
  {id:'stock',n:'Склад и доставка',ic:'<path d="M2 10h7v7H2zM11 10h7v7h-7zM6.5 3h7v6h-7z"/>',g:[['Склад',[['rep:stock','Остатки товаров на складах']]],['Справочники',[['list:items','Номенклатура']]]]},
  {id:'prod',n:'Производство',ic:'<path fill-rule="evenodd" d="M8.8 1h2.4l.4 2.3 1.6.7 2-1.3 1.7 1.7-1.3 2 .7 1.6 2.3.4v2.4l-2.3.4-.7 1.6 1.3 2-1.7 1.7-2-1.3-1.6.7-.4 2.3H8.8l-.4-2.3-1.6-.7-2 1.3-1.7-1.7 1.3-2-.7-1.6L1 11.2V8.8l2.3-.4.7-1.6-1.3-2 1.7-1.7 2 1.3 1.6-.7zM10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',g:[['Производство',[['list:prod','Этапы производства']]],['Нормативно-справочная информация',[['list:specs','Ресурсные спецификации'],['list:uch','Подразделения (участки ОПП)']]],['Отчёты',[['rep:need','Потребность в материалах'],['rep:uchrep','Выпуск продукции по подразделениям']]],['Создать',[['new:prod','Этап производства']]]]},
- {id:'staff',n:'Кадры',off:1,ic:'<circle cx="7" cy="6" r="3"/><path d="M1 17c0-4 3-6 6-6s6 2 6 6z"/><circle cx="14" cy="7" r="2.4"/><path d="M13.5 11.2c3 0 5.5 1.8 5.5 5.8h-4.5c0-2.4-.4-4.2-1-5.8z"/>'},
- {id:'salary',n:'Зарплата',off:1,ic:'<path d="M2 5h16v11H2z"/><path d="M8 8h3a1.8 1.8 0 0 1 0 3.6H8M8 8v6M7 12.5h4" fill="none" stroke="#fff" stroke-width="1.4"/>'},
+
+
  {id:'bank',n:'Казначейство',ic:'<path d="M10 2l8 4H2z"/><path d="M3 8h2v7H3zM7.5 8h2v7h-2zM11.5 8h2v7h-2zM15 8h2v7h-2zM2 16h16v2H2z"/>',g:[['Банк',[['list:payin','Поступления безналичных ДС']]],['Отчёты',[['rep:mutual','Расчёты с клиентами и поставщиками']]],['Создать',[['new:payin','Поступление безналичных ДС']]]]},
  {id:'reg',n:'Регламентированный<br>учёт',ic:'<path d="M4 2h9l4 4v12H4z"/><path d="M7 9h7M7 12h7M7 15h5" stroke="#fff" stroke-width="1.4"/>',g:[['Стандартные отчёты',[['rep:osv','Оборотно-сальдовая ведомость']]]]},
  {id:'nsi',n:'НСИ и<br>администрирование',ic:'<path d="M3 5h14v2H3zM3 13h14v2H3z"/><circle cx="7" cy="6" r="2.5"/><circle cx="13" cy="14" r="2.5"/>',g:[['Нормативно-справочная информация',[['list:items','Номенклатура'],['list:partners','Контрагенты'],['list:specs','Ресурсные спецификации'],['list:uch','Подразделения (участки ОПП)']]]]}
@@ -503,7 +477,7 @@ const onlyOn=k=>()=>cur()===k;
 const since=e=>!!L&&LOG.slice(L.from).includes(e);
 const LESSONS=[
 {id:'ui',title:'Интерфейс',desc:'разделы, списки, отборы',time:'4 мин',recap:['Мы нашли заказы, по которым ещё нужно обеспечить отгрузку, сняли отбор и открыли товары в заказе. Отбор меняет только список на экране. Сами заказы остаются в базе.'],steps:[
- {say:'Покажу, как устроена программа.',next:1},
+ {say:'Найдём заказы, для которых пока не хватает товара.',next:1},
  {t:'sec-sales',say:'Откройте раздел <b>«Продажи»</b>.',on:'menu:sales'},
  {t:'lnk-list-order',say:'Откройте <b>«Заказы клиентов»</b>.',on:'open:list:order'},
  {t:'flt-st',say:'В отборе «Текущее состояние» выберите <b>«Ожидается обеспечение»</b>.',on:(e,v)=>e==='filter:st'&&v===STATES[0]},
@@ -789,13 +763,13 @@ const docIc=d=>`<svg><use href="#${d.posted?'docok':'doc'}"/></svg>`;
 const opts=(arr,sel,ph,lab)=>`<option value="">${ph}</option>`+arr.map(x=>`<option value="${x.id}"${x.id===sel?' selected':''}>${esc(lab?lab(x):x.name)}</option>`).join('');
 const sopts=(arr,sel)=>arr.map(x=>`<option${x===sel?' selected':''}>${esc(x)}</option>`).join('');
 const rf=(sel,ref,val)=>`<div class="rf">${sel}${ref?`<button class="rfo" data-a="openref" data-v="${ref}:${val||0}" title="Открыть" aria-label="Открыть">${I.open}</button>`:''}</div>`;
-const more=t=>`<button class="b" data-a="toast" data-v="${t}">Ещё <span class="ar">▼</span></button><button class="b" data-a="lp" aria-label="Справка">?</button>`;
+
 function title(k){const p=k.split(':');if(k==='home')return'Начальная страница';if(p[0]==='list')return K[p[1]].lt;if(p[0]==='rep')return REP[p[1]];
  const o=get(p[1],+p[2]);if(!o)return'—';
  if(p[1]==='items')return(o.name||'Номенклатура')+(o.isNew?' (создание)':' (Номенклатура)');if(p[1]==='partners')return(o.name||'Контрагент')+(o.isNew?' (создание)':' (Контрагент)');
  if(p[1]==='specs')return'Ресурсная спецификация: '+item(o.id).name;if(p[1]==='uch')return o.name+' (Подразделение)';
  return K[p[1]].t+(o.num?' '+o.num+' от '+o.date.split(' ')[0]:'')+(o.isNew?' (создание)':'')}
-function fh(k){const can=k!=='home';return`<div class="fh"><button class="nav" data-a="back" aria-label="Назад">${I.back}</button><button class="nav" disabled aria-label="Вперёд">${I.fwd}</button><button class="star ${S.stars[k]?'on':''}" data-a="star" aria-label="Избранное">${S.stars[k]?'★':'☆'}</button><h1>${esc(title(k))}</h1><button class="ib" data-a="toast" data-v="Ссылка на объект скопирована" aria-label="Получить ссылку">${I.link}</button><button class="ib" data-a="toast" data-v="Дополнительные действия недоступны в учебной базе" aria-label="Ещё">${I.dots}</button>${can?'<button class="x" data-a="close" data-t="win-close" aria-label="Закрыть окно">×</button>':''}</div>`}
+function fh(k){const can=k!=='home';return`<div class="fh"><button class="nav" data-a="back" aria-label="Назад">${I.back}</button><button class="star ${S.stars[k]?'on':''}" data-a="star" aria-label="Избранное">${S.stars[k]?'★':'☆'}</button><h1>${esc(title(k))}</h1>${can?'<button class="x" data-a="close" data-t="win-close" aria-label="Закрыть окно">×</button>':''}</div>`}
 function msgs(){if(!S.msgs.length)return'';const err=S.msgs.some(m=>m.e);return`<div class="msgs ${err?'':'info'}" data-t="msgs"><div class="mh">Сообщения:<button class="x" data-a="msgclose" aria-label="Закрыть сообщения">×</button></div>${S.msgs.map(m=>`<p>${esc(m.t)}</p>`).join('')}</div>`}
 function pHome(){const{cost}=calc(),db=debts();let cash=1500000;S.docs.forEach(d=>{if(d.posted&&d.kind==='payin')cash+=d.sum});
  const val=t=>S.items.filter(i=>i.type===t).reduce((s,i)=>s+Math.max(0,stockQ(i.id))*cost(i.id),0),rec=Object.values(db).reduce((s,x)=>s+Math.max(0,x.c),0);
@@ -805,10 +779,10 @@ function pHome(){const{cost}=calc(),db=debts();let cash=1500000;S.docs.forEach(d
  return fh('home')+`<div class="home2"><section class="todo"><h2>Текущие дела</h2>
  <h3>Продажи</h3><ul>${td('Заказы: ожидается обеспечение',cnt('Ожидается обеспечение'),['todo','order|st|Ожидается обеспечение'])}${td('Заказы: готовы к отгрузке',cnt('Готов к отгрузке'),['todo','order|st|Готов к отгрузке'])}${td('Заказы: ожидается оплата',cnt('Ожидается оплата'),['todo','order|st|Ожидается оплата'])}${td('Просроченные заказы',over,['todo','order|srok|over'],1)}</ul>
  <h3>Производство и закупки</h3><ul>${td('Материалы с нехваткой по заказам',short,['open','rep:need'],1)}${td('Этапы производства',S.docs.filter(d=>d.kind==='prod'&&d.posted).length,['open','list:prod'])}${td('Непроведённые документы',drafts,null,1)}</ul>
- <h3>Маршрут ОПП</h3><ol class="route">${[1,2,3,4,5,6,7,8].map(id=>`<li><button class="lnkb" data-a="open" data-v="form:uch:${id}">${esc(uchN(id))}</button></li>`).join('')}</ol></section>
+ </section>
  <section><div class="kpis">${[['Деньги на расчётном счёте',cash],['Сырьё (пиломатериал, брус, гвозди)',val('Материал')],['Заготовки в кассетах',val('Полуфабрикат')],['Готовые поддоны',val('Продукция')],['Долг клиентов',rec]].map(([l,v])=>`<div class="kpi"><span>${l}</span><b>${money(v)} ₽</b></div>`).join('')}</div>
  <div class="box"><h2>Создать</h2><div class="quick">${['order','purchase','prod','sale','payin'].map(k=>`<button class="b" data-a="new" data-v="${k}">${I.add}${K[k].t}</button>`).join('')}</div></div>
- <p class="note">Учебная база. Клиенты, поставщики и суммы условные.</p></section></div>`}
+ </section></div>`}
 function pList(k){const m=K[k],q=S.q.toLowerCase(),f=S.f;
  let rows=col(k).filter(o=>!o.isNew&&(!m.doc||o.kind===k));
  const pn=o=>esc(ptn(o.partner)?.name||''),on=o=>o.order?esc(doc(o.order)?.num||''):'';
@@ -828,32 +802,32 @@ function pList(k){const m=K[k],q=S.q.toLowerCase(),f=S.f;
  const pair=a=>a.map(x=>[x,x]);
  const see={order:['list:sale','Документы продажи (реализации)'],sale:['list:order','Заказы клиентов'],purchase:['rep:need','Потребность в материалах'],prod:['list:specs','Ресурсные спецификации'],payin:['rep:mutual','Расчёты с клиентами и поставщиками'],uch:['rep:uchrep','Выпуск продукции по подразделениям']}[k];
  return fh('list:'+k)+(k==='order'?`<div class="flt">${cb('st','Текущее состояние',pair(STATES),'flt-st')}${cb('srok','Срок выполнения',[['over','Просрочен'],['ok','Не просрочен']])}${cb('prio','Приоритет',pair(PRIO))}${cb('mgr','Менеджер',pair(MGR))}</div>`:'')+
- `<div class="tb">${m.ro?'':`<button class="b" data-a="new" data-v="${k}" data-t="btn-create">Создать</button>`}${m.doc?`<button class="b" data-a="copy" title="Скопировать" aria-label="Скопировать">${I.copy}</button><button class="b" data-a="toast" data-v="Недоступно в учебной базе" aria-label="Структура подчинённости">${I.tree}</button><button class="b" data-a="toast" data-v="Печатные формы в учебной базе отключены">${I.print}<span class="ar">▼</span></button><button class="b" data-a="toast" data-v="Групповые действия в учебной базе отключены">Действия <span class="ar">▼</span></button><button class="b" data-a="toast" data-v="Недоступно в учебной базе">${I.rep}<span class="ar">▼</span></button>`:''}
- <div class="srch"><input id="q" type="search" placeholder="Поиск (Ctrl+F)" value="${esc(S.q)}" aria-label="Поиск"><button class="cbx" data-a="sclr" aria-label="Очистить поиск">×</button></div>${more('Настройка списка недоступна в учебной базе')}</div>
+ `<div class="tb">${m.ro?'':`<button class="b" data-a="new" data-v="${k}" data-t="btn-create">Создать</button>`}${m.doc?`<button class="b" data-a="copy" title="Скопировать" aria-label="Скопировать">${I.copy}</button>`:''}
+ <div class="srch"><input id="q" type="search" placeholder="Поиск" value="${esc(S.q)}" aria-label="Поиск"><button class="cbx" data-a="sclr" aria-label="Очистить поиск">×</button></div></div>
  ${rows.length?`<div class="scroll"><table class="grid" data-t="list-table"><thead><tr>${C.map(c=>`<th class="${c[2]==='n'?'n':c[2]==='ic'?'ic':''}">${c[0]}${c[0]==='Дата'?' ↓':''}</th>`).join('')}</tr></thead><tbody>${rows.map(o=>{const v=`form:${k}:${o.id}`;return`<tr data-a="row" data-v="${v}" class="${S.sel===v?'sel':''}">${C.map(c=>`<td class="${c[2]||''}">${c[2]==='k'?`<span>${c[1](o)}</span>`:c[1](o)}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`
  :`<div class="empty" data-t="list-table">${q||Object.values(f).some(Boolean)?'Нет строк, подходящих под отбор.':'Список пуст. Нажмите «Создать».'}</div>`}
  <div class="lb"><span>${see?`См. также: <button class="lnkb" data-a="open" data-v="${see[0]}">${see[1]}</button>`:''}</span><div class="pg"><button data-a="pg" data-v="first" aria-label="В начало">⏮</button><button data-a="pg" data-v="up" aria-label="Вверх">▲</button><button data-a="pg" data-v="down" aria-label="Вниз">▼</button><button data-a="pg" data-v="last" aria-label="В конец">⏭</button></div></div>${msgs()}`}
 function fr(lab,ctl,id){return`<div class="fr"><label${id?` for="${id}"`:''}>${lab}:</label>${ctl}</div>`}
 function pCat(o,k){const k2='form:'+k+':'+o.id;
- if(k==='specs'){const{cost}=calc();let t=0;const s=SPEC[o.id];return fh(k2)+`<div class="ost">Основная спецификация · Подразделение: <button class="lnkb" data-a="open" data-v="form:uch:${s.uch}">${esc(uchN(s.uch))}</button> · Выход: 1 ${esc(item(o.id).unit)}</div>${s.note?`<p class="note" style="margin-top:0">${esc(s.note)}</p>`:''}<div class="tph"><b>Материалы и работы</b></div><div class="scroll"><table class="grid"><thead><tr><th>Номенклатура</th><th>Вид</th><th class="n">Количество</th><th>Ед.</th><th class="n">Себестоимость ед.</th><th class="n">Сумма</th></tr></thead><tbody>${s.rows.map(([m,n])=>{const c=n*cost(m);t+=c;return`<tr><td><button class="lnkb" data-a="open" data-v="form:${SPEC[m]?'specs':'items'}:${m}">${esc(item(m).name)}</button></td><td>${esc(item(m).type)}</td><td class="n">${fq(n)}</td><td>${esc(item(m).unit)}</td><td class="n">${money(cost(m))}</td><td class="n">${money(c)}</td></tr>`}).join('')}</tbody></table></div><div class="tot">Плановая себестоимость 1 ${esc(item(o.id).unit)}: <b>${money(t)}</b> ₽</div>`}
+ if(k==='specs'){const{cost}=calc();let t=0;const s=SPEC[o.id];return fh(k2)+`<div class="ost">Подразделение: <button class="lnkb" data-a="open" data-v="form:uch:${s.uch}">${esc(uchN(s.uch))}</button><span>Выход: 1 ${esc(item(o.id).unit)}</span></div>${s.note?`<p class="note" style="margin-top:0">${esc(s.note)}</p>`:''}<div class="tph"><b>Материалы и работы</b></div><div class="scroll"><table class="grid"><thead><tr><th>Номенклатура</th><th>Вид</th><th class="n">Количество</th><th>Ед.</th><th class="n">Себестоимость ед.</th><th class="n">Сумма</th></tr></thead><tbody>${s.rows.map(([m,n])=>{const c=n*cost(m);t+=c;return`<tr><td><button class="lnkb" data-a="open" data-v="form:${SPEC[m]?'specs':'items'}:${m}">${esc(item(m).name)}</button></td><td>${esc(item(m).type)}</td><td class="n">${fq(n)}</td><td>${esc(item(m).unit)}</td><td class="n">${money(cost(m))}</td><td class="n">${money(c)}</td></tr>`}).join('')}</tbody></table></div><div class="tot">Плановая себестоимость 1 ${esc(item(o.id).unit)}: <b>${money(t)}</b> ₽</div>`}
  if(k==='uch'){const pr=Object.keys(SPEC).filter(id=>SPEC[id].uch===o.id);return fh(k2)+`<div class="fg2"><div>${fr('Наименование',`<input class="ro" readonly value="${esc(o.name)}" aria-label="Наименование">`)}${fr('Оборудование',`<input class="ro" readonly value="${esc(o.eq)}" aria-label="Оборудование">`)}${fr('Организация',`<input class="ro" readonly value="${esc(ORG)}" aria-label="Организация">`)}</div></div><div class="card"><p>${esc(o.d)}</p>${pr.length?`<p><b>Выпускает по ресурсным спецификациям:</b> ${pr.map(id=>`<button class="lnkb" data-a="open" data-v="form:specs:${id}">${esc(item(+id).name)}</button>`).join(', ')}</p>`:'<p class="note">Выпуск в ERP не оформляется.</p>'}</div>`}
- const tb=`<div class="tb"><button class="b pri" data-a="save" data-v="1" data-t="btn-post-close">Записать и закрыть</button><button class="b" data-a="save" data-t="btn-save">Записать</button>${more('Недоступно в учебной базе')}</div>`;
+ const tb=`<div class="tb"><button class="b pri" data-a="save" data-v="1" data-t="btn-post-close">Записать и закрыть</button><button class="b" data-a="save" data-t="btn-save">Записать</button></div>`;
  if(k==='items')return fh(k2)+tb+`<div class="fg2"><div>${fr('Наименование',`<input id="f1" data-f="name" required value="${esc(o.name)}" autocomplete="off">`,'f1')}${fr('Артикул',`<input id="f2" data-f="art" value="${esc(o.art)}">`,'f2')}${fr('Вид номенклатуры',`<select id="f3" data-f="type">${sopts(['Материал','Полуфабрикат','Продукция'],o.type)}</select>`,'f3')}${fr('Единица измерения',`<select id="f4" data-f="unit">${sopts(['шт','м³','кг','м'],o.unit)}</select>`,'f4')}${fr('Цена продажи, ₽',`<input id="f5" data-f="price" data-n class="num" inputmode="decimal" value="${o.price||''}">`,'f5')}</div><div>${SPEC[o.id]?`<p>Задана <button class="lnkb" data-a="open" data-v="form:specs:${o.id}">ресурсная спецификация</button>.</p>`:''}${!o.isNew?`<p class="note">Остаток на складе «${esc(WH[o.type])}»: ${fq(stockQ(o.id))} ${esc(o.unit)}</p>`:''}</div></div>${msgs()}`;
  return fh(k2)+tb+`<div class="fg2"><div>${fr('Наименование',`<input id="f1" data-f="name" required value="${esc(o.name)}" autocomplete="off">`,'f1')}${fr('ИНН',`<input id="f2" data-f="inn" inputmode="numeric" value="${esc(o.inn)}">`,'f2')}${fr('Вид отношений',`<select id="f3" data-f="role">${sopts(['Клиент','Поставщик','Клиент и поставщик'],o.role)}</select>`,'f3')}</div></div>${msgs()}`}
 function rowsTable(o){const m=K[o.kind],stk=o.kind!=='purchase',list=S.items.filter(x=>!x.isNew&&m.rows.includes(x.type));
- return`<div class="tp"><div class="tph"><b>Товары</b><button class="b" data-a="addrow" data-t="btn-addrow">${I.add}Добавить</button><button class="b" data-a="toast" data-v="Используйте «Добавить»">${I.pick}Подбор</button>${o.kind==='sale'?`<span class="actionDrop" style="position:relative"><button class="b ${S.dd==='fill'?'on':''}" data-a="dd" data-v="fill">Заполнить <span class="ar">▼</span></button>${S.dd==='fill'?'<div class="dd"><button data-a="fill">По заказу клиента</button></div>':''}</span>`:''}<button class="b" data-a="toast" data-v="Недоступно в учебной базе">Ещё <span class="ar">▼</span></button><span class="per">${o.rows.length} стр.</span></div>
+ return`<div class="tp"><div class="tph"><b>Товары</b><button class="b" data-a="addrow" data-t="btn-addrow">${I.add}Добавить</button>${o.kind==='sale'?`<span class="actionDrop" style="position:relative"><button class="b ${S.dd==='fill'?'on':''}" data-a="dd" data-v="fill">Заполнить <span class="ar">▼</span></button>${S.dd==='fill'?'<div class="dd"><button data-a="fill">По заказу клиента</button></div>':''}</span>`:''}<span class="per">${o.rows.length} стр.</span></div>
  <div class="scroll"><table class="grid edit" data-t="tbl-rows"><thead><tr><th class="n">N</th><th style="min-width:250px">Номенклатура</th><th class="n" style="width:110px">Количество</th><th>Ед.</th><th class="n" style="width:110px">Цена</th><th class="n">Сумма</th>${stk?'<th class="n">Остаток</th>':''}<th></th></tr></thead>
  <tbody>${o.rows.length?o.rows.map((r,i)=>{const it=item(r.item);return`<tr><td class="n">${i+1}</td><td>${rf(`<select data-r="${i}" data-c="item" aria-label="Номенклатура, строка ${i+1}">${opts(list,r.item,'— выберите —')}</select>`,'items',r.item)}</td><td><input data-r="${i}" data-c="qty" class="num" inputmode="decimal" value="${r.qty||''}" aria-label="Количество"></td><td id="u${i}">${esc(it?.unit||'')}</td><td><input data-r="${i}" data-c="price" class="num" inputmode="decimal" value="${r.price||''}" aria-label="Цена"></td><td class="n" id="s${i}">${money(r.qty*r.price)}</td>${stk?`<td class="n" style="color:var(--mute)" id="o${i}">${it?fq(stockQ(it.id,o.id)):''}</td>`:''}<td><button class="x" data-a="delrow" data-v="${i}" aria-label="Удалить строку">×</button></td></tr>`}).join('')
  :`<tr><td colspan="8" style="color:var(--mute);padding:10px">Строк нет. Нажмите «Добавить».</td></tr>`}</tbody></table></div>
- <div class="tot">Всего: <b id="tot">${money(total(o))}</b> ₽ <span style="color:var(--mute)">· НДС не облагается</span></div></div>`}
+ <div class="tot">Всего: <b id="tot">${money(total(o))}</b> ₽ <span style="color:var(--mute)">НДС не облагается</span></div></div>`}
 function mats(o){if(!o.item||!SPEC[o.item])return`<tr><td colspan="6" style="color:var(--mute);padding:10px">Выберите продукцию — материалы заполнятся по ресурсной спецификации.</td></tr>`;
  return sp(o.item).map(([m,n])=>{const it=item(m),q=n*(o.qty||0),st=stockQ(m,o.id),sh=Math.max(0,q-st);return`<tr><td>${esc(it.name)}</td><td>${esc(WH[it.type])}</td><td class="n">${fq(n)}</td><td class="n">${fq(q)}</td><td class="n">${fq(st)}</td><td class="n ${sh>1e-9?'red':''}">${sh>1e-9?fq(sh):'—'}</td></tr>`}).join('')}
 const bottom=o=>`<div class="fbot">${fr('Комментарий',`<input id="fc" data-f="comment" value="${esc(o.comment||'')}">`,'fc')}<span class="per">Ответственный: Ученик</span></div>`;
 function pDoc(o){const m=K[o.kind],k2=cur();
- const tb=`<div class="tb"><button class="b pri" data-a="post" data-v="1" data-t="btn-post-close">Провести и закрыть</button><button class="b" data-a="save" data-t="btn-save">Записать</button><button class="b" data-a="post" data-t="btn-post">Провести</button>${o.kind==='order'?`<span class="actionDrop" style="position:relative"><button class="b ${S.dd==='based'?'on':''}" data-a="dd" data-v="based" data-t="btn-based" title="Создать на основании">${I.based}Создать на основании <span class="ar">▼</span></button>${S.dd==='based'?`<div class="dd"><button data-a="based" data-v="sale" data-t="dd-sale">Реализация товаров и услуг</button><button data-a="based" data-v="payin">Поступление безналичных ДС</button><button data-a="based" data-v="prod">Этап производства</button></div>`:''}</span>`:`<button class="b" data-a="dtkt" data-t="btn-dtkt" style="font-weight:bold;color:var(--link)" title="Движения документа">Проводки</button>`}<button class="b" data-a="toast" data-v="Печатные формы в учебной базе отключены">${I.print}<span class="ar">▼</span></button><button class="b" data-a="toast" data-v="Структура подчинённости в учебной базе отключена">${I.tree}</button>${more('Недоступно в учебной базе')}</div>`;
+ const tb=`<div class="tb"><button class="b pri" data-a="post" data-v="1" data-t="btn-post-close">Провести и закрыть</button><button class="b" data-a="save" data-t="btn-save">Записать</button><button class="b" data-a="post" data-t="btn-post">Провести</button>${o.kind==='order'?`<span class="actionDrop" style="position:relative"><button class="b ${S.dd==='based'?'on':''}" data-a="dd" data-v="based" data-t="btn-based" title="Создать на основании">${I.based}Создать на основании <span class="ar">▼</span></button>${S.dd==='based'?`<div class="dd"><button data-a="based" data-v="sale" data-t="dd-sale">Реализация товаров и услуг</button><button data-a="based" data-v="payin">Поступление безналичных ДС</button><button data-a="based" data-v="prod">Этап производства</button></div>`:''}</span>`:`<button class="b" data-a="dtkt" data-t="btn-dtkt" style="font-weight:bold;color:var(--link)" title="Движения документа">Проводки</button>`}</div>`;
  const nd=fr('Номер',`<div class="pair"><input class="ro" readonly value="${esc(o.num)}" placeholder="присвоится при записи" aria-label="Номер"><span>от:</span><input class="ro" readonly value="${esc(o.date)}" aria-label="Дата"></div>`);
  const pt=(roles,id='fp')=>fr(m.pl,rf(`<select id="${id}" data-f="partner" data-t="f-partner" required>${opts(S.partners.filter(x=>!x.isNew&&roles.some(r=>x.role.includes(r))),o.partner,'')}</select>`,'partners',o.partner),id);
- const ordSel=list=>rf(`<select id="fo" data-f="order" data-t="f-order">${opts(list,o.order,'— не выбран —',x=>x.num+' от '+x.date.split(' ')[0]+' · '+(ptn(x.partner)?.name||''))}</select>`,'order',o.order);
+ const ordSel=list=>rf(`<select id="fo" data-f="order" data-t="f-order">${opts(list,o.order,'— не выбран —',x=>x.num+' от '+x.date.split(' ')[0]+', '+(ptn(x.partner)?.name||''))}</select>`,'order',o.order);
  const pOrders=S.docs.filter(d=>d.kind==='order'&&d.posted&&(!o.partner||d.partner===o.partner));
  const whSel=w=>`<select disabled aria-label="Склад"><option>${w}</option></select>`;
  if(o.kind==='order'){const i=oi(o),ft=S.ft[k2]||'main';
@@ -866,9 +840,9 @@ function pDoc(o){const m=K[o.kind],k2=cur();
  if(o.kind==='sale')return fh(k2)+tb+st+`<div class="fg2"><div>${pt(['Клиент'])}${fr('Заказ клиента',ordSel(pOrders),'fo')}${fr('Склад',whSel('Склад готовой продукции'))}</div><div>${nd}${fr('Организация',`<input class="ro" readonly value="${esc(ORG)}" aria-label="Организация">`)}</div></div>`+rowsTable(o)+bottom(o)+msgs();
  if(o.kind==='payin')return fh(k2)+tb+st+`<div class="fg2"><div>${pt(['Клиент'])}${fr('Заказ клиента',ordSel(pOrders),'fo')}${fr('Сумма, ₽',`<div class="pair"><input id="fs" data-f="sum" data-n data-t="f-sum" class="num" inputmode="decimal" value="${o.sum||''}"><button class="b" data-a="bysum" data-t="btn-fill">По заказу</button></div>`,'fs')}${fr('Назначение',`<input id="fn" data-f="note" value="${esc(o.note)}">`,'fn')}</div><div>${nd}${fr('Банковский счёт',`<input class="ro" readonly value="40702810400000067891, АО «Учебный банк»" aria-label="Банковский счёт">`)}</div></div>`+bottom(o)+msgs();
  const prods=S.items.filter(x=>SPEC[x.id]&&!x.isNew);
- return fh(k2)+tb+st+`<div class="fg2"><div>${fr('Продукция',rf(`<select id="fi" data-f="item" data-t="f-item" required>${opts(prods,o.item,'',x=>x.name+' · '+x.type.toLowerCase())}</select>`,'specs',o.item),'fi')}${fr('Подразделение',rf(`<select id="fu" data-f="uch" data-t="f-uch" required>${opts(UCH.filter(u=>u.prod),o.uch,'')}</select>`,'uch',o.uch),'fu')}${fr('Количество',`<input id="fq" data-f="qty" data-n data-t="f-qty" class="num" inputmode="decimal" value="${o.qty||''}">`,'fq')}</div>
+ return fh(k2)+tb+st+`<div class="fg2"><div>${fr('Продукция',rf(`<select id="fi" data-f="item" data-t="f-item" required>${opts(prods,o.item,'',x=>x.name)}</select>`,'specs',o.item),'fi')}${fr('Подразделение',rf(`<select id="fu" data-f="uch" data-t="f-uch" required>${opts(UCH.filter(u=>u.prod),o.uch,'')}</select>`,'uch',o.uch),'fu')}${fr('Количество',`<input id="fq" data-f="qty" data-n data-t="f-qty" class="num" inputmode="decimal" value="${o.qty||''}">`,'fq')}</div>
  <div>${nd}${fr('Заказ клиента',ordSel(S.docs.filter(d=>d.kind==='order'&&d.posted&&oi(d).rem.length)),'fo')}${fr('Склад выпуска',whSel(o.item?WH[item(o.item).type]:'—'))}</div></div>
- <div class="tp"><div class="tph"><b>Материалы и полуфабрикаты</b><span class="per">заполняются по ресурсной спецификации</span></div><div class="scroll"><table class="grid" data-t="mats-table"><thead><tr><th>Номенклатура</th><th>Склад</th><th class="n">Норма на 1</th><th class="n">Требуется</th><th class="n">Остаток</th><th class="n">Нехватка</th></tr></thead><tbody id="mats">${mats(o)}</tbody></table></div></div>`+bottom(o)+msgs()}
+ <div class="tp"><div class="tph"><b>Материалы и полуфабрикаты</b></div><div class="scroll"><table class="grid" data-t="mats-table"><thead><tr><th>Номенклатура</th><th>Склад</th><th class="n">Норма на 1</th><th class="n">Требуется</th><th class="n">Остаток</th><th class="n">Нехватка</th></tr></thead><tbody id="mats">${mats(o)}</tbody></table></div></div>`+bottom(o)+msgs()}
 function pRep(r){let h='',x='';const{cost}=calc();
  if(r==='need'){const n=need();
   x=`<h4>К выпуску по неотгруженным заказам (с учётом остатков)</h4><div class="scroll"><table class="rep"><thead><tr><th>Номенклатура</th><th>Подразделение</th><th>Потребность</th><th>На складе</th><th>К выпуску</th></tr></thead><tbody>${n.pr.map(p=>`<tr><td>${esc(item(p.id).name)}</td><td>${esc(uchN(SPEC[p.id].uch))}</td><td class="n">${fq(p.dem)}</td><td class="n">${fq(p.st)}</td><td class="n"><b>${fq(p.mk)}</b></td></tr>`).join('')||'<tr><td colspan="5">Все заказы обеспечены</td></tr>'}</tbody></table></div><h4>Сырьё и материалы</h4>`;
@@ -881,7 +855,7 @@ function pRep(r){let h='',x='';const{cost}=calc();
   h=`<thead><tr><th>Подразделение</th><th>Продукция</th><th>Выпущено</th><th>Себестоимость, ₽</th></tr></thead><tbody>${Object.entries(g).map(([k,q])=>{const[u,i]=k.split(':').map(Number);return`<tr><td>${esc(uchN(u))}</td><td>${esc(item(i).name)}</td><td class="n">${fq(q)} ${esc(item(i).unit)}</td><td class="n">${money(q*cost(i))}</td></tr>`}).join('')}</tbody>`}
  if(r==='osv'){const{en}=calc(),dt={},kt={};en.forEach(e=>{dt[e.dt]=(dt[e.dt]||0)+e.s;kt[e.kt]=(kt[e.kt]||0)+e.s});const T=[0,0,0,0,0,0],cell=v=>`<td class="n">${Math.abs(v)>.004?money(v):''}</td>`;
   h=`<thead><tr><th rowspan="2">Счёт</th><th rowspan="2">Наименование</th><th colspan="2">Сальдо на начало</th><th colspan="2">Обороты за период</th><th colspan="2">Сальдо на конец</th></tr><tr><th>Дебет</th><th>Кредит</th><th>Дебет</th><th>Кредит</th><th>Дебет</th><th>Кредит</th></tr></thead><tbody>${ACC.map(([a,n])=>{const o=OPEN[a]||0,d=dt[a]||0,k=kt[a]||0,c=o+d-k,v=[Math.max(o,0),Math.max(-o,0),d,k,Math.max(c,0),Math.max(-c,0)];v.forEach((y,i)=>T[i]+=y);return`<tr><td>${a}</td><td>${n}</td>${v.map(cell).join('')}</tr>`}).join('')}<tr class="tr"><td colspan="2">Итого</td>${T.map(cell).join('')}</tr></tbody>`}
- return fh('rep:'+r)+`<div class="tb"><button class="b pri" data-a="gen">Сформировать</button><button class="b" data-a="toast" data-v="Настройки отчёта недоступны в учебной базе">Настройки…</button><span class="per">Период: 01.11.2026 – 31.12.2026</span>${more('Недоступно в учебной базе')}</div>
+ return fh('rep:'+r)+`<div class="tb"><button class="b pri" data-a="gen">Сформировать</button><span class="per">Период: 01.11.2026 – 31.12.2026</span></div>
  <div class="sheet"><h3>${esc(ORG)}</h3><p>${REP[r]}${r==='need'?' на '+new Date().toLocaleDateString('ru-RU'):' за период 01.11.2026 – 31.12.2026'}</p>${x}<div class="scroll"><table class="rep" data-t="${r==='need'?'need-table':'rep-table'}">${h}</table></div></div>`}
 function page(k){const p=k.split(':');if(k==='home')return pHome();if(p[0]==='list')return pList(p[1]);if(p[0]==='rep')return pRep(p[1]);
  const o=get(p[1],+p[2]);if(!o)return'<p>Объект не найден.</p>';return K[p[1]].doc?pDoc(o):pCat(o,p[1])}
@@ -891,18 +865,18 @@ function learn(){const n=LESSONS.filter(l=>P.done[l.id]).length,first=LESSONS.fi
  return`<div class="lh"><div><b>Обучение</b><span>Пройдено ${n} из ${LESSONS.length} уроков</span></div><button class="x" data-a="lp" aria-label="Скрыть панель">×</button></div>
  <div class="bar"><i style="width:${n/LESSONS.length*100}%"></i></div>
  ${L?`<div class="now">Идёт урок «${LESSONS[L.li].title}», шаг ${L.si+1} из ${LESSONS[L.li].steps.length}. <button class="lnk" data-a="stop">Прервать</button></div>`:''}
- <ol class="ll">${LESSONS.map((l,i)=>`<li class="${P.done[l.id]?'ok':''} ${L&&L.li===i?'cur':''}"><span class="n">${P.done[l.id]?'✓':i+1}</span><div><b>${l.title}</b><small>${l.desc} · ${l.time}</small></div><button class="b ${i===first&&!L?'pri':''}" data-a="start" data-v="${i}">${L&&L.li===i?'Заново':P.done[l.id]?'Повторить':'Начать'}</button></li>`).join('')}</ol>
+ <ol class="ll">${LESSONS.map((l,i)=>`<li class="${P.done[l.id]?'ok':''} ${L&&L.li===i?'cur':''}"><span class="n">${P.done[l.id]?'✓':i+1}</span><div><b>${l.title}</b></div><button class="b ${i===first&&!L?'pri':''}" data-a="start" data-v="${i}">${L&&L.li===i?'Заново':P.done[l.id]?'Повторить':'Начать'}</button></li>`).join('')}</ol>
  <details class="gl"><summary>Термины</summary><dl><dt>Ресурсная спецификация</dt><dd>Нормы материалов на единицу продукции.</dd><dt>Этап производства</dt><dd>Списание материалов и выпуск продукции.</dd><dt>Проведение</dt><dd>Документ меняет остатки и формирует проводки.</dd><dt>Дебет (Дт) и кредит (Кт)</dt><dd>Две стороны бухгалтерской записи. Например, при оплате по дебету счёта 51 отражаем поступление денег, по кредиту 62.01 — уменьшение долга клиента.</dd><dt>ОСВ</dt><dd>Остатки и обороты по счетам.</dd></dl></details>
  <div class="lf"><button class="lnk" data-a="reset">Сбросить учебную базу</button></div>`}
 function modal(){const m=S.modal;if(!m)return'';
- if(m.type==='welcome')return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>ERP · Учебная база ОПП</h2><p>Проследите путь заказа от заявки клиента до оплаты. Сначала найдём заказ в списке и посмотрим, какие товары в него входят.</p><div class="ha"><button class="b pri" data-a="wstart">Начать первый урок</button><button class="b" data-a="wclose">Открыть базу</button></div></div></div></div></div>`;
+ if(m.type==='welcome')return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>Учебная база ОПП</h2><p>В первом уроке найдём заказ клиента и проверим состав заказа.</p><div class="ha"><button class="b pri" data-a="wstart">Начать первый урок</button><button class="b" data-a="wclose">Открыть базу</button></div></div></div></div></div>`;
  if(m.type==='done'){const l=LESSONS[m.li],nx=LESSONS[m.li+1];return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>${l.title}</h2><p>${l.recap[0]}</p>
   <div class="ha">${nx?`<button class="b pri" data-a="start" data-v="${m.li+1}">Следующий: ${nx.title}</button>`:''}<button class="b" data-a="mclose">${nx?'Позже':'Закрыть'}</button></div></div></div></div></div>`}
  if(m.type==='reset')return`<div class="ov"><div class="dlg"><div class="dh">Сброс учебной базы<button class="x" data-a="mclose" aria-label="Закрыть">×</button></div><div class="db"><p>Созданные документы будут удалены.</p><div class="ha"><button class="b pri" data-a="resetok">Сбросить</button><button class="b" data-a="mclose">Отмена</button></div></div></div></div>`;
  if(m.type==='mov'){const d=doc(m.id),{cost}=calc(),en=entries(d,cost),used=new Set(en.flatMap(e=>[e.dt,e.kt]));
   return`<div class="ov"><div class="dlg wide"><div class="dh">Движения документа: ${esc(K[d.kind].t)} ${esc(d.num)}<button class="x" data-a="mclose" aria-label="Закрыть">×</button></div><div class="db"><span class="mtab">Бухгалтерский и налоговый учёт</span>
   <div class="scroll"><table class="rep" data-t="mov-table"><thead><tr><th>Дебет</th><th>Кредит</th><th>Сумма, ₽</th><th>Содержание</th></tr></thead><tbody>${en.map(e=>`<tr><td>${e.dt}</td><td>${e.kt}</td><td class="n">${money(e.s)}</td><td>${esc(e.t)}</td></tr>`).join('')}</tbody></table></div>
-  <div class="legend">Дебет (Дт) — левая сторона проводки, кредит (Кт) — правая. Одна сумма отражается на двух счетах.</div><div class="legend">${ACC.filter(a=>used.has(a[0])).map(a=>`${a[0]} — ${a[1]}`).join(' · ')}</div></div></div></div>`}
+  <div class="legend">Дебет (Дт) — левая сторона проводки, кредит (Кт) — правая. Одна сумма отражается на двух счетах.</div><div class="legend">${ACC.filter(a=>used.has(a[0])).map(a=>`${a[0]} — ${a[1]}`).join('<br>')}</div></div></div></div>`}
  return''}
 function render(){
  $('#sec').innerHTML=SEC.map(s=>`<button class="si ${S.menu===s.id?'on':''} ${s.off?'off':''}" data-a="sec" data-v="${s.id}" data-t="sec-${s.id}"${s.off?' data-off="1"':''}><svg viewBox="0 0 20 20">${s.ic}</svg><span>${s.n}</span></button>`).join('');
@@ -920,7 +894,7 @@ function render(){
  document.body.classList.toggle('lopen',!!P.lp);
  hkey='';sched()}
 
-/* ---------- подсказки кота ---------- */
+/* ---------- Подсказки урока ---------- */
 let raf=0;const sched=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(hint)};
 function hint(){const ring=$('#ring'),h=$('#hint');
  if(!L||(S.modal&&S.modal.type!=='mov')){document.documentElement.style.setProperty('--dock','0px');ring.hidden=h.hidden=true;hkey='';return}
@@ -932,7 +906,7 @@ function hint(){const ring=$('#ring'),h=$('#hint');
  if(st.t==='btn-home'&&innerHeight<=500&&innerWidth>innerHeight)el=$('#homeShortcut');
  const key=L.li+':'+L.si+':'+L.more+':'+!!el;
  if(key!==hkey){hkey=key;
-  h.innerHTML=`<div><div class="hs">Урок ${L.li+1} · шаг ${L.si+1} из ${les.steps.length}</div><p>${st.say}</p>${st.t&&!el?'<p class="lost">Вернитесь к нужному окну.</p>':''}${L.more&&st.hint?`<p class="more">${st.hint}</p>`:''}<div class="ha">${st.next?`<button class="b pri" data-a="nexts">${L.si===les.steps.length-1?'Завершить урок':'Далее'}</button>`:''}${st.hint&&!L.more?'<button class="b" data-a="more">Подсказка</button>':''}<button class="lnk" data-a="stop">Прервать урок</button></div></div>`}
+  h.innerHTML=`<div><div class="hs">Урок ${L.li+1}, шаг ${L.si+1} из ${les.steps.length}</div><p>${st.say}</p>${st.t&&!el?'<p class="lost">Вернитесь к нужному окну.</p>':''}${L.more&&st.hint?`<p class="more">${st.hint}</p>`:''}<div class="ha">${st.next?`<button class="b pri" data-a="nexts">${L.si===les.steps.length-1?'Завершить урок':'Далее'}</button>`:''}${st.hint&&!L.more?'<button class="b" data-a="more">Подсказка</button>':''}<button class="lnk" data-a="stop">Прервать урок</button></div></div>`}
  h.hidden=false;
  const dock=innerWidth<=1100;
  document.documentElement.style.setProperty('--dock',(dock?h.offsetHeight:0)+'px');
