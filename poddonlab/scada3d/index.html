@@ -93,7 +93,7 @@ button{font:inherit;color:inherit}
 @media (max-width:860px){.hmi{padding:8px}.scr{min-height:0}.keys{position:sticky;bottom:0;z-index:2;padding:8px}.key i{width:46px;height:46px}.k-es i{width:52px;height:52px}.hint{display:none}.lnk{padding-bottom:8px}}
 </style>
 <aside class="hmi" aria-label="HMI-панель">
- <div class="bez"><div class="brand"><span>HMI</span><span id="clk"></span></div>
+ <div class="bez"><div class="brand"><a id="mode" style="color:inherit" href="?game=1">Играть</a><span id="points"></span><span id="clk"></span></div>
   <div class="scr"><div class="sh"><b id="hh">Обзор</b><span id="hm">AUT EXT · Оператор</span></div><div class="sb" id="sb"></div>
   <div class="sk" id="sk"><button data-tab="ov" class="on">Обзор</button><button data-tab="al">Аварии<span class="cnt" id="cnt" hidden></span></button><button data-tab="cart">Тары</button><button data-tab="rb">Робот</button></div></div></div>
  <div class="keys"><button class="key k-go" data-k="start"><i></i>Пуск</button><button class="key k-st" data-k="stop"><i></i>Стоп</button><button class="key k-ack" id="kack" data-k="ack"><i></i>Квитирование</button><button class="key k-es" id="kes" data-k="es"><i></i>Аварийный стоп</button></div>
@@ -140,7 +140,7 @@ for(let i=0;i<4;i++){box(0.1,4.2,0.1,MAT.blue,i*1.5,2.1,0,sgp);box(0.1,4.2,0.1,M
 for(let lv=0;lv<3;lv++)box(4.6,0.12,1.3,MAT.yellow,2.25,0.2+lv*1.4,0.6,sgp);
 const sgpStacks=[];for(let i=0;i<9;i++){const g=new THREE.Group();g.position.set(0.6+(i%3)*1.5,0.26+Math.floor(i/3)*1.4,0.6);sgp.add(g);sgpStacks.push(g)}
 function palletMesh(){const g=new THREE.Group();[[-.35,.1],[0,.145],[.35,.1]].forEach(([z,w])=>box(1.2,.022,w,MAT.wood2,0,.011,z,g));
- [-.5275,0,.5275].forEach(x=>[-.3275,0,.3275].forEach(z=>box(.145,.078,z?.145:.1,MAT.wood,x,.061,z,g)));[-.5275,0,.5275].forEach(x=>box(.145,.022,.8,MAT.wood2,x,.111,0,g));
+ [-.5275,0,.5275].forEach(x=>[-.35,0,.35].forEach(z=>box(.145,.078,z?.1:.145,MAT.wood,x,.061,z,g)));[-.5275,0,.5275].forEach(x=>box(.145,.022,.8,MAT.wood2,x,.111,0,g));
  [[-.3275,.145],[-.16,.1],[0,.145],[.16,.1],[.3275,.145]].forEach(([z,w])=>box(1.2,.022,w,MAT.wood,0,.133,z,g));return g}
 let sgpCount=0;function addToSgp(q){const st=sgpStacks[Math.floor(sgpCount/4)%9];const p=q||palletMesh();if(q){p.parent&&p.parent.remove(p);p.rotation.set(0,0,0);p.position.set(0,0,0)}p.position.y=(sgpCount%4)*0.145;st.add(p);sgpCount++;if(sgpCount%36===0)sgpStacks.forEach(s=>s.clear())}
 for(let i=0;i<10;i++)addToSgp();
@@ -150,8 +150,8 @@ const FX0=-3.4,FX1=3.2,FZ0=-3.2,FZ1=3.2;const mesh=new THREE.MeshStandardMateria
 function fenceLine(x0,z0,x1,z1,skip){const L=Math.hypot(x1-x0,z1-z0),n=Math.ceil(L/1.3);for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;box(.06,2,.06,MAT.yellow,x,1,z)}
  for(let i=0;i<n;i++){const t=(i+.5)/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;if(skip&&skip(x,z))continue;const p=new THREE.Mesh(new THREE.PlaneGeometry(L/n-.08,1.8),mesh);p.position.set(x,1,z);p.rotation.y=Math.atan2(-(z1-z0),x1-x0);scene.add(p)}}
 fenceLine(FX0,FZ0,FX1,FZ0);fenceLine(FX0,FZ0,FX0,FZ1);fenceLine(FX1,FZ0,FX1,FZ1,(x,z)=>z>0.3&&z<1.6);fenceLine(FX0,FZ1,-0.9,FZ1);fenceLine(0.9,FZ1,FX1,FZ1);
-const curtain=new THREE.Group();scene.add(curtain);[-0.9,0.9].forEach(x=>{box(.12,1.9,.12,MAT.yellow,x,.95,FZ1,curtain);box(.08,1.7,.04,MAT.black,x+(x<0?.07:-.07),.95,FZ1,curtain)});
-const beamMat=new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,opacity:.12});for(let i=0;i<8;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(1.7,.008,.008),beamMat);b.position.set(0,.25+i*.2,FZ1);curtain.add(b)}
+const curtain=new THREE.Group();scene.add(curtain);[-.79,.79].forEach(x=>{box(.12,1.9,.12,MAT.yellow,x,.95,FZ1,curtain);box(.02,1.7,.04,MAT.black,x+(x<0?.07:-.07),.95,FZ1,curtain)});
+const beamMat=new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,opacity:.12});for(let i=0;i<8;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(1.42,.008,.008),beamMat);b.position.set(0,.25+i*.2,FZ1);curtain.add(b)}
 reg('curtain','Световая завеса',curtain);
 
 /* робот KUKA KR 120 R3100-2 — модель из CAD (KR_120_R3100-2_V02.stp, проект PalletVR), оси A1–A6 */
@@ -203,7 +203,11 @@ const cond=new THREE.Group();scene.add(cond);cond.position.set(0,0,1.95);box(1.5
 let build=new THREE.Group();build.position.set(0,.75,1.95);scene.add(build);reg('cond','Кондуктор',cond);
 /* кантователь */
 const kant=new THREE.Group();scene.add(kant);kant.position.set(1.75,0,-1.45);box(1.4,.1,.9,MAT.steel,0,.6,0,kant);box(1.2,.55,.12,MAT.dark,0,.3,-.38,kant);box(1.2,.55,.12,MAT.dark,0,.3,.38,kant);
-const kFlip=new THREE.Group();kFlip.position.set(0,.7,0);kant.add(kFlip);[-1,1].forEach(sx=>{box(.05,.05,.84,MAT.dark,sx*.66,-.07,0,kFlip);box(.05,.05,.84,MAT.dark,sx*.66,.07,0,kFlip);box(.05,.19,.05,MAT.dark,sx*.66,0,-.4,kFlip);box(.05,.19,.05,MAT.dark,sx*.66,0,.4,kFlip)});[-1,1].forEach(sx=>cyl(.06,.06,.1,MAT.steel,sx*.72,.7,0,kant).rotation.z=Math.PI/2);
+for(const side of [-1,1]){
+ box(.10,1,.14,MAT.dark,side*.80,.50,0,kant);
+ const bearing=cyl(.075,.075,.10,MAT.steel,side*.80,.70,0,kant);bearing.rotation.z=Math.PI/2;bearing.userData.bearing=true;
+}
+const kFlip=new THREE.Group();kFlip.position.set(0,.7,0);kant.add(kFlip);[-1,1].forEach(sx=>{box(.05,.05,.84,MAT.dark,sx*.66,-.07,0,kFlip);box(.05,.05,.84,MAT.dark,sx*.66,.07,0,kFlip);box(.05,.19,.05,MAT.dark,sx*.66,0,-.4,kFlip);box(.05,.19,.05,MAT.dark,sx*.66,0,.4,kFlip)});[-1,1].forEach(sx=>cyl(.06,.06,.1,MAT.steel,sx*.72,0,0,kFlip).rotation.z=Math.PI/2);
 reg('kant','Кантователь',kant);
 /* тары-тележки участка: столешница на ножках (AMR заезжает снизу), доски — стопками, шашки — в кассетах */
 const PED=.4,BFR=M(0x2661bf,{roughness:.45,metalness:.3}),TOPM=M(0xb8bcc0,{roughness:.6,metalness:.3}),WHITE=M(0xeef0f2,{roughness:.4,metalness:.4});
@@ -213,18 +217,19 @@ const tB=new THREE.Group();scene.add(tB);tB.position.set(-2.3,0,1.2);cartBody(tB
 [-.42,-.15,.15,.42].forEach(z=>[-.45,.45].forEach(x=>box(.03,.48,.03,WHITE,x,PED+.24,z,tB)));
 {const p=plate('ТАРА ДЛЯ ДОСОК','1200×145 · 1200×100 · 800×145',.45,.13);p.position.set(.45,PED-.075,.607);tB.add(p)}
 const tK=new THREE.Group();scene.add(tK);tK.position.set(-2.3,0,-1.05);cartBody(tK,1.5,2.6);
-[-.62,-.435,-.09,.09,.435,.62].forEach(x=>{box(.012,.04,1.1,ALU,x,PED+.02,.63,tK);box(.012,.04,1.1,ALU,x,PED+.02,-.63,tK)});
-box(1.3,.04,.012,MAT.yellow,0,PED+.02,.094,tK);box(1.3,.04,.012,MAT.yellow,0,PED+.02,-.117,tK);
+[-.62,-.435,-.09,.09,.435,.62].forEach(x=>{box(.012,.04,1.08,ALU,x,PED+.02,.64,tK);box(.012,.04,1.1,ALU,x,PED+.02,-.67,tK)});
+// Упоры перед первым рядом, вне объёма древесины
+for(const z of [.085,-.107])box(1.3,.04,.012,MAT.yellow,0,PED+.02,z,tK);
 {const p=plate('КАССЕТЫ ШАШЕК 78 мм','145×145 · 145×100',.5,.14);p.position.set(0,PED-.14,1.308);tK.add(p)}
 /* запасы: c1 — доски 1200 (145 и 100), c2 — доски 800×145, c3 — шашки */
 const CARTS=[{id:'c1',n:'Доски 1200×145/100',cap:48,g:tB},{id:'c2',n:'Доски 800×145',cap:24,g:tB},{id:'c3',n:'Шашки 145×145/100',cap:45,g:tK}];
 CARTS.forEach(c=>{c.vis=new THREE.Group();c.g.add(c.vis)});
 const WOODM=[MAT.wood,MAT.wood2,M(0xd1ab78,{roughness:.85})];
 const ST={s145:[],s100:[],s800:[],r145:[],r100:[]};
-const P145=.15,P100=.105,Z145=.167,Z100=-.167;
+const P145=.15,P100=.105,Z145=.1635,Z100=-.163;
 function cartVis(c){c.vis.clear();
- if(c.id==='c1'){ST.s145=[];ST.s100=[];for(let i=0;i<24;i++){ST.s145.push(box(1.2,.021,.145,WOODM[i%3],0,PED+.011+i*.022,.3,c.vis));ST.s100.push(box(1.2,.021,.1,WOODM[(i+1)%3],0,PED+.011+i*.022,0,c.vis))}}
- if(c.id==='c2'){ST.s800=[];for(let i=0;i<24;i++)ST.s800.push(box(.8,.021,.145,WOODM[i%3],.1,PED+.011+i*.022,-.3,c.vis))}
+ if(c.id==='c1'){ST.s145=[];ST.s100=[];for(let i=0;i<24;i++){ST.s145.push(box(1.2,.022,.145,WOODM[i%3],0,PED+.011+i*.022,.3,c.vis));ST.s100.push(box(1.2,.022,.1,WOODM[(i+1)%3],0,PED+.011+i*.022,0,c.vis))}}
+ if(c.id==='c2'){ST.s800=[];for(let i=0;i<24;i++)ST.s800.push(box(.8,.022,.145,WOODM[i%3],.1,PED+.011+i*.022,-.3,c.vis))}
  if(c.id==='c3'){ST.r145=[];ST.r100=[];
   for(let r=0;r<5;r++)ST.r145.push(BX.map((x,i)=>{const m=box(.145,.078,.145,WOODM[(r+i)%3],x,PED+.039,Z145+r*P145,c.vis);m.userData.tz=m.position.z;return m}));
   for(let r=0;r<10;r++)ST.r100.push(BX.map((x,i)=>{const m=box(.145,.078,.1,WOODM[(r+i)%3],x,PED+.039,Z100-r*P100,c.vis);m.userData.tz=m.position.z;return m}))}
@@ -234,7 +239,7 @@ const stockOk=()=>ST.r145.length>=1&&ST.r100.length>=2&&ST.s145.length>=4&&ST.s1
 /* верх стопки / передний ряд кассеты — точка взятия, в мировых координатах */
 function wpt(g,x,y,z){g.updateMatrixWorld(true);return g.localToWorld(new THREE.Vector3(x,y,z))}
 function topBoard(k){const a=ST[k];return a[a.length-1]}
-function takeRow(k){const rows=ST[k],row=rows.shift();rows.forEach(r=>r.forEach(m=>m.userData.tz+=(k==='r145'?-P145:P100)));lvUpd();return row}
+function takeRow(k){const rows=ST[k],row=rows.shift();row.forEach(m=>m.position.z=m.userData.tz);rows.forEach(r=>r.forEach(m=>m.userData.tz+=(k==='r145'?-P145:P100)));lvUpd();return row}
 reg('c1','Тара для досок',tB);reg('c3','Кассеты шашек',tK);
 /* рольганг и AMR */
 const conv=new THREE.Group();scene.add(conv);const CZ=0.95;box(4.4,.08,.06,MAT.dark,4.2,.4,CZ-.52,conv);box(4.4,.08,.06,MAT.dark,4.2,.4,CZ+.52,conv);
@@ -276,12 +281,12 @@ function jaws(open){JAWS.forEach(j=>j.m.position.x=open?j.s*.06:0)}
 /* ---------- цикл SBORKA_EUR ---------- */
 const P=(x,y,z)=>new THREE.Vector3(x,y,z);
 const BOARDS={bot:[[-.35,.1],[0,.145],[.35,.1]],deck:[[-.3275,.145],[-.16,.1],[0,.145],[.16,.1],[.3275,.145]]};
-const BX=[-.5275,0,.5275],BZ=[-.3275,0,.3275];
+const BX=[-.5275,0,.5275],BZ=BOARDS.bot.map(([z])=>z);
 let carry=null;
 const grab=objs=>{objs.forEach(o=>R.mount.attach(o));carry=objs};
-const drop=(par,fix)=>{const o=carry;carry=null;o.forEach((m,i)=>{par.attach(m);fix(m,i)})};
+const drop=(par,fix)=>{const o=carry;carry=null;o.forEach((m,i)=>{par.add(m);m.scale.setScalar(1);fix(m,i)})};
 CARTS.forEach(cartVis);
-const NAILM=M(0x2a2c2f,{roughness:.4,metalness:.8});function nail(x,y,z){const h=cyl(.005,.005,.003,NAILM,x,y,z,build,10);h.castShadow=false;h.userData.nail=1}
+const NAILM=M(0x2a2c2f,{roughness:.4,metalness:.8});function nail(x,y,z){const h=cyl(.007,.007,.002,NAILM,x,y,z,build,10);h.castShadow=false;h.userData.nail=1}
 const C0=1.95,CY=.75;
 function steps(){const Q=[];let gk=curTool===NOTOOL?'none':curTool.userData.kind;
  const mv=(to,d=1.3,o={})=>Q.push({t:'mv',to,d,o});const fn=(f,d=0)=>Q.push({t:'fn',f,d});const op=n=>fn(()=>{S.op=n});
@@ -298,17 +303,30 @@ function steps(){const Q=[];let gk=curTool===NOTOOL?'none':curTool.userData.kind
   mv(()=>wpt(tK,0,PED+.078,ST[k][0][0].userData.tz));fn(()=>grab(takeRow(k)),.25);
   mv(P(0,CY+.078,C0+BZ[r]));fn(()=>drop(build,(m,i)=>{m.position.set(BX[i],.039,BZ[r]);m.rotation.set(0,0,0)}),.2)});
  op('Нижние доски → кондуктор');
- [[0,.145,'s145'],[-.35,.1,'s100'],[.35,.1,'s100']].forEach(([z,w,k])=>{
+ BOARDS.bot.map(([z,w])=>[z,w,w>.12?'s145':'s100']).forEach(([z,w,k])=>{
   mv(()=>{const b=topBoard(k);return wpt(tB,0,b.position.y+.0105,b.position.z)});fn(()=>{grab([ST[k].pop()]);lvUpd()},.2);
   mv(P(0,CY+.1,C0+z));fn(()=>drop(build,m=>{m.position.set(0,.089,z);m.rotation.set(0,0,0)}),.2)});
  change('nail');
- op('Прибивка нижних досок, 9 точек');for(const x of BX)for(const z of BZ){mv(P(x,CY+.1,C0+z),.45,{lift:.08});fn(()=>{nail(x,.101,z);S.nails++},.15)}
+ function fasten(rows,y,title){
+  rows.forEach(([z],r)=>{
+   const xs=r%2?[...BX].reverse():BX;
+   xs.forEach((x,i)=>{
+    op(title+' · доска '+(r+1)+' · гвоздь '+(i+1)+'/3');
+    const point=P(x,CY+y,C0+z);
+    mv(up(point,.085),i?.42:.65,{lift:i?0:.10});
+    mv(point,.16,{lift:0});
+    fn(()=>{nail(x,y+.0008,z);S.nails++},.09);
+    mv(up(point,.085),.18,{lift:0});
+   });
+  });
+ }
+ fasten(BOARDS.bot,.100,'Прибивка нижних досок');
  change('cam');
  op('Переворот лыж на кантователе');const KP=P(1.75,.65,-1.45),GX=.5275;
  mv(P(GX,CY+.089,C0),1.2);fn(()=>{jaws(false);grab([build])},.35);
  mv(P(KP.x+GX,KP.y+.089,KP.z),1.8);fn(()=>{drop(kFlip,m=>{m.position.set(0,-.05,0);m.rotation.set(0,0,0)});jaws(true)},.35);
  mv(P(KP.x+GX,1.35,KP.z),.6,{lift:0});fn(()=>{S.flipT=0},2.2);
- fn(()=>{/* после переворота: лыжи шашками вверх */const rm=[];build.children.forEach(m=>{if(m.userData.nail){rm.push(m);return}m.position.y=.1-m.position.y;m.position.z=-m.position.z});rm.forEach(m=>build.remove(m));
+ fn(()=>{for(const m of build.children){m.position.y=.1-m.position.y;m.position.z=-m.position.z;if(m.userData.nail)m.position.y=.0008}
   kFlip.rotation.x=0;kFlip.position.y=.7;build.position.set(0,-.05,0);build.rotation.set(0,0,0)});
  mv(P(KP.x+GX,KP.y+.061,KP.z),.8,{lift:.1});fn(()=>{jaws(false);grab([build])},.35);
  mv(P(GX,CY+.061,C0),1.8);fn(()=>{drop(scene,m=>{m.position.set(0,CY,C0);m.rotation.set(0,0,0)});jaws(true)},.35);
@@ -321,7 +339,7 @@ function steps(){const Q=[];let gk=curTool===NOTOOL?'none':curTool.userData.kind
   mv(()=>{const b=topBoard(k);return wpt(tB,0,b.position.y+.0105,b.position.z)});fn(()=>{grab([ST[k].pop()]);lvUpd()},.2);
   mv(P(0,CY+.144,C0+z));fn(()=>drop(build,m=>{m.position.set(0,.133,z);m.rotation.set(0,0,0)}),.2)});
  change('nail');
- op('Сшивка настила, 15 точек');for(const x of BX)for(const z of [-.3275,-.16,0,.16,.3275]){mv(P(x,CY+.144,C0+z),.4,{lift:.08});fn(()=>{nail(x,.145,z);S.nails++},.12)}
+ fasten(BOARDS.deck,.144,'Сшивка настила');
  change('vac');
  op('Поддон → рольганг');mv(P(0,CY+.144,C0),1);fn(()=>grab([build]),.3);
  mv(P(2.35,.49+.144,CZ),1.8);fn(()=>{const p=build;drop(scene,m=>{m.position.set(2.35,.49,CZ);m.rotation.set(0,0,0)});flow.push({m:p,st:'conv'});build=new THREE.Group();build.position.set(0,CY,C0);scene.add(build)},.3);
@@ -340,28 +358,65 @@ function pathAt(k){const a=AMR_HOME,b=P(9.6,0,CZ),c=P(9.6,0,-2.6);if(k<.5){const
 /* ---------- состояние, аварии ---------- */
 const AD={
  CURT:{p:1,t:'Световая завеса: вход в зону робота',eq:'curtain',stop:1},
- PRESS:{p:2,t:'Давление пневмосети ниже 5,0 бар',eq:'pneu',stop:1,dur:8},
- VAC:{p:2,t:'Вакуумный захват: нет вакуума',eq:'robot',stop:1,dur:6},
- NAIL:{p:3,t:'Гвоздезабивной захват: заклинивание',eq:'robot',stop:1,dur:6},
+ PRESS:{p:2,t:'Давление пневмосети ниже 5,0 бар',eq:'pneu',stop:1},
+ VAC:{p:2,t:'Вакуумный захват: сбой датчика вакуума',eq:'robot',stop:1},
+ NAIL:{p:3,t:'Гвоздезабивной захват: заклинивание',eq:'robot',stop:1},
  EMPTY:{p:3,t:'Тары пусты — нужна замена',eq:'c3',stop:1},
- TEMP:{p:4,t:'Мотор A3: температура 78 °C',eq:'robot',stop:0,dur:12},
+ CAM:{p:2,t:'Кулачковый захват: нет сигнала зажима',eq:'robot',stop:1},
+ TEMP:{p:4,t:'Перегрев привода',eq:'robot',stop:1},
  ES:{p:1,t:'Аварийный стоп нажат на посту HMI',eq:'post',stop:1}
 };
 const PN=['','1','2','3','4'];
-const S={run:false,es:false,op:'Ожидание пуска',cnt:0,nails:0,lastCyc:0,cycStart:performance.now(),press:6.2,vac:0,tA3:52,al:[],arch:[],flip:0,tab:'ov',sel:null,nextFault:28,amr:0};
+const game=new URLSearchParams(location.search).get('game')==='1';
+if(game){$('#mode').href='?game=0';$('#mode').textContent='Без игры'}
+const fixes={CURT:'Освободить проход',VAC:'Проверить присоски',CAM:'Проверить зажим',NAIL:'Проверить подачу гвоздей',PRESS:'Восстановить давление'};
+for(let i=1;i<=6;i++)fixes['A'+i]='Охладить A'+i;
+function actions(){
+ const a=S.al.find(x=>x.act&&x.id!=='ES'&&x.id!=='EMPTY');
+ if(!a)return S.al.length?'':game&&S.round===5?'<b>Итог · '+S.score+' из 500</b> <a href="?game=1">Ещё раз</a>':'';
+ if(S.exit)return 'Проход освобождается…';
+ const key=a.id==='TEMP'?'A'+(S.axis+1):a.id;
+ if(!a.options){
+  let keys=key.startsWith('A')?Object.keys(fixes).filter(k=>k.startsWith('A')):[key,...Object.keys(fixes).filter(k=>k!==key&&!k.startsWith('A')).sort(()=>Math.random()-.5).slice(0,2)];
+  if(!game)keys=[key];else keys.sort(()=>Math.random()-.5);
+  a.options=keys;
+ }
+ return '<div style="padding:8px 0;font-size:13px">'+(a.miss?'Проверь узел в сообщении и попробуй ещё раз':game?'Выбери действие · 5 аварий за игру':'Действие в симуляторе')+'<div style="display:grid;grid-template-columns:repeat('+ (a.options.length===6?2:1)+',1fr);gap:3px">'+a.options.map(k=>'<button class="hb" data-fix="'+k+'">'+fixes[k]+'</button>').join('')+'</div></div>'
+}
+function fix(k){
+ const a=S.al.find(x=>x.act&&x.options);
+ if(!a||S.exit)return;
+ if(k!==(a.id==='TEMP'?'A'+(S.axis+1):a.id)){a.miss=true;hmi();return}
+ if(game){S.round++;if(!a.miss)S.score+=100}
+ log(fixes[k],'o');a.ack=true;
+ if(a.id==='CURT'){S.exit=true;S.manT=6;hmi();return}
+ if(a.id==='TEMP')S.temps[S.axis]=58;
+ if(a.id==='PRESS'){S.pDrop=false;S.press=6.2}
+ clearAl(a.id);
+}
+const S={run:false,es:false,op:'Ожидание пуска',cnt:0,nails:0,lastCyc:0,cycStart:performance.now(),press:6.2,vac:0,temps:[49,51,52,47,45,46],axis:2,score:0,round:0,al:[],arch:[],flip:0,tab:'ov',sel:null,faultT:0,amr:0};
 let Q=[],cur=null,seg=0;
 function log(t,c){S.arch.unshift({t:now(),x:t,c:c||''});S.arch=S.arch.slice(0,100)}
-function raise(id){if(S.al.find(a=>a.id===id&&a.act))return;const d=AD[id];S.al.unshift({id,p:d.p,t:d.t,on:now(),act:true,ack:false,clrAt:d.dur?performance.now()+d.dur*1000:null});log('Авария: '+d.t,'a');if(d.stop&&S.run){S.run=false;log('Участок остановлен')}
+function raise(id){if(S.al.find(a=>a.id===id&&a.act))return;S.faultT=0;S.sel=null;
+ if(id==='TEMP'){S.axis=Math.floor(Math.random()*6);S.temps[S.axis]=78;AD.TEMP.t='Мотор A'+(S.axis+1)+': перегрев · 78 °C'}
+ const d=AD[id];S.al.unshift({id,p:d.p,t:d.t,on:now(),act:true,ack:false,miss:false});log('Авария: '+d.t,'a');if(d.stop&&S.run){S.run=false;log('Участок остановлен')}
  if(id==='CURT'){man.visible=true;S.manT=0}if(id==='PRESS')S.pDrop=true;S.tab='al';hmi()}
 function clearAl(id){S.al.forEach(a=>{if(a.id===id&&a.act){a.act=false;a.clr=now();log('Норма: '+a.t)}});S.al=S.al.filter(a=>a.act||!a.ack);hmi()}
 const unacked=()=>S.al.filter(a=>!a.ack).length;
-function eligible(){const k=curTool.userData.kind,p=['CURT','PRESS','TEMP'];if(k==='vac'&&carry)p.push('VAC');if(k==='nail'&&/Прибивка|Сшивка/.test(S.op)&&cur&&cur.t==='mv')p.push('NAIL');return p}
-function perms(){return[['Световая завеса свободна',!S.al.some(a=>a.id==='CURT'&&a.act)],['Аварийный стоп отпущен',!S.es],['Давление ≥ 5,0 бар',S.press>=5],['Аварии квитированы',!unacked()],['Нет активных аварий останова',!S.al.some(a=>a.act&&AD[a.id].stop)],['В тарах хватает материала',stockOk()]]}
-function start(){if(S.run)return;const p=perms().find(x=>!x[1]);if(p){flash('Пуск заблокирован: '+p[0].toLowerCase());return}S.run=true;S.faultT=0;log('Пуск участка, программа SBORKA_EUR','o');hmi()}
+function eligible(){
+ const k=curTool.userData.kind,p=['CURT','TEMP'];
+ if(k==='none'||S.op.startsWith('Смена'))return p;
+ if(k==='vac'&&(carry||/Шашки|доски|Доски|Поддон/.test(S.op)))p.push('VAC');
+ if(k==='cam'&&/Переворот/.test(S.op))p.push('CAM','PRESS');
+ if(k==='nail'&&/Прибивка|Сшивка/.test(S.op))p.push('NAIL','PRESS');
+ return p
+}
+function perms(){return[['Световая завеса свободна',!S.al.some(a=>a.id==='CURT'&&a.act)],['Аварийный стоп отпущен',!S.es],['Давление ≥ 5,0 бар',S.press>=5],['Аварии квитированы',!unacked()],['Нет активных аварий останова',!S.al.some(a=>a.act&&AD[a.id].stop)],['В тарах хватает материала',(cur||Q.length||stockOk())&&!S.amr]]}
+function start(){if(S.run)return;const p=perms().find(x=>!x[1]);if(p){flash('Пуск заблокирован: '+p[0].toLowerCase());return}S.run=true;log('Пуск участка, программа SBORKA_EUR','o');hmi()}
 function stop(){if(!S.run)return;S.run=false;log('Стоп оператором','o');hmi()}
-function ack(){if(S.sel!=null){const a=S.al[S.sel];if(a&&!a.ack){a.ack=true;log('Квитировано: '+a.t,'o')}S.sel=null}else{if(!unacked())return;S.al.forEach(a=>a.ack=true);log('Аварии квитированы','o')}S.al=S.al.filter(a=>a.act||!a.ack);hmi()}
+function ack(){if(S.al.some(a=>a.act&&a.id!=='ES'&&a.id!=='EMPTY')){S.tab='al';hmi();flash('Сначала устрани причину аварии');return}if(S.sel!=null){const a=S.al[S.sel];if(a&&!a.ack){a.ack=true;log('Квитировано: '+a.t,'o')}S.sel=null}else{if(!unacked())return;S.al.forEach(a=>a.ack=true);log('Аварии квитированы','o')}S.al=S.al.filter(a=>a.act||!a.ack);hmi()}
 function estop(){S.es=!S.es;if(S.es){raise('ES')}else{clearAl('ES');log('Аварийный стоп отпущен','o')}hmi()}
-function callAmr(){if(S.amr)return;S.amr=1;S.amrT=0;log('AMR: замена тар','o');hmi()}
+function callAmr(){if(S.amr||S.run||carry){flash("Для замены остановите линию без груза");return};S.amr=1;S.amrT=0;log('AMR: замена тар','o');hmi()}
 
 /* ---------- цикл обновления ---------- */
 let last=performance.now();
@@ -373,16 +428,20 @@ function tick(t){const dt=Math.min(.05,(t-last)/1000);last=t;
    if(cur.t==='mv'){const k=Math.min(1,cur.e/cur.d),a=cur.from,b=cur.to,L=cur.o.lift??.3,hy=Math.max(a.y,b.y)+L,s=k*k*(3-2*k);
     tip.set(a.x+(b.x-a.x)*s,L?(k<.5?a.y+(hy-a.y)*Math.sin(Math.PI*k):hy+(b.y-hy)*Math.sin(Math.PI*(k-.5))):a.y+(b.y-a.y)*s,a.z+(b.z-a.z)*s);hd=cur.h0+wrap(cur.h1-cur.h0)*s;if(k>=1)cur=null}
    else if(cur.t==='fn'){if(!cur.done){cur.f();cur.done=1}if(cur&&cur.e>=cur.d)cur=null}}
-  S.vac=(carry&&curTool.userData.kind==='vac')?-.72+(Math.random()-.5)*.02:0;S.tA3=Math.min(64,S.tA3+dt*.05);
-  if(!S.al.some(a=>!a.ack)){S.faultT=(S.faultT||0)+dt;if(S.faultT>5){const pool=eligible();if(pool.length){let id=pool[Math.floor(Math.random()*pool.length)];if(id===S.lastFault&&pool.length>1)id=pool.find(x=>x!==id);S.lastFault=id;S.faultT=0;if(id==='TEMP')S.tA3=78;raise(id)}}}else S.faultT=0}
+  S.vac=(carry&&curTool.userData.kind==='vac')?-.72+(Math.random()-.5)*.02:0;S.temps=S.temps.map(t=>Math.min(64,t+dt*.05));
+  if(!S.al.length&&(!game||S.round<5)){
+   S.faultT+=dt;
+   if(S.faultT>=10-1e-8){const pool=eligible().filter(id=>id!==S.lastFault);const specific=pool.find(id=>['NAIL','VAC','CAM'].includes(id));raise(S.lastFault=specific&&Math.random()<.65?specific:pool[Math.floor(Math.random()*pool.length)])}
+  }
+ }
  else S.vac=0;
- /* причины аварий уходят сами */
- S.al.forEach(a=>{if(a.act&&a.clrAt&&t>a.clrAt){if(a.id==='TEMP')S.tA3=58;if(a.id==='PRESS')S.pDrop=false;clearAl(a.id)}});
+
+
  S.press+=((S.pDrop?4.5:6.2)-S.press)*Math.min(1,dt*.8);
- if(man.visible){S.manT+=dt;const k=S.manT<2?S.manT/2:S.manT<6?1:Math.max(0,1-(S.manT-6)/2);man.position.lerpVectors(MAN_OUT,MAN_IN,k);if(S.manT>8){man.visible=false;clearAl('CURT')}}
+ if(man.visible){S.manT=S.exit?S.manT+dt:Math.min(2,S.manT+dt);const k=S.manT<2?S.manT/2:S.manT<6?1:Math.max(0,1-(S.manT-6)/2);man.position.lerpVectors(MAN_OUT,MAN_IN,k);if(S.manT>8){man.visible=false;S.exit=false;clearAl('CURT')}}
  if(S.amr){S.amrT+=dt;if(S.amrT>5){CARTS.forEach(cartVis);S.amr=0;clearAl('EMPTY');log('Тары заменены')}}
- if(S.flipT!=null){S.flipT+=dt;const t=S.flipT,e=x=>x*x*(3-2*x);kFlip.position.y=.7+.25*(t<.5?e(t/.5):t<1.5?1:t<2?1-e((t-1.5)/.5):0);kFlip.rotation.x=Math.PI*(t<.5?0:t<1.5?e(t-.5):1);if(t>=2.1)S.flipT=null}
- ST.r145.concat(ST.r100).forEach(r=>r.forEach(m=>{m.position.z+=(m.userData.tz-m.position.z)*Math.min(1,dt*3)}));
+ if(S.run&&S.flipT!=null){S.flipT+=dt;const t=S.flipT,e=x=>x*x*(3-2*x);kFlip.position.y=.7+.25*(t<.5?e(t/.5):t<1.5?1:t<2?1-e((t-1.5)/.5):0);kFlip.rotation.x=Math.PI*(t<.5?0:t<1.5?e(t-.5):1);for(const part of kant.children)if(part.userData.bearing)part.position.y=kFlip.position.y;if(t>=2.1)S.flipT=null}
+ ST.r145.concat(ST.r100).forEach(r=>r.forEach(m=>{m.position.z=THREE.MathUtils.damp(m.position.z,m.userData.tz,12,dt)}));
  ik(tip);moveFlow(dt);visuals(t);controls.update();renderer.render(scene,camera);requestAnimationFrame(tick)}
 function visuals(t){const blink=Math.floor(t/400)%2===0,act=S.al.filter(a=>a.act||!a.ack);
  const red=act.some(a=>a.p<=2&&(a.act||!a.ack));TW.r.emissive.setHex(red&&blink?0xff2a1a:0x000000);TW.y.emissive.setHex(!S.run&&!red?0xffb000:(act.some(a=>a.p>2)&&blink?0xffb000:0));TW.g.emissive.setHex(S.run?0x22c55e:0);
@@ -397,23 +456,26 @@ function hmi(){const t=S.tab;$('#hh').textContent={ov:'Обзор',al:'Авар�
  const n=unacked();$('#cnt').textContent=n;$('#cnt').hidden=!n;$('#kack').classList.toggle('hot',n>0);$('#kes').classList.toggle('on',S.es);
  const act=S.al.some(a=>a.act&&AD[a.id].stop),st=S.es?['АВАРИЙНЫЙ СТОП','al']:act?['АВАРИЯ','al']:S.run?['РАБОТА','run']:n?['СТОП · квитируйте','wr']:['СТОП','wr'];
  let h='';
- if(t==='ov')h=`<div class="state ${st[1]}">${st[0]}</div><dl class="kv"><dt>Программа</dt><dd>SBORKA_EUR</dd><dt>Операция</dt><dd id="v-op" style="font-family:system-ui;font-size:12.5px"></dd><dt>Поддонов за смену</dt><dd id="v-c"></dd><dt>Последний цикл</dt><dd id="v-y"></dd><dt>Давление сети</dt><dd id="v-p"></dd><dt>Вакуум захвата</dt><dd id="v-v"></dd><dt>Мотор A3</dt><dd id="v-t"></dd></dl>${unackHtml()}`;
- if(t==='al')h=S.al.length?`<table class="al"><tr><th></th><th>Время</th><th>Сообщение</th><th>Сост.</th></tr>${S.al.map((a,i)=>`<tr class="p${a.p} ${a.ack?'':'un'} ${S.sel===i?'sel':''}" data-row="${i}"><td class="pr">${PN[a.p]}</td><td>${a.on}</td><td>${a.t}</td><td class="stt">${a.act?(a.ack?'активна':'новая'):'ушла'}</td></tr>`).join('')}</table><div class="hrow"><button class="hb" data-h="ack1" ${S.sel==null?'disabled':''}>Квит. выбранную</button><button class="hb" data-h="ackall" ${n?'':'disabled'}>Квит. все</button></div>${S.al.some(a=>a.id==='EMPTY'&&a.act)?'<button class="hb" data-h="amr">AMR: привезти тары</button>':''}`
+ if(t==='ov')h=`<div class="state ${st[1]}">${st[0]}</div><dl class="kv"><dt>Программа</dt><dd>SBORKA_EUR</dd><dt>Операция</dt><dd id="v-op" style="font-family:system-ui;font-size:12.5px"></dd><dt>Поддонов за смену</dt><dd id="v-c"></dd><dt>Последний цикл</dt><dd id="v-y"></dd><dt>Давление сети</dt><dd id="v-p"></dd><dt>Вакуум захвата</dt><dd id="v-v"></dd><dt>Гвоздей за смену</dt><dd id="v-n"></dd><dt>Мотор A${S.axis+1}</dt><dd id="v-t"></dd></dl>${unackHtml()}`;
+ if(t==='al')h=S.al.length?`<table class="al"><tr><th></th><th>Время</th><th>Сообщение</th><th>Сост.</th></tr>${S.al.map((a,i)=>`<tr class="p${a.p} ${a.ack?'':'un'} ${S.sel===i?'sel':''}" data-row="${i}"><td class="pr">${PN[a.p]}</td><td>${a.on}</td><td>${a.t}</td><td class="stt">${a.act?(a.ack?'активна':'новая'):'ушла'}</td></tr>`).join('')}</table><div class="hrow" style="display:${S.al.every(a=>a.act)?'none':'flex'}"><button class="hb" data-h="ack1" ${S.sel==null?'disabled':''}>Квит. выбранную</button><button class="hb" data-h="ackall" ${n?'':'disabled'}>Квит. все</button></div>${S.al.some(a=>a.id==='EMPTY'&&a.act)?'<button class="hb" data-h="amr">AMR: привезти тары</button>':''}`
   :`<div class="empty">Активных аварий нет</div>`+archHtml();
  if(t==='cart')h=CARTS.map(c=>`<div class="lv"><span>${c.n}</span><div class="b ${c.lv<c.cap*.2?'lo':''}"><i style="width:${c.lv/c.cap*100}%"></i></div><span>${c.lv}</span></div>`).join('')+`<button class="hb" data-h="amr" ${S.amr?'disabled':''}>${S.amr?'AMR в пути…':'AMR: привезти тары'}</button>`;
  if(t==='rb')h=`<dl class="kv" id="joints"></dl><b style="font-size:13px">Разрешения на пуск</b><ul class="il">${perms().map(([x,ok])=>`<li class="${ok?'ok':'no'}">${ok?'✓':'✕'} ${x}</li>`).join('')}</ul>`;
+ $('#points').textContent=game?S.round+'/5 · '+S.score+' баллов':'HMI';
+ if(t==='al')h=actions()+h;
  $('#sb').innerHTML=h;live()}
 function unackHtml(){const a=S.al.filter(x=>!x.ack||x.act);return a.length?`<table class="al">${a.slice(0,3).map(x=>`<tr class="p${x.p} ${x.ack?'':'un'}"><td class="pr">${PN[x.p]}</td><td>${x.t}</td></tr>`).join('')}</table>`:'<div class="empty">Аварий нет</div>'}
 function archHtml(){return S.arch.length?`<table class="al" style="margin-top:8px"><tr><th>Время</th><th>Событие</th></tr>${S.arch.slice(0,12).map(e=>`<tr><td>${e.t}</td><td style="color:${e.c==='a'?'#b3140b':'inherit'}">${e.x}</td></tr>`).join('')}</table>`:''}
 let jv=[0,0,0,0,0,0];
 function live(){$('#clk').textContent=now();const s=(id,v)=>{const e=$(id);if(e)e.textContent=v};
- s('#v-op',S.run?S.op:'— '+S.op);s('#v-c',S.cnt);s('#v-y',S.lastCyc?f(S.lastCyc)+' мин':'—');s('#v-p',f(S.press,2)+' бар');s('#v-v',f(S.vac,2)+' бар');s('#v-t',f(S.tA3,0)+' °C');
+ s('#v-op',S.run?S.op:'— '+S.op);s('#v-c',S.cnt);s('#v-y',S.lastCyc?f(S.lastCyc)+' мин':'—');s('#v-p',f(S.press,2)+' бар');s('#v-v',f(S.vac,2)+' бар');s('#v-n',S.nails);s('#v-t',f(S.temps[S.axis],0)+' °C');
  const pv=$('#v-p');if(pv)pv.style.color=S.press<5?'#b3140b':'';
- const j=$('#joints');if(j){const a=ik(tip).map(x=>x*180/Math.PI);j.innerHTML=a.map((v,i)=>`<dt>A${i+1}</dt><dd>${f(v)}°</dd>`).join('')+`<dt>Захват</dt><dd>${({vac:'вакуумный',nail:'гвоздезабивной',cam:'кулачковый'})[curTool.userData.kind]}</dd><dt>Режим</dt><dd>AUT EXT</dd>`}}
+ const j=$('#joints');if(j){const a=ik(tip).map(x=>x*180/Math.PI);j.innerHTML=a.map((v,i)=>`<dt>A${i+1}</dt><dd>${f(v)}° · ${f(S.temps[i],0)} °C</dd>`).join('')+`<dt>Захват</dt><dd>${({vac:'вакуумный',nail:'гвоздезабивной',cam:'кулачковый',none:'смена'})[curTool.userData.kind]}</dd><dt>Режим</dt><dd>AUT EXT</dd>`}}
 setInterval(()=>{live();if(S.press<5&&!S.al.some(a=>a.id==='PRESS'&&a.act)&&S.pDrop)raise('PRESS')},500);
 let lastSig='';setInterval(()=>{const sig=S.tab+S.al.map(a=>a.id+a.act+a.ack).join()+S.run+S.es+S.amr+(S.tab==='cart'?CARTS.map(c=>c.lv).join():'');if(sig!==lastSig){lastSig=sig;hmi()}},300);
 function flash(t){const el=document.createElement('div');el.textContent=t;el.style.cssText='position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#b3140b;color:#fff;padding:9px 14px;border-radius:8px;z-index:9;font-weight:600;max-width:90%';view.appendChild(el);setTimeout(()=>el.remove(),2600)}
 document.querySelector('.hmi').addEventListener('click',e=>{const tb=e.target.closest('[data-tab]'),k=e.target.closest('[data-k]'),h=e.target.closest('[data-h]'),row=e.target.closest('[data-row]');
+ const btn=e.target.closest('[data-fix]');if(btn)fix(btn.dataset.fix);
  if(tb){S.tab=tb.dataset.tab;S.sel=null;hmi()}
  if(k)({start,stop,ack,es:estop})[k.dataset.k]();
  if(row){const i=+row.dataset.row;S.sel=S.sel===i?null:i;hmi()}
