@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>ОПП — тренажёр 1С:ERP</title>
+<title>Кондитерская фабрика — тренажёр 1С:ERP</title>
 <style>
 
 :root{color-scheme:light;
@@ -55,8 +55,8 @@ button,input,select{font:inherit;color:inherit}
 </style>
 <header id="top">
  <button id="homeShortcut" class="ib" data-a="open" data-v="home" aria-label="Начальная страница" style="font-size:21px">⌂</button><button class="ib" data-a="lp" aria-label="Меню обучения"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 5h14v2H3zM3 9h14v2H3zM3 13h14v2H3z"/></svg></button>
- <div class="brand"><div class="wm"><b>ОПП <i>ERP</i></b></div></div>
- <div class="app">Опытное производство поддонов</div>
+ <div class="brand"><div class="wm"><b>Фабрика <i>ERP</i></b></div></div>
+ <div class="app">Производство конфет</div>
  <label class="gs"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><input id="gsq" placeholder="Поиск по базе" aria-label="Поиск по базе"></label>
  <button class="ib" data-a="bell" title="Просроченные заказы" aria-label="Просроченные заказы"><span class="bell"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a5 5 0 0 0-5 5v4l-2 3h14l-2-3V7a5 5 0 0 0-5-5zM8 16a2 2 0 0 0 4 0z"/></svg></span><span class="badge" id="bcnt"></span></button>
  <button class="ib" data-a="back" title="История" aria-label="Назад по истории"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 10a6.5 6.5 0 1 0 2-4.7"/><path d="M3 3v4h4M10 6.5V10l2.5 2"/></svg></button>
@@ -465,36 +465,49 @@ const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth(
 const fmtD=iso=>iso?iso.split('-').reverse().join('.'):'';
 const nowStr=()=>{const d=new Date();return d.toLocaleDateString('ru-RU')+' '+d.toLocaleTimeString('ru-RU')};
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const ORG='Опытное производство поддонов (ОПП)';
+const ORG='Кондитерская фабрика';
 
 const K={
  order:{t:'Заказ клиента',lt:'Заказы клиентов',pre:'ОП00-',pl:'Клиент',doc:1,rows:['Продукция']},
- purchase:{t:'Приобретение товаров и услуг',lt:'Документы закупки (приобретения)',pre:'ПТ00-',pl:'Поставщик',doc:1,rows:['Материал'],wh:'Склад пиломатериалов'},
+ purchase:{t:'Приобретение товаров и услуг',lt:'Документы закупки (приобретения)',pre:'ПТ00-',pl:'Поставщик',doc:1,rows:['Материал'],wh:'Склад сырья и упаковки'},
  prod:{t:'Этап производства',lt:'Этапы производства',pre:'ЭП00-',doc:1},
  sale:{t:'Реализация товаров и услуг',lt:'Документы продажи (реализации)',pre:'РТ00-',pl:'Клиент',doc:1,rows:['Продукция'],wh:'Склад готовой продукции'},
  payin:{t:'Поступление безналичных ДС',lt:'Поступления безналичных ДС',pre:'ПБ00-',pl:'Плательщик',doc:1,pay:1},
  items:{t:'Номенклатура',lt:'Номенклатура',cat:1},
  partners:{t:'Контрагент',lt:'Контрагенты',cat:1},
  specs:{t:'Ресурсная спецификация',lt:'Ресурсные спецификации',ro:1},
- uch:{t:'Подразделение',lt:'Подразделения (участки ОПП)',ro:1}
+ uch:{t:'Подразделение',lt:'Подразделения фабрики',ro:1}
 };
-/* Подразделения и маршрут — по материалам ОПП (тесты ОПП, VR-сцены участков 2 и 10) */
 const UCH=[
- {id:1,name:'Участок расштабелирования пиломатериала',eq:'Конвейер и робот',d:'Подготовка пиломатериала к сушке: разбор пачек и подача на сушку.'},
- {id:2,name:'Сушильная камера',eq:'Камера сушки',d:'Сушка пиломатериала 3–4 дня, после чего он поступает на линию распиловки.'},
- {id:3,name:'Линия распиловки, строгания и раскроя',eq:'Пилы, строгальный станок, сканер дефектов',prod:1,d:'Распиловка, строгание, сканирование дефектов, обрезка брака и нарезка заготовок: доски и шашки поддона.'},
- {id:4,name:'Участок 2. Сортировка досок',eq:'Робот KUKA на линейном треке',d:'Линия сортировки досок с роботом KUKA на линейном треке.'},
- {id:5,name:'Укладка заготовок в кассеты',eq:'Роботы KUKA KR50 R2500',d:'Роботы KUKA KR50 R2500 укладывают готовые заготовки в кассеты.'},
- {id:6,name:'Линия снятия фасок и маркировки',eq:'Фаскосниматель, станция печати',d:'Снятие фаски и нанесение печати на заготовки.'},
- {id:7,name:'Участок 10. Роботизированная сборка европоддонов',eq:'KUKA KR 120 R3100-2, кондуктор, 3 захвата, AMR-10',prod:1,d:'Робот по программе SBORKA_EUR собирает европоддон на кондукторе тремя сменными захватами (вакуумный, гвоздезабивной, кулачковый): около 3,5 мин на поддон. Готовый поддон уходит по рольгангу, мобильная платформа AMR-10 отвозит его на склад готовой продукции.'},
- {id:8,name:'Склад готовой продукции',eq:'Перегрузчик, люлька, металлоконструкции с ячейками',d:'Хранение готовых поддонов в ячейках стеллажного комплекса.'}
+ {id:1,name:'Приёмка сырья',eq:'Весы, терминал сбора данных',d:'Сверяем поставку с накладной и принимаем сырьё по партиям.'},
+ {id:2,name:'Склад сырья и упаковки',eq:'Стеллажи, весы',d:'Храним шоколад, пасту и упаковку. Передаём материалы в цех по заявке.'},
+ {id:3,name:'Цех начинок',eq:'Смеситель, дозатор',prod:1,d:'Смешиваем ореховую пасту с молочным шоколадом. Готовую начинку учитываем в килограммах.'},
+ {id:4,name:'Подготовка шоколада',eq:'Темперирующая машина',d:'Готовим шоколад для отливки корпусов конфет.'},
+ {id:5,name:'Формование конфет',eq:'Отливочная линия',d:'Формуем шоколадные корпуса, дозируем начинку и закрываем дно шоколадом.'},
+ {id:6,name:'Охлаждение и контроль',eq:'Охлаждающий тоннель, контрольные весы',d:'Извлекаем конфеты из форм, проверяем массу и внешний вид.'},
+ {id:7,name:'Кондитерский цех',eq:'Линия формования и упаковки',prod:1,d:'Учитываем выпуск готовой партии в коробках. В каждой коробке 10 конфет по 20 г.'},
+ {id:8,name:'Склад готовой продукции',eq:'Стеллажи, сканер штрихкодов',d:'Комплектуем заказы и передаём коробки на отгрузку.'}
 ];
-/* Ресурсные спецификации. Европоддон 1200×800 — по описанию участка 10 */
 const SPEC={
- 4:{uch:3,rows:[[1,0.0055]]},5:{uch:3,rows:[[1,0.0038]]},6:{uch:3,rows:[[1,0.0037]]},
- 7:{uch:3,rows:[[2,0.0021]]},8:{uch:3,rows:[[2,0.0015]]},
- 9:{uch:7,rows:[[4,4],[5,4],[6,3],[7,3],[8,6],[3,24]],note:'Настил 145/100/145/100/145×22, нижние доски 100/145/100×22, три поперечные 800×145×22, шашки 145×145×78 и 145×100×78. Прибивка: 9 точек на нижних досках и 15 на настиле. Высота поддона 144 мм.'}
+ 7:{uch:3,rows:[[1,.25],[2,.75]],note:'На 1 кг начинки требуется 250 г молочного шоколада и 750 г ореховой пасты.'},
+ 9:{uch:7,rows:[[1,.12],[7,.08],[3,1]],note:'В коробке 10 конфет по 20 г. На каждую конфету идёт 12 г шоколада и 8 г начинки.'}
 };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 const SPECS=Object.keys(SPEC).map(id=>({id:+id}));
 const MGR=['Иванова М. А.','Петров С. Н.','Ученик'];
 const PRIO=['Высокий','Средний','Низкий'];
@@ -502,64 +515,68 @@ const STATES=['Ожидается обеспечение','Готов к отг�
 const REP={need:'Потребность в материалах',stock:'Остатки товаров на складах',mutual:'Расчёты с клиентами и поставщиками',uchrep:'Выпуск продукции по подразделениям',osv:'Оборотно-сальдовая ведомость'};
 const ACC=[['10.01','Сырьё и материалы'],['20.01','Основное производство'],['21','Полуфабрикаты собственного производства'],['43','Готовая продукция'],['51','Расчётные счета'],['60.01','Расчёты с поставщиками'],['62.01','Расчёты с покупателями'],['80','Уставный капитал'],['90.01.1','Выручка'],['90.02.1','Себестоимость продаж']];
 const OPEN={'51':1500000,'80':-1500000};
-const WH={'Материал':'Склад пиломатериалов','Полуфабрикат':'Склад заготовок (кассеты)','Продукция':'Склад готовой продукции'};
+const WH={'Материал':'Склад сырья и упаковки','Полуфабрикат':'Склад полуфабрикатов','Продукция':'Склад готовой продукции'};
 const SEC=[
  {id:'main',n:'Главное',ic:'<path d="M3 5h14v2H3zM3 9h14v2H3zM3 13h14v2H3z"/>',g:[['Начало работы',[['home','Начальная страница']]],['Отчёты',[['rep:osv','Оборотно-сальдовая ведомость']]]]},
 
  {id:'sales',n:'Продажи',ic:'<path d="M4 7h12l1 11H3z"/><path d="M7 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/>',g:[['Продажи',[['list:order','Заказы клиентов'],['list:sale','Документы продажи (реализации)']]],['Справочники',[['list:partners','Клиенты'],['list:items','Номенклатура']]],['Отчёты',[['rep:mutual','Расчёты с клиентами и поставщиками']]],['Создать',[['new:order','Заказ клиента'],['new:sale','Реализация товаров и услуг']]]]},
  {id:'buy',n:'Закупки',ic:'<path d="M1 3h3.4l2 9h9l2-6.5H6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="7.5" cy="16" r="1.7"/><circle cx="14.5" cy="16" r="1.7"/>',g:[['Закупки',[['list:purchase','Документы закупки (приобретения)']]],['Справочники',[['list:partners','Поставщики'],['list:items','Номенклатура']]],['Отчёты',[['rep:need','Потребность в материалах'],['rep:mutual','Расчёты с клиентами и поставщиками']]],['Создать',[['new:purchase','Приобретение товаров и услуг']]]]},
  {id:'stock',n:'Склад и доставка',ic:'<path d="M2 10h7v7H2zM11 10h7v7h-7zM6.5 3h7v6h-7z"/>',g:[['Склад',[['rep:stock','Остатки товаров на складах']]],['Справочники',[['list:items','Номенклатура']]]]},
- {id:'prod',n:'Производство',ic:'<path fill-rule="evenodd" d="M8.8 1h2.4l.4 2.3 1.6.7 2-1.3 1.7 1.7-1.3 2 .7 1.6 2.3.4v2.4l-2.3.4-.7 1.6 1.3 2-1.7 1.7-2-1.3-1.6.7-.4 2.3H8.8l-.4-2.3-1.6-.7-2 1.3-1.7-1.7 1.3-2-.7-1.6L1 11.2V8.8l2.3-.4.7-1.6-1.3-2 1.7-1.7 2 1.3 1.6-.7zM10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',g:[['Производство',[['list:prod','Этапы производства']]],['Нормативно-справочная информация',[['list:specs','Ресурсные спецификации'],['list:uch','Подразделения (участки ОПП)']]],['Отчёты',[['rep:need','Потребность в материалах'],['rep:uchrep','Выпуск продукции по подразделениям']]],['Создать',[['new:prod','Этап производства']]]]},
+ {id:'prod',n:'Производство',ic:'<path fill-rule="evenodd" d="M8.8 1h2.4l.4 2.3 1.6.7 2-1.3 1.7 1.7-1.3 2 .7 1.6 2.3.4v2.4l-2.3.4-.7 1.6 1.3 2-1.7 1.7-2-1.3-1.6.7-.4 2.3H8.8l-.4-2.3-1.6-.7-2 1.3-1.7-1.7 1.3-2-.7-1.6L1 11.2V8.8l2.3-.4.7-1.6-1.3-2 1.7-1.7 2 1.3 1.6-.7zM10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',g:[['Производство',[['list:prod','Этапы производства']]],['Нормативно-справочная информация',[['list:specs','Ресурсные спецификации'],['list:uch','Подразделения фабрики']]],['Отчёты',[['rep:need','Потребность в материалах'],['rep:uchrep','Выпуск продукции по подразделениям']]],['Создать',[['new:prod','Этап производства']]]]},
 
 
  {id:'bank',n:'Казначейство',ic:'<path d="M10 2l8 4H2z"/><path d="M3 8h2v7H3zM7.5 8h2v7h-2zM11.5 8h2v7h-2zM15 8h2v7h-2zM2 16h16v2H2z"/>',g:[['Банк',[['list:payin','Поступления безналичных ДС']]],['Отчёты',[['rep:mutual','Расчёты с клиентами и поставщиками']]],['Создать',[['new:payin','Поступление безналичных ДС']]]]},
  {id:'reg',n:'Регламентированный<br>учёт',ic:'<path d="M4 2h9l4 4v12H4z"/><path d="M7 9h7M7 12h7M7 15h5" stroke="#fff" stroke-width="1.4"/>',g:[['Стандартные отчёты',[['rep:osv','Оборотно-сальдовая ведомость']]]]},
- {id:'nsi',n:'НСИ и<br>администрирование',ic:'<path d="M3 5h14v2H3zM3 13h14v2H3z"/><circle cx="7" cy="6" r="2.5"/><circle cx="13" cy="14" r="2.5"/>',g:[['Нормативно-справочная информация',[['list:items','Номенклатура'],['list:partners','Контрагенты'],['list:specs','Ресурсные спецификации'],['list:uch','Подразделения (участки ОПП)']]]]}
+ {id:'nsi',n:'НСИ и<br>администрирование',ic:'<path d="M3 5h14v2H3zM3 13h14v2H3z"/><circle cx="7" cy="6" r="2.5"/><circle cx="13" cy="14" r="2.5"/>',g:[['Нормативно-справочная информация',[['list:items','Номенклатура'],['list:partners','Контрагенты'],['list:specs','Ресурсные спецификации'],['list:uch','Подразделения фабрики']]]]}
 ];
 function seed(){return{
  items:[
-  {id:1,name:'Пиломатериал обрезной хвойный 25×150, сырой',art:'СМ-0001',type:'Материал',unit:'м³',price:0},
-  {id:2,name:'Брус хвойный 150×150, сырой',art:'СМ-0002',type:'Материал',unit:'м³',price:0},
-  {id:3,name:'Гвоздь винтовой 4,0×70',art:'СМ-0003',type:'Материал',unit:'шт',price:0},
-  {id:4,name:'Доска 1200×145×22 (заготовка)',art:'ПФ-0001',type:'Полуфабрикат',unit:'шт',price:0},
-  {id:5,name:'Доска 1200×100×22 (заготовка)',art:'ПФ-0002',type:'Полуфабрикат',unit:'шт',price:0},
-  {id:6,name:'Доска 800×145×22 (заготовка)',art:'ПФ-0003',type:'Полуфабрикат',unit:'шт',price:0},
-  {id:7,name:'Шашка 145×145×78',art:'ПФ-0004',type:'Полуфабрикат',unit:'шт',price:0},
-  {id:8,name:'Шашка 145×100×78',art:'ПФ-0005',type:'Полуфабрикат',unit:'шт',price:0},
-  {id:9,name:'Поддон EUR 1200×800',art:'ГП-0001',type:'Продукция',unit:'шт',price:1450}],
- partners:[{id:1,name:'ООО «ЛесПромТорг»',inn:'1650234509',role:'Поставщик'},{id:2,name:'ООО «Метизы-Поволжье»',inn:'1659098712',role:'Поставщик'},{id:3,name:'ООО «СеверТрансЛогистик»',inn:'7814456321',role:'Клиент'},{id:4,name:'АО «Молочный двор»',inn:'1646118730',role:'Клиент'},{id:5,name:'ООО «СтройБаза»',inn:'1658877001',role:'Клиент'},{id:6,name:'ИП Орлов Н. П.',inn:'165301928374',role:'Клиент'}],
+  {id:1,name:'Шоколад молочный',art:'СМ-0001',type:'Материал',unit:'кг',price:0},
+  {id:2,name:'Паста ореховая',art:'СМ-0002',type:'Материал',unit:'кг',price:0},
+  {id:3,name:'Коробка с вкладышем на 10 конфет',art:'СМ-0003',type:'Материал',unit:'шт',price:0},
+  {id:7,name:'Начинка ореховая',art:'ПФ-0001',type:'Полуфабрикат',unit:'кг',price:0},
+  {id:9,name:'Конфеты «Ореховые», 200 г',art:'ГП-0001',type:'Продукция',unit:'кор.',price:450}],
+
+
+
+
+
+
+
+
+ partners:[{id:1,name:'ООО «КондитерСнаб»',inn:'1650234509',role:'Поставщик'},{id:2,name:'ООО «Упаковка-Поволжье»',inn:'1659098712',role:'Поставщик'},{id:3,name:'ООО «Сладкая лавка»',inn:'7814456321',role:'Клиент'},{id:4,name:'АО «Молочный двор»',inn:'1646118730',role:'Клиент'},{id:5,name:'ООО «Чайный дом»',inn:'1658877001',role:'Клиент'},{id:6,name:'ИП Орлов Н. П.',inn:'165301928374',role:'Клиент'}],
  docs:[
-  {id:1,kind:'purchase',num:'ПТ00-000001',date:'01.11.2026 9:12:40',partner:1,rows:[{item:1,qty:30,price:14000},{item:2,qty:8,price:15000}],posted:true},
-  {id:2,kind:'purchase',num:'ПТ00-000002',date:'03.11.2026 11:05:13',partner:2,rows:[{item:3,qty:20000,price:0.9}],posted:true},
-  {id:3,kind:'order',num:'ОП00-000001',date:'05.11.2026 10:20:00',partner:3,srok:'2026-11-20',prio:'Средний',mgr:'Иванова М. А.',rows:[{item:9,qty:150,price:1450}],posted:true},
-  {id:4,kind:'prod',num:'ЭП00-000001',date:'06.11.2026 15:10:02',uch:3,item:4,qty:1600,order:null,rows:[],posted:true},
-  {id:5,kind:'prod',num:'ЭП00-000002',date:'06.11.2026 16:40:10',uch:3,item:5,qty:1600,order:null,rows:[],posted:true},
-  {id:6,kind:'prod',num:'ЭП00-000003',date:'07.11.2026 11:02:44',uch:3,item:6,qty:1200,order:null,rows:[],posted:true},
-  {id:7,kind:'prod',num:'ЭП00-000004',date:'07.11.2026 14:15:31',uch:3,item:7,qty:1200,order:null,rows:[],posted:true},
-  {id:8,kind:'prod',num:'ЭП00-000005',date:'07.11.2026 16:20:05',uch:3,item:8,qty:2400,order:null,rows:[],posted:true},
-  {id:9,kind:'prod',num:'ЭП00-000006',date:'10.11.2026 17:45:00',uch:7,item:9,qty:300,order:3,rows:[],posted:true},
-  {id:10,kind:'order',num:'ОП00-000002',date:'14.11.2026 12:02:31',partner:4,srok:'2026-12-01',prio:'Высокий',mgr:'Петров С. Н.',rows:[{item:9,qty:100,price:1450}],posted:true},
-  {id:11,kind:'sale',num:'РТ00-000001',date:'18.11.2026 8:40:00',partner:3,order:3,rows:[{item:9,qty:150,price:1450}],posted:true},
-  {id:12,kind:'payin',num:'ПБ00-000001',date:'22.11.2026 10:00:00',partner:3,order:3,sum:217500,note:'Оплата по заказу ОП00-000001',rows:[],posted:true},
-  {id:13,kind:'order',num:'ОП00-000003',date:'25.11.2026 9:15:00',partner:5,srok:'2026-12-04',prio:'Средний',mgr:'Иванова М. А.',rows:[{item:9,qty:300,price:1420}],posted:true},
-  {id:14,kind:'sale',num:'РТ00-000002',date:'28.11.2026 13:10:00',partner:4,order:10,rows:[{item:9,qty:100,price:1450}],posted:true},
-  {id:15,kind:'payin',num:'ПБ00-000002',date:'01.12.2026 14:22:00',partner:4,order:10,sum:70000,note:'Частичная оплата по заказу ОП00-000002',rows:[],posted:true},
-  {id:16,kind:'order',num:'ОП00-000004',date:'02.12.2026 11:48:00',partner:6,srok:'2026-12-15',prio:'Низкий',mgr:'Петров С. Н.',rows:[{item:9,qty:80,price:1480}],posted:true},
-  {id:17,kind:'sale',num:'РТ00-000003',date:'03.12.2026 15:00:00',partner:5,order:13,rows:[{item:9,qty:50,price:1420}],posted:true},
-  {id:18,kind:'order',num:'ОП00-000005',date:'04.12.2026 10:05:00',partner:4,srok:'2026-12-18',prio:'Средний',mgr:'Иванова М. А.',rows:[{item:9,qty:40,price:1450}],posted:true}
+  {id:1,kind:'purchase',num:'ПТ00-000001',date:'01.11.2026 9:12:40',partner:1,rows:[{item:1,qty:50,price:800},{item:2,qty:32,price:1200}],posted:true},
+  {id:2,kind:'purchase',num:'ПТ00-000002',date:'03.11.2026 11:05:13',partner:2,rows:[{item:3,qty:1000,price:25}],posted:true},
+  {id:3,kind:'order',num:'ОП00-000001',date:'05.11.2026 10:20:00',partner:3,srok:'2026-11-20',prio:'Средний',mgr:'Иванова М. А.',rows:[{item:9,qty:150,price:450}],posted:true},
+
+
+
+  {id:7,kind:'prod',num:'ЭП00-000001',date:'07.11.2026 14:15:31',uch:3,item:7,qty:40,order:null,rows:[],posted:true},
+
+  {id:9,kind:'prod',num:'ЭП00-000002',date:'10.11.2026 17:45:00',uch:7,item:9,qty:300,order:3,rows:[],posted:true},
+  {id:10,kind:'order',num:'ОП00-000002',date:'14.11.2026 12:02:31',partner:4,srok:'2026-12-01',prio:'Высокий',mgr:'Петров С. Н.',rows:[{item:9,qty:100,price:450}],posted:true},
+  {id:11,kind:'sale',num:'РТ00-000001',date:'18.11.2026 8:40:00',partner:3,order:3,rows:[{item:9,qty:150,price:450}],posted:true},
+  {id:12,kind:'payin',num:'ПБ00-000001',date:'22.11.2026 10:00:00',partner:3,order:3,sum:67500,note:'Оплата по заказу ОП00-000001',rows:[],posted:true},
+  {id:13,kind:'order',num:'ОП00-000003',date:'25.11.2026 9:15:00',partner:5,srok:'2026-12-04',prio:'Средний',mgr:'Иванова М. А.',rows:[{item:9,qty:300,price:420}],posted:true},
+  {id:14,kind:'sale',num:'РТ00-000002',date:'28.11.2026 13:10:00',partner:4,order:10,rows:[{item:9,qty:100,price:450}],posted:true},
+  {id:15,kind:'payin',num:'ПБ00-000002',date:'01.12.2026 14:22:00',partner:4,order:10,sum:20000,note:'Частичная оплата по заказу ОП00-000002',rows:[],posted:true},
+  {id:16,kind:'order',num:'ОП00-000004',date:'02.12.2026 11:48:00',partner:6,srok:'2026-12-15',prio:'Низкий',mgr:'Петров С. Н.',rows:[{item:9,qty:80,price:480}],posted:true},
+  {id:17,kind:'sale',num:'РТ00-000003',date:'03.12.2026 15:00:00',partner:5,order:13,rows:[{item:9,qty:50,price:420}],posted:true},
+  {id:18,kind:'order',num:'ОП00-000005',date:'04.12.2026 10:05:00',partner:4,srok:'2026-12-18',prio:'Средний',mgr:'Иванова М. А.',rows:[{item:9,qty:40,price:450}],posted:true}
  ],nid:100,wins:['home'],act:0,hist:[],f:{},stars:{},ft:{}}}
 
-const DBK='opp-erp-db-v2';
+const DBK='candy-erp-db-v1';
 let S=ls.get(DBK)||seed();
-const demoClient=S.partners.find(p=>p.id===6&&p.inn==='165301928374');
-if(demoClient&&demoClient.name==='ИП Гордеев Н. П.'){
- demoClient.name='ИП Орлов Н. П.';
- ls.set(DBK,S);
-}
-let P=ls.get('opp-erp-progress-v2')||{done:{},seen:false,lp:innerWidth>1200};
+
+
+
+
+
+let P=ls.get('candy-erp-progress-v1')||{done:{},seen:false,lp:innerWidth>1200};
 let L=null,LOG=[],hkey='',toastT=0;
 Object.assign(S,{menu:null,modal:null,msgs:[],sel:null,q:'',dd:null});S.f=S.f||{};S.stars=S.stars||{};S.hist=S.hist||[];S.ft=S.ft||{};
-const save=()=>{const{menu,modal,msgs,sel,q,dd,...db}=S;ls.set(DBK,db);ls.set('opp-erp-progress-v2',P)};
+const save=()=>{const{menu,modal,msgs,sel,q,dd,...db}=S;ls.set(DBK,db);ls.set('candy-erp-progress-v1',P)};
 const col=k=>k==='items'?S.items:k==='partners'?S.partners:k==='specs'?SPECS:k==='uch'?UCH:S.docs;
 const get=(k,id)=>col(k).find(x=>x.id===id);
 const del=(k,id)=>{const c=col(k),i=c.findIndex(x=>x.id===id);if(i>=0)c.splice(i,1)};
@@ -612,74 +629,74 @@ const LESSONS=[
  {t:'ftab-goods',say:'Откройте закладку <b>«Товары»</b>.',on:'ftab:goods'},
  {t:'win-close',say:'Закройте форму.',on:'close:order'},
  {t:'btn-home',say:'Вернитесь на начальную страницу.',on:'open:home'}]},
-{id:'order',title:'Заказ клиента',desc:'оформление заказа',time:'4 мин',recap:['Оформили заказ для ООО «СеверТрансЛогистик» на 50 европоддонов по 1 450 ₽. Сумма заказа — 72 500 ₽. Заказ уже виден в продажах, но со склада пока ничего не списали.'],steps:[
- {say:'ООО «СеверТрансЛогистик» заказывает 50 европоддонов.',next:1},
+{id:'order',title:'Заказ клиента',desc:'оформление заказа',time:'4 мин',recap:['Оформили заказ для ООО «Сладкая лавка» на 50 коробок конфет по 450 ₽. Сумма заказа — 22 500 ₽. Заказ уже виден в продажах, но со склада пока ничего не списали.'],steps:[
+ {say:'ООО «Сладкая лавка» заказывает 50 коробок конфет.',next:1},
  {t:'sec-sales',say:'Откройте <b>«Продажи»</b>.',on:'menu:sales',skip:onlyOn('list:order')},
  {t:'lnk-list-order',say:'Откройте <b>«Заказы клиентов»</b>.',on:'open:list:order',skip:onlyOn('list:order')},
  {t:'btn-create',say:'Нажмите <b>«Создать»</b>.',on:'new:order'},
- {t:'f-partner',say:'Клиент — <b>ООО «СеверТрансЛогистик»</b>.',on:(e,v)=>e==='field:partner'&&v},
+ {t:'f-partner',say:'Клиент — <b>ООО «Сладкая лавка»</b>.',on:(e,v)=>e==='field:partner'&&v},
  {t:'f-srok',say:'Выберите дату выполнения. Она не должна быть раньше даты заказа.',on:(e,v)=>e==='field:srok'&&v},
  {t:'f-prio',say:'Приоритет — <b>«Высокий»</b>.',on:'field:prio'},
  {t:'ftab-goods',say:'Откройте закладку <b>«Товары»</b>.',on:'ftab:goods',skip:()=>(S.ft[cur()]||'main')==='goods'},
  {t:'btn-addrow',say:'Нажмите <b>«Добавить»</b>.',on:'addrow'},
- {t:'tbl-rows',say:'<b>Поддон EUR 1200×800</b>, <b>50 шт.</b> по <b>1 450 ₽</b>.',on:'row:ok',hint:'Выберите номенклатуру, введите количество и подтвердите ввод.'},
+ {t:'tbl-rows',say:'<b>Конфеты «Ореховые», 200 г</b>, <b>50 коробок</b> по <b>450 ₽</b>.',on:'row:ok',hint:'Выберите номенклатуру, введите количество и подтвердите ввод.'},
  {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:'post:order'},
- {t:'ord-status',say:'Проверьте состояние заказа и сумму 72 500 ₽. Отгрузку оформим отдельным документом.',next:1}]},
-{id:'buy',title:'Потребность и закупка',desc:'отчёт и приобретение',time:'5 мин',recap:['Приняли от «ЛесПромТорга» 20 м³ пиломатериала на 280 000 ₽ и 10 м³ бруса на 150 000 ₽. Теперь на складе больше сырья, а поставщику мы должны за эту поставку 430 000 ₽.'],steps:[
+ {t:'ord-status',say:'Проверьте состояние заказа и сумму 22 500 ₽. Отгрузку оформим отдельным документом.',next:1}]},
+{id:'buy',title:'Потребность и закупка',desc:'отчёт и приобретение',time:'5 мин',recap:['Приняли 60 кг молочного шоколада на 48 000 ₽ и 30 кг ореховой пасты на 36 000 ₽. За эту поставку фабрика должна поставщику 84 000 ₽.'],steps:[
  {t:'sec-prod',say:'Откройте <b>«Производство»</b>.',on:'menu:prod',skip:onlyOn('rep:need')},
  {t:'lnk-rep-need',say:'Откройте <b>«Потребность в материалах»</b>.',on:'open:rep:need',skip:onlyOn('rep:need')},
- {t:'need-table',say:'Красным — нехватка пиломатериала и бруса.',next:1},
+ {t:'need-table',say:'Красным — нехватка шоколада и ореховой пасты.',next:1},
  {t:'sec-buy',say:'Откройте <b>«Закупки»</b>.',on:'menu:buy'},
  {t:'lnk-list-purchase',say:'Откройте <b>«Документы закупки»</b>.',on:'open:list:purchase'},
  {t:'btn-create',say:'Нажмите <b>«Создать»</b>.',on:'new:purchase'},
- {t:'f-partner',say:'Поставщик — <b>ООО «ЛесПромТорг»</b>.',on:(e,v)=>e==='field:partner'&&v},
+ {t:'f-partner',say:'Поставщик — <b>ООО «КондитерСнаб»</b>.',on:(e,v)=>e==='field:partner'&&v},
  {t:'btn-addrow',say:'Нажмите <b>«Добавить»</b>.',on:'addrow'},
- {t:'tbl-rows',say:'Добавьте две строки. Пиломатериал — 20 м³ по 14 000 ₽, брус — 10 м³ по 15 000 ₽.',on:(e,v)=>e==='row:ok'&&v>=2},
+ {t:'tbl-rows',say:'Добавьте две строки. Молочный шоколад — 60 кг по 800 ₽. Ореховая паста — 30 кг по 1 200 ₽.',on:(e,v)=>e==='row:ok'&&v>=2},
  {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:'post:purchase'},
  {t:'btn-dtkt',say:'Нажмите <b>«Проводки»</b>.',on:'movements'},
- {t:'mov-table',say:'По дебету счёта 10.01 мы записали поступление сырья, по кредиту 60.01 — долг поставщику. Сумма по обеим сторонам — 430 000 ₽.',next:1}]},
-{id:'cut',title:'Раскрой',desc:'заготовки на линии раскроя',time:'4 мин',recap:['Из 0,63 м³ бруса получили 300 шашек 145×145×78 мм. Брус списали со склада сырья, а шашки оприходовали на склад заготовок. Теперь их можно передать на сборку.'],steps:[
+ {t:'mov-table',say:'По дебету счёта 10.01 мы записали поступление сырья, по кредиту 60.01 — долг поставщику. Сумма по обеим сторонам — 84 000 ₽.',next:1}]},
+{id:'cut',title:'Приготовление начинки',desc:'выпуск начинки',time:'4 мин',recap:['Из 15 кг ореховой пасты и 5 кг молочного шоколада приготовили 20 кг начинки. Теперь она числится на складе полуфабрикатов.'],steps:[
  {t:'sec-prod',say:'Откройте <b>«Производство»</b>.',on:'menu:prod',skip:onlyOn('list:prod')},
  {t:'lnk-list-prod',say:'Откройте <b>«Этапы производства»</b>.',on:'open:list:prod',skip:onlyOn('list:prod')},
  {t:'btn-create',say:'Нажмите <b>«Создать»</b>.',on:'new:prod'},
- {t:'f-item',say:'Продукция — <b>Шашка 145×145×78</b>.',on:(e,v)=>e==='field:item'&&v},
+ {t:'f-item',say:'Продукция — <b>Начинка ореховая</b>.',on:(e,v)=>e==='field:item'&&v},
  {t:'f-uch',say:'Подразделение подставилось из спецификации.',next:1},
- {t:'f-qty',say:'Количество — <b>300</b>.',on:(e,v)=>e==='field:qty'&&v>0},
- {t:'mats-table',say:'Расход бруса по норме.',next:1},
+ {t:'f-qty',say:'Количество — <b>20 кг</b>.',on:(e,v)=>e==='field:qty'&&v>0},
+ {t:'mats-table',say:'Проверьте расход на партию. Нужно 5 кг шоколада и 15 кг ореховой пасты.',next:1},
  {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:'post:prod'},
 
  {t:'btn-dtkt',say:'Нажмите <b>«Проводки»</b>.',on:'movements'},
- {t:'mov-table',say:'Брус списан в производство, шашки поступили на склад заготовок.',next:1}]},
-{id:'prod',title:'Сборка на участке 10',desc:'выпуск поддонов',time:'5 мин',recap:['На участке 10 собрали 80 европоддонов по заказу ИП Орлова. На них ушло 880 досок, 720 шашек и 1 920 гвоздей. Поддоны поступили на склад готовой продукции.'],steps:[
- {say:'Соберём 80 поддонов для ИП Орлова на участке 10.',next:1},
+ {t:'mov-table',say:'Сырьё списали, на склад поступило 20 кг начинки.',next:1}]},
+{id:'prod',title:'Выпуск конфет',desc:'формование и упаковка',time:'5 мин',recap:['Выпустили 800 конфет для ИП Орлова и разложили их по 80 коробкам. На партию ушло 9,6 кг шоколада и 6,4 кг начинки. На склад передали 16 кг конфет.'],steps:[
+ {say:'ИП Орлов заказал 80 коробок конфет «Ореховые» по 200 г. Оформим выпуск партии.',next:1},
  {t:'sec-prod',say:'Откройте <b>«Производство»</b>.',on:'menu:prod',skip:onlyOn('list:prod')},
  {t:'lnk-list-prod',say:'Откройте <b>«Этапы производства»</b>.',on:'open:list:prod',skip:onlyOn('list:prod')},
  {t:'btn-create',say:'Нажмите <b>«Создать»</b>.',on:'new:prod'},
- {t:'f-item',say:'Продукция — <b>Поддон EUR 1200×800</b>.',on:(e,v)=>e==='field:item'&&v},
- {t:'f-uch',say:'Подразделение — участок 10.',next:1},
- {t:'f-qty',say:'Количество — <b>80</b>.',on:(e,v)=>e==='field:qty'&&v>0},
- {t:'mats-table',say:'На поддон: 11 досок, 9 шашек, 24 гвоздя.',next:1},
+ {t:'f-item',say:'Продукция — <b>Конфеты «Ореховые», 200 г</b>.',on:(e,v)=>e==='field:item'&&v},
+ {t:'f-uch',say:'Подразделение — кондитерский цех.',next:1},
+ {t:'f-qty',say:'Количество — <b>80 коробок</b>.',on:(e,v)=>e==='field:qty'&&v>0},
+ {t:'mats-table',say:'Проверьте расход на 80 коробок. Нужно 9,6 кг шоколада, 6,4 кг начинки и 80 коробок с вкладышами.',next:1},
  {t:'f-order',say:'Выберите заказ ИП Орлова.',on:(e,v)=>e==='field:order'&&v},
  {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:'post:prod'},
 
  {t:'btn-dtkt',say:'Нажмите <b>«Проводки»</b>.',on:'movements'},
- {t:'mov-table',say:'Заготовки и гвозди списаны, поддоны на складе готовой продукции.',next:1}]},
-{id:'ship',title:'Отгрузка',desc:'реализация по заказу',time:'4 мин',recap:['Отгрузили ИП Орлову 80 европоддонов на 118 400 ₽. В реализации использовали цену из заказа — 1 480 ₽ за штуку. Поддоны списали со склада, теперь ждём оплату.'],steps:[
+ {t:'mov-table',say:'Шоколад, начинку и упаковку списали. На склад поступили 80 коробок конфет.',next:1}]},
+{id:'ship',title:'Отгрузка',desc:'реализация по заказу',time:'4 мин',recap:['Отгрузили ИП Орлову 80 коробок конфет на 38 400 ₽. В реализации использовали цену из заказа — 480 ₽ за коробку. Конфеты списали со склада, теперь ждём оплату.'],steps:[
  {t:'sec-sales',say:'Откройте <b>«Продажи»</b>.',on:'menu:sales',skip:onlyOn('list:order')},
  {t:'lnk-list-order',say:'Откройте <b>«Заказы клиентов»</b>.',on:'open:list:order',skip:onlyOn('list:order')},
  {t:'list-table',say:'Откройте заказ <b>ИП Орлова</b>.',on:e=>e==='open:form:order'&&curObj()?.id===16},
  {t:'btn-based',say:'Нажмите <b>«Создать на основании»</b>.',on:'dd:based'},
  {t:'dd-sale',say:'Выберите <b>«Реализация товаров и услуг»</b>.',on:'based:sale'},
- {t:'tbl-rows',say:'Сверьте с заказом ОП00-000004. В реализации должно быть 80 поддонов по 1 480 ₽.',next:1},
+ {t:'tbl-rows',say:'Сверьте с заказом ОП00-000004. В реализации должно быть 80 коробок конфет по 480 ₽.',next:1},
  {t:'btn-post-close',say:'Нажмите <b>«Провести и закрыть»</b>.',on:'post:sale'},
  {t:'ord-status',say:'Заказ ждёт оплату.',next:1}]},
-{id:'pay',title:'Оплата и ОСВ',desc:'поступление денег',time:'5 мин',recap:['Получили от ИП Орлова 118 400 ₽. Деньги поступили на расчётный счёт, долг по заказу погашен. В оборотно-сальдовой ведомости мы сверили обороты по дебету и кредиту.'],steps:[
+{id:'pay',title:'Оплата и ОСВ',desc:'поступление денег',time:'5 мин',recap:['Получили от ИП Орлова 38 400 ₽. Деньги поступили на расчётный счёт, долг по заказу погашен. В оборотно-сальдовой ведомости мы сверили обороты по дебету и кредиту.'],steps:[
  {t:'sec-bank',say:'Откройте <b>«Казначейство»</b>.',on:'menu:bank',skip:onlyOn('list:payin')},
  {t:'lnk-list-payin',say:'Откройте <b>«Поступления безналичных ДС»</b>.',on:'open:list:payin',skip:onlyOn('list:payin')},
  {t:'btn-create',say:'Нажмите <b>«Создать»</b>.',on:'new:payin'},
  {t:'f-partner',say:'Плательщик — <b>ИП Орлов Н. П.</b>',on:(e,v)=>e==='field:partner'&&v},
  {t:'f-order',say:'Выберите заказ ОП00-000004.',on:(e,v)=>e==='field:order'&&v},
- {t:'btn-fill',say:'Нажмите <b>«По заказу»</b>. Сумма к оплате — 118 400 ₽.',on:(e,v)=>e==='field:sum'&&v>0},
+ {t:'btn-fill',say:'Нажмите <b>«По заказу»</b>. Сумма к оплате — 38 400 ₽.',on:(e,v)=>e==='field:sum'&&v>0},
  {t:'btn-post-close',say:'Нажмите <b>«Провести и закрыть»</b>.',on:'post:payin'},
  {t:'sec-sales',say:'Откройте <b>«Продажи»</b>.',on:'menu:sales'},
  {t:'lnk-list-order',say:'Откройте <b>«Заказы клиентов»</b>.',on:'open:list:order'},
@@ -689,12 +706,12 @@ const LESSONS=[
  {t:'rep-table',say:'Сравните итоговые обороты за период. Дебет — левая сторона проводки, кредит — правая. В каждой проводке суммы равны.',next:1}]}
 ];
 const assignment={
- order:{partner:3,prio:'Высокий',rows:[[9,50,1450]]},
- buy:{partner:1,rows:[[1,20,14000],[2,10,15000]]},
- cut:{item:7,uch:3,qty:300,order:null},
+ order:{partner:3,prio:'Высокий',rows:[[9,50,450]]},
+ buy:{partner:1,rows:[[1,60,800],[2,30,1200]]},
+ cut:{item:7,uch:3,qty:20,order:null},
  prod:{item:9,uch:7,qty:80,order:16},
- ship:{partner:6,order:16,rows:[[9,80,1480]]},
- pay:{partner:6,order:16,sum:118400}
+ ship:{partner:6,order:16,rows:[[9,80,480]]},
+ pay:{partner:6,order:16,sum:38400}
 };
 function lessonError(d,field){
  const id=LESSONS[L.li].id,a=assignment[id];
@@ -708,7 +725,7 @@ function lessonError(d,field){
  for(const [k,v] of Object.entries(a)){
   if(!check(k))continue;
   if(k==='rows'){
-   if(d.rows.length!==v.length)return id==='buy'?'Нужны две строки. Добавьте пиломатериал и брус по одной строке.':'В таблице должна быть одна строка с европоддонами.';
+   if(d.rows.length!==v.length)return id==='buy'?'Нужны две строки. Добавьте шоколад и ореховую пасту по одной строке.':'В таблице должна быть одна строка с конфетами «Ореховые».';
    for(const [product,q,p] of v){
     const row=d.rows.find(r=>r.item===product),name=item(product).name;
     if(!row)return 'Выберите «'+name+'».';
@@ -716,7 +733,7 @@ function lessonError(d,field){
     if(row.price!==p)return name+' — цена '+money(p)+' ₽.';
    }
   }else if(d[k]!==v){
-   return ({partner:'Выберите '+(ptn(a.partner)?.name||'контрагента')+'.',prio:'Укажите высокий приоритет.',item:'Выберите «'+(item(a.item)?.name||'')+'».',uch:'Укажите '+uchN(a.uch)+'.',qty:'Количество по заданию — '+a.qty+' шт.',order:v===null?'Оставьте заказ пустым.':'Выберите заказ ИП Орлова ОП00-000004.',sum:'По заказу требуется 118 400 ₽.'})[k];
+   return ({partner:'Выберите '+(ptn(a.partner)?.name||'контрагента')+'.',prio:'Укажите высокий приоритет.',item:'Выберите «'+(item(a.item)?.name||'')+'».',uch:'Укажите '+uchN(a.uch)+'.',qty:'Количество по заданию — '+a.qty+' '+item(a.item)?.unit+'.',order:v===null?'Оставьте заказ пустым.':'Выберите заказ ИП Орлова ОП00-000004.',sum:'По заказу требуется 38 400 ₽.'})[k];
   }
  }
  return ''
@@ -905,7 +922,7 @@ function pHome(){const{cost}=calc(),db=debts();let cash=1500000;S.docs.forEach(d
  <h3>Продажи</h3><ul>${td('Заказы: ожидается обеспечение',cnt('Ожидается обеспечение'),['todo','order|st|Ожидается обеспечение'])}${td('Заказы: готовы к отгрузке',cnt('Готов к отгрузке'),['todo','order|st|Готов к отгрузке'])}${td('Заказы: ожидается оплата',cnt('Ожидается оплата'),['todo','order|st|Ожидается оплата'])}${td('Просроченные заказы',over,['todo','order|srok|over'],1)}</ul>
  <h3>Производство и закупки</h3><ul>${td('Материалы с нехваткой по заказам',short,['open','rep:need'],1)}${td('Этапы производства',S.docs.filter(d=>d.kind==='prod'&&d.posted).length,['open','list:prod'])}${td('Непроведённые документы',drafts,null,1)}</ul>
  </section>
- <section><div class="kpis">${[['Деньги на расчётном счёте',cash],['Сырьё (пиломатериал, брус, гвозди)',val('Материал')],['Заготовки в кассетах',val('Полуфабрикат')],['Готовые поддоны',val('Продукция')],['Долг клиентов',rec]].map(([l,v])=>`<div class="kpi"><span>${l}</span><b>${money(v)} ₽</b></div>`).join('')}</div>
+ <section><div class="kpis">${[['Деньги на расчётном счёте',cash],['Сырьё и упаковка',val('Материал')],['Начинка на складе',val('Полуфабрикат')],['Готовые конфеты',val('Продукция')],['Долг клиентов',rec]].map(([l,v])=>`<div class="kpi"><span>${l}</span><b>${money(v)} ₽</b></div>`).join('')}</div>
  <div class="box"><h2>Создать</h2><div class="quick">${['order','purchase','prod','sale','payin'].map(k=>`<button class="b" data-a="new" data-v="${k}">${I.add}${K[k].t}</button>`).join('')}</div></div>
  </section></div>`}
 function pList(k){const m=K[k],q=S.q.toLowerCase(),f=S.f;
@@ -916,7 +933,7 @@ function pList(k){const m=K[k],q=S.q.toLowerCase(),f=S.f;
  :k==='specs'?[['Ресурсная спецификация',o=>'Основная: '+esc(item(o.id).name),'k'],['Подразделение',o=>esc(uchN(SPEC[o.id].uch))],['Материалов',o=>sp(o.id).length,'n']]
  :k==='uch'?[['Наименование',o=>esc(o.name),'k'],['Оборудование',o=>esc(o.eq)],['Выпуск в ERP',o=>o.prod?'да':'']]
  :k==='order'?[['Номер',o=>esc(o.num),'k'],['Дата',o=>esc(o.date.split(' ')[0])],['Сумма',o=>money(total(o)),'n'],['Клиент',pn],['Текущее состояние',o=>{const i=oi(o);return`<span class="${i.overdue?'red':''}">${i.state}</span>`}],['Срок выполнения',o=>`<span class="${oi(o).overdue?'red':''}">${fmtD(o.srok)}</span>`],['Приоритет',o=>esc(o.prio)],['Менеджер',o=>esc(o.mgr)]]
- :k==='purchase'?[['Номер',o=>esc(o.num),'k'],['Дата',o=>esc(o.date.split(' ')[0])],['Сумма',o=>money(total(o)),'n'],['Поставщик',pn],['Склад',()=>'Склад пиломатериалов']]
+ :k==='purchase'?[['Номер',o=>esc(o.num),'k'],['Дата',o=>esc(o.date.split(' ')[0])],['Сумма',o=>money(total(o)),'n'],['Поставщик',pn],['Склад',()=>'Склад сырья и упаковки']]
  :k==='prod'?[['Номер',o=>esc(o.num),'k'],['Дата',o=>esc(o.date.split(' ')[0])],['Подразделение',o=>esc(uchN(o.uch))],['Продукция',o=>esc(item(o.item)?.name||'')],['Количество',o=>fq(o.qty),'n'],['Заказ клиента',on]]
  :k==='sale'?[['Номер',o=>esc(o.num),'k'],['Дата',o=>esc(o.date.split(' ')[0])],['Сумма',o=>money(total(o)),'n'],['Клиент',pn],['Заказ клиента',on]]
  :[['Номер',o=>esc(o.num),'k'],['Дата',o=>esc(o.date.split(' ')[0])],['Сумма',o=>money(o.sum),'n'],['Плательщик',pn],['Назначение платежа',o=>esc(o.note)]];
@@ -937,7 +954,7 @@ function pCat(o,k){const k2='form:'+k+':'+o.id;
  if(k==='specs'){const{cost}=calc();let t=0;const s=SPEC[o.id];return fh(k2)+`<div class="ost">Подразделение: <button class="lnkb" data-a="open" data-v="form:uch:${s.uch}">${esc(uchN(s.uch))}</button><span>Выход: 1 ${esc(item(o.id).unit)}</span></div>${s.note?`<p class="note" style="margin-top:0">${esc(s.note)}</p>`:''}<div class="tph"><b>Материалы и работы</b></div><div class="scroll"><table class="grid"><thead><tr><th>Номенклатура</th><th>Вид</th><th class="n">Количество</th><th>Ед.</th><th class="n">Себестоимость ед.</th><th class="n">Сумма</th></tr></thead><tbody>${s.rows.map(([m,n])=>{const c=n*cost(m);t+=c;return`<tr><td><button class="lnkb" data-a="open" data-v="form:${SPEC[m]?'specs':'items'}:${m}">${esc(item(m).name)}</button></td><td>${esc(item(m).type)}</td><td class="n">${fq(n)}</td><td>${esc(item(m).unit)}</td><td class="n">${money(cost(m))}</td><td class="n">${money(c)}</td></tr>`}).join('')}</tbody></table></div><div class="tot">Плановая себестоимость 1 ${esc(item(o.id).unit)}: <b>${money(t)}</b> ₽</div>`}
  if(k==='uch'){const pr=Object.keys(SPEC).filter(id=>SPEC[id].uch===o.id);return fh(k2)+`<div class="fg2"><div>${fr('Наименование',`<input class="ro" readonly value="${esc(o.name)}" aria-label="Наименование">`)}${fr('Оборудование',`<input class="ro" readonly value="${esc(o.eq)}" aria-label="Оборудование">`)}${fr('Организация',`<input class="ro" readonly value="${esc(ORG)}" aria-label="Организация">`)}</div></div><div class="card"><p>${esc(o.d)}</p>${pr.length?`<p><b>Выпускает по ресурсным спецификациям:</b> ${pr.map(id=>`<button class="lnkb" data-a="open" data-v="form:specs:${id}">${esc(item(+id).name)}</button>`).join(', ')}</p>`:'<p class="note">Выпуск в ERP не оформляется.</p>'}</div>`}
  const tb=`<div class="tb"><button class="b pri" data-a="save" data-v="1" data-t="btn-post-close">Записать и закрыть</button><button class="b" data-a="save" data-t="btn-save">Записать</button></div>`;
- if(k==='items')return fh(k2)+tb+`<div class="fg2"><div>${fr('Наименование',`<input id="f1" data-f="name" required value="${esc(o.name)}" autocomplete="off">`,'f1')}${fr('Артикул',`<input id="f2" data-f="art" value="${esc(o.art)}">`,'f2')}${fr('Вид номенклатуры',`<select id="f3" data-f="type">${sopts(['Материал','Полуфабрикат','Продукция'],o.type)}</select>`,'f3')}${fr('Единица измерения',`<select id="f4" data-f="unit">${sopts(['шт','м³','кг','м'],o.unit)}</select>`,'f4')}${fr('Цена продажи, ₽',`<input id="f5" data-f="price" data-n class="num" inputmode="decimal" value="${o.price||''}">`,'f5')}</div><div>${SPEC[o.id]?`<p>Задана <button class="lnkb" data-a="open" data-v="form:specs:${o.id}">ресурсная спецификация</button>.</p>`:''}${!o.isNew?`<p class="note">Остаток на складе «${esc(WH[o.type])}»: ${fq(stockQ(o.id))} ${esc(o.unit)}</p>`:''}</div></div>${msgs()}`;
+ if(k==='items')return fh(k2)+tb+`<div class="fg2"><div>${fr('Наименование',`<input id="f1" data-f="name" required value="${esc(o.name)}" autocomplete="off">`,'f1')}${fr('Артикул',`<input id="f2" data-f="art" value="${esc(o.art)}">`,'f2')}${fr('Вид номенклатуры',`<select id="f3" data-f="type">${sopts(['Материал','Полуфабрикат','Продукция'],o.type)}</select>`,'f3')}${fr('Единица измерения',`<select id="f4" data-f="unit">${sopts(['шт','кор.','кг','г'],o.unit)}</select>`,'f4')}${fr('Цена продажи, ₽',`<input id="f5" data-f="price" data-n class="num" inputmode="decimal" value="${o.price||''}">`,'f5')}</div><div>${SPEC[o.id]?`<p>Задана <button class="lnkb" data-a="open" data-v="form:specs:${o.id}">ресурсная спецификация</button>.</p>`:''}${!o.isNew?`<p class="note">Остаток на складе «${esc(WH[o.type])}»: ${fq(stockQ(o.id))} ${esc(o.unit)}</p>`:''}</div></div>${msgs()}`;
  return fh(k2)+tb+`<div class="fg2"><div>${fr('Наименование',`<input id="f1" data-f="name" required value="${esc(o.name)}" autocomplete="off">`,'f1')}${fr('ИНН',`<input id="f2" data-f="inn" inputmode="numeric" value="${esc(o.inn)}">`,'f2')}${fr('Вид отношений',`<select id="f3" data-f="role">${sopts(['Клиент','Поставщик','Клиент и поставщик'],o.role)}</select>`,'f3')}</div></div>${msgs()}`}
 function rowsTable(o){const m=K[o.kind],stk=o.kind!=='purchase',list=S.items.filter(x=>!x.isNew&&m.rows.includes(x.type));
  return`<div class="tp"><div class="tph"><b>Товары</b><button class="b" data-a="addrow" data-t="btn-addrow">${I.add}Добавить</button>${o.kind==='sale'?`<span class="actionDrop" style="position:relative"><button class="b ${S.dd==='fill'?'on':''}" data-a="dd" data-v="fill">Заполнить <span class="ar">▼</span></button>${S.dd==='fill'?'<div class="dd"><button data-a="fill">По заказу клиента</button></div>':''}</span>`:''}<span class="per">${o.rows.length} стр.</span></div>
@@ -959,9 +976,9 @@ function pDoc(o){const m=K[o.kind],k2=cur();
   const tabs=`<div class="ftabs">${[['main','Основное'],['goods',`Товары (${o.rows.length})`],['add','Дополнительно']].map(([v,n])=>`<button class="${ft===v?'on':''}" data-a="ftab" data-v="${v}" data-t="ftab-${v}">${n}</button>`).join('')}</div>`;
   const body=ft==='main'?`<div class="fg2"><div>${pt(['Клиент'])}${fr('Склад',whSel('Склад готовой продукции'))}${fr('Срок выполнения',`<input id="fd" type="date" data-f="srok" data-t="f-srok" required value="${esc(o.srok)}">`,'fd')}${fr('Сумма документа',`<input class="ro num" readonly value="${money(i.tot)}" aria-label="Сумма документа">`)}</div><div>${nd}${fr('Приоритет',`<select id="fpr" data-f="prio" data-t="f-prio">${sopts(PRIO,o.prio)}</select>`,'fpr')}${fr('Менеджер',`<select id="fm" data-f="mgr">${sopts(MGR,o.mgr)}</select>`,'fm')}${fr('Организация',`<input class="ro" readonly value="${esc(ORG)}" aria-label="Организация">`)}</div></div>`
    :ft==='goods'?rowsTable(o):`<div class="fg2"><div>${fr('Подразделение',`<input class="ro" readonly value="Отдел продаж" aria-label="Подразделение">`)}${fr('Способ доставки',`<input class="ro" readonly value="Самовывоз со склада готовой продукции" aria-label="Способ доставки">`)}</div></div>`;
-  return fh(k2)+tb+(o.posted?`<div class="ost" data-t="ord-status">Текущее состояние: <b class="${i.overdue?'red':''}">${i.state}</b>${i.overdue?'<b class="red">срок выполнения истёк</b>':''}<span>Отгружено ${fq(i.shipped)} из ${fq(i.ordered)} шт</span><span>Оплачено ${money(i.paid)} из ${money(i.tot)} ₽</span></div>`:`<div class="ost" data-t="ord-status">Заказ не проведён — состояние появится после проведения.</div>`)+tabs+body+bottom(o)+msgs()}
+  return fh(k2)+tb+(o.posted?`<div class="ost" data-t="ord-status">Текущее состояние: <b class="${i.overdue?'red':''}">${i.state}</b>${i.overdue?'<b class="red">срок выполнения истёк</b>':''}<span>Отгружено ${fq(i.shipped)} из ${fq(i.ordered)} кор.</span><span>Оплачено ${money(i.paid)} из ${money(i.tot)} ₽</span></div>`:`<div class="ost" data-t="ord-status">Заказ не проведён — состояние появится после проведения.</div>`)+tabs+body+bottom(o)+msgs()}
  const st=o.isNew?'':`<div class="ost"><b style="color:${o.posted?'var(--grn)':'var(--mute)'}">${o.posted?'Проведён':'Не проведён'}</b>${o.order&&doc(o.order)?`<span>Основание: <button class="lnkb" data-a="open" data-v="form:order:${o.order}">заказ ${esc(doc(o.order).num)}</button></span>`:''}</div>`;
- if(o.kind==='purchase')return fh(k2)+tb+st+`<div class="fg2"><div>${pt(['Поставщик'])}${fr('Склад',whSel('Склад пиломатериалов'))}</div><div>${nd}${fr('Организация',`<input class="ro" readonly value="${esc(ORG)}" aria-label="Организация">`)}</div></div>`+rowsTable(o)+bottom(o)+msgs();
+ if(o.kind==='purchase')return fh(k2)+tb+st+`<div class="fg2"><div>${pt(['Поставщик'])}${fr('Склад',whSel('Склад сырья и упаковки'))}</div><div>${nd}${fr('Организация',`<input class="ro" readonly value="${esc(ORG)}" aria-label="Организация">`)}</div></div>`+rowsTable(o)+bottom(o)+msgs();
  if(o.kind==='sale')return fh(k2)+tb+st+`<div class="fg2"><div>${pt(['Клиент'])}${fr('Заказ клиента',ordSel(pOrders),'fo')}${fr('Склад',whSel('Склад готовой продукции'))}</div><div>${nd}${fr('Организация',`<input class="ro" readonly value="${esc(ORG)}" aria-label="Организация">`)}</div></div>`+rowsTable(o)+bottom(o)+msgs();
  if(o.kind==='payin')return fh(k2)+tb+st+`<div class="fg2"><div>${pt(['Клиент'])}${fr('Заказ клиента',ordSel(pOrders),'fo')}${fr('Сумма, ₽',`<div class="pair"><input id="fs" data-f="sum" data-n data-t="f-sum" class="num" inputmode="decimal" value="${o.sum||''}"><button class="b" data-a="bysum" data-t="btn-fill">По заказу</button></div>`,'fs')}${fr('Назначение',`<input id="fn" data-f="note" value="${esc(o.note)}">`,'fn')}</div><div>${nd}${fr('Банковский счёт',`<input class="ro" readonly value="40702810400000067891, АО «Учебный банк»" aria-label="Банковский счёт">`)}</div></div>`+bottom(o)+msgs();
  const prods=S.items.filter(x=>SPEC[x.id]&&!x.isNew);
@@ -994,7 +1011,7 @@ function learn(){const n=LESSONS.filter(l=>P.done[l.id]).length,first=LESSONS.fi
  <details class="gl"><summary>Термины</summary><dl><dt>Ресурсная спецификация</dt><dd>Нормы материалов на единицу продукции.</dd><dt>Этап производства</dt><dd>Списание материалов и выпуск продукции.</dd><dt>Проведение</dt><dd>Документ меняет остатки и формирует проводки.</dd><dt>Дебет (Дт) и кредит (Кт)</dt><dd>Две стороны бухгалтерской записи. Например, при оплате по дебету счёта 51 отражаем поступление денег, по кредиту 62.01 — уменьшение долга клиента.</dd><dt>ОСВ</dt><dd>Остатки и обороты по счетам.</dd></dl></details>
  <div class="lf"><button class="lnk" data-a="reset">Сбросить учебную базу</button></div>`}
 function modal(){const m=S.modal;if(!m)return'';
- if(m.type==='welcome')return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>Учебная база ОПП</h2><p>В первом уроке найдём заказ клиента и проверим состав заказа.</p><div class="ha"><button class="b pri" data-a="wstart">Начать первый урок</button><button class="b" data-a="wclose">Открыть базу</button></div></div></div></div></div>`;
+ if(m.type==='welcome')return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>Производство конфет</h2><p>В первом уроке найдём заказ клиента и проверим состав заказа.</p><div class="ha"><button class="b pri" data-a="wstart">Начать первый урок</button><button class="b" data-a="wclose">Открыть базу</button></div></div></div></div></div>`;
  if(m.type==='done'){const l=LESSONS[m.li],nx=LESSONS[m.li+1];return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>${l.title}</h2><p>${l.recap[0]}</p>
   <div class="ha">${nx?`<button class="b pri" data-a="start" data-v="${m.li+1}">Следующий: ${nx.title}</button>`:''}<button class="b" data-a="mclose">${nx?'Позже':'Закрыть'}</button></div></div></div></div></div>`}
  if(m.type==='reset')return`<div class="ov"><div class="dlg"><div class="dh">Сброс учебной базы<button class="x" data-a="mclose" aria-label="Закрыть">×</button></div><div class="db"><p>Созданные документы будут удалены.</p><div class="ha"><button class="b pri" data-a="resetok">Сбросить</button><button class="b" data-a="mclose">Отмена</button></div></div></div></div>`;
