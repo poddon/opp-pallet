@@ -461,6 +461,7 @@ html,html:fullscreen{background:#fff}
 .bookNote{background:#fffae7;border-left:3px solid #e6b600;padding:9px 12px;line-height:1.45;font-size:14px;margin:8px 0}
 @media(max-width:500px){.sides{grid-template-columns:1fr}.sides section+section{border:0;border-top:1px solid #ddd}.sides section{padding:7px 9px}.sides small{display:inline}.sides b{display:inline;margin-right:6px}.sides div{margin-top:3px}}
 </style>
+<style>#modal .ha .b:disabled{background:#eee;border-color:#ccc;color:#777;cursor:default}</style>
 <aside id="learn" aria-label="Обучение"></aside>
 <div id="ring" hidden></div>
 <div id="hint" hidden role="dialog" aria-live="polite"></div>
@@ -786,8 +787,46 @@ function fire(e,v){
 }
 function skipAhead(){const ss=LESSONS[L.li].steps;while(L.si<ss.length&&ss[L.si].skip&&ss[L.si].skip())L.si++}
 function next(){L.si++;L.more=false;L.scrolled=false;$('#toast').hidden=true;skipAhead();if(L.si>=LESSONS[L.li].steps.length){finish();return}soft()}
-function finish(){const li=L.li;P.done[LESSONS[li].id]=true;L=null;S.modal={type:'done',li};save();render()}
-function startLesson(li){S.modal=null;S.menu=null;S.dd=null;S.f={};L={li,si:0,from:LOG.length,more:false};skipAhead();if(innerWidth<=1100)P.lp=false;render()}
+let recapClock=0,recapStart=null;
+const recapLocked=()=>S.modal?.type==='done'&&!!P.reading;
+function updateRecap(){
+ if(!recapLocked())return;
+ const now=performance.now(),r=P.reading;
+ if(recapStart!==null)r.left=Math.max(0,r.left-(now-recapStart));
+ recapStart=document.hidden?null:now;
+ const label=$('#recapTime');
+ if(label)label.textContent='Прочитайте итог урока. Осталось '+Math.ceil(r.left/1000)+' с';
+ if(r.left<=0){
+  clearInterval(recapClock);recapStart=null;
+  P.done[r.id]=true;delete P.reading;save();render()
+ }
+}
+function beginRecap(li){
+ clearInterval(recapClock);
+ L=null;S.menu=null;S.dd=null;S.modal={type:'done',li};
+ save();render();recapStart=null;updateRecap();
+ recapClock=setInterval(updateRecap,100)
+}
+function finish(){
+ const li=L.li;
+ P.reading={id:LESSONS[li].id,left:15000};
+ beginRecap(li)
+}
+function pauseRecap(){
+ if(!recapLocked())return;
+ updateRecap();recapStart=null;save()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseRecap();else updateRecap()});
+addEventListener('pagehide',pauseRecap);
+addEventListener('pageshow',updateRecap);
+function blockRecap(e){
+ if(!recapLocked())return;
+ e.preventDefault();e.stopImmediatePropagation()
+}
+document.addEventListener('click',blockRecap,true);
+document.addEventListener('dblclick',blockRecap,true);
+document.addEventListener('keydown',e=>{if(['Escape','Enter',' ','Tab'].includes(e.key))blockRecap(e)},true);
+function startLesson(li){if(recapLocked())return;S.modal=null;S.menu=null;S.dd=null;S.f={};L={li,si:0,from:LOG.length,more:false};skipAhead();if(innerWidth<=1100)P.lp=false;render()}
 const soft=()=>{$('#learn').innerHTML=learn();sched()};
 
 /* ---------- действия ---------- */
@@ -878,7 +917,7 @@ const A={
  bysum:()=>{const o=curObj();if(!o.partner){S.msgs=[{e:1,t:'Сначала заполните поле «Плательщик»'}];render();return}
   if(o.order){const i=oi(doc(o.order));o.sum=Math.max(0,Math.round((i.tot-i.paid)*100)/100)}else o.sum=Math.max(0,Math.round(((debts()[o.partner]||{}).c||0)*100)/100);unpost(o);render();fire('field:sum',o.sum);save()},
  msgclose:()=>{S.msgs=[];render()},
- mclose:()=>{S.modal=null;render()},
+ mclose:()=>{if(recapLocked())return;S.modal=null;render()},
  gen:()=>{render();toast('Отчёт сформирован')},
  toast:v=>toast(v),
  bell:()=>{open('list:order');S.f={srok:'over'};render()},
@@ -1063,8 +1102,8 @@ function explainEntries(d,cost,en){
 }
 function modal(){const m=S.modal;if(!m)return'';
  if(m.type==='welcome')return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>Производство конфет</h2><p>В первом уроке найдём заказ клиента и проверим состав заказа.</p><div class="ha"><button class="b pri" data-a="wstart">Начать первый урок</button><button class="b" data-a="wclose">Открыть базу</button></div></div></div></div></div>`;
- if(m.type==='done'){const l=LESSONS[m.li],nx=LESSONS[m.li+1];return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>${l.title}</h2><p>${l.recap[0]}</p>
-  <div class="ha">${nx?`<button class="b pri" data-a="start" data-v="${m.li+1}">Следующий: ${nx.title}</button>`:''}<button class="b" data-a="mclose">${nx?'Позже':'Закрыть'}</button></div></div></div></div></div>`}
+ if(m.type==='done'){const l=LESSONS[m.li],nx=LESSONS[m.li+1],lock=recapLocked()?'disabled':'';return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>${l.title}</h2><p>${l.recap[0]}</p>${lock?'<div id="recapTime" role="timer" style="font-size:13px;color:#614f12;background:#fff6ce;padding:8px 10px;font-variant-numeric:tabular-nums"></div>':''}
+  <div class="ha">${nx?`<button class="b pri" ${lock} data-a="start" data-v="${m.li+1}">Следующий: ${nx.title}</button>`:''}<button class="b" ${lock} data-a="mclose">${nx?'Позже':'Закрыть'}</button></div></div></div></div></div>`}
  if(m.type==='reset')return`<div class="ov"><div class="dlg"><div class="dh">Сброс учебной базы<button class="x" data-a="mclose" aria-label="Закрыть">×</button></div><div class="db"><p>Созданные документы будут удалены.</p><div class="ha"><button class="b pri" data-a="resetok">Сбросить</button><button class="b" data-a="mclose">Отмена</button></div></div></div></div>`;
  if(m.type==='mov'){
   const d=doc(m.id),{cost}=calc();
@@ -1181,8 +1220,9 @@ document.addEventListener('click',enterERP,true);
 document.addEventListener('fullscreenchange',screenChanged);
 document.addEventListener('webkitfullscreenchange',screenChanged);
 
-if(!P.seen)S.modal={type:'welcome'};
-render();
+const readingIndex=LESSONS.findIndex(l=>l.id===P.reading?.id);
+if(readingIndex>=0&&P.reading.left>0)beginRecap(readingIndex);
+else{if(!P.seen)S.modal={type:'welcome'};render()}
 }
 
 </script>
