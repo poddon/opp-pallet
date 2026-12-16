@@ -428,7 +428,7 @@ function seed(){return{
   {id:7,name:'Шашка 145×145×78',art:'ПФ-0004',type:'Полуфабрикат',unit:'шт',price:0},
   {id:8,name:'Шашка 145×100×78',art:'ПФ-0005',type:'Полуфабрикат',unit:'шт',price:0},
   {id:9,name:'Поддон EUR 1200×800',art:'ГП-0001',type:'Продукция',unit:'шт',price:1450}],
- partners:[{id:1,name:'ООО «ЛесПромТорг»',inn:'1650234509',role:'Поставщик'},{id:2,name:'ООО «Метизы-Поволжье»',inn:'1659098712',role:'Поставщик'},{id:3,name:'ООО «СеверТрансЛогистик»',inn:'7814456321',role:'Клиент'},{id:4,name:'АО «Молочный двор»',inn:'1646118730',role:'Клиент'},{id:5,name:'ООО «СтройБаза»',inn:'1658877001',role:'Клиент'},{id:6,name:'ИП Гордеев Н. П.',inn:'165301928374',role:'Клиент'}],
+ partners:[{id:1,name:'ООО «ЛесПромТорг»',inn:'1650234509',role:'Поставщик'},{id:2,name:'ООО «Метизы-Поволжье»',inn:'1659098712',role:'Поставщик'},{id:3,name:'ООО «СеверТрансЛогистик»',inn:'7814456321',role:'Клиент'},{id:4,name:'АО «Молочный двор»',inn:'1646118730',role:'Клиент'},{id:5,name:'ООО «СтройБаза»',inn:'1658877001',role:'Клиент'},{id:6,name:'ИП Орлов Н. П.',inn:'165301928374',role:'Клиент'}],
  docs:[
   {id:1,kind:'purchase',num:'ПТ00-000001',date:'01.11.2026 9:12:40',partner:1,rows:[{item:1,qty:30,price:14000},{item:2,qty:8,price:15000}],posted:true},
   {id:2,kind:'purchase',num:'ПТ00-000002',date:'03.11.2026 11:05:13',partner:2,rows:[{item:3,qty:20000,price:0.9}],posted:true},
@@ -452,6 +452,11 @@ function seed(){return{
 
 const DBK='opp-erp-db-v2';
 let S=ls.get(DBK)||seed();
+const demoClient=S.partners.find(p=>p.id===6&&p.inn==='165301928374');
+if(demoClient&&demoClient.name==='ИП Гордеев Н. П.'){
+ demoClient.name='ИП Орлов Н. П.';
+ ls.set(DBK,S);
+}
 let P=ls.get('opp-erp-progress-v2')||{done:{},seen:false,lp:innerWidth>1200};
 let L=null,LOG=[],hkey='',toastT=0;
 Object.assign(S,{menu:null,modal:null,msgs:[],sel:null,q:'',dd:null});S.f=S.f||{};S.stars=S.stars||{};S.hist=S.hist||[];S.ft=S.ft||{};
@@ -546,8 +551,8 @@ const LESSONS=[
 
  {t:'btn-dtkt',say:'Нажмите <b>«Проводки»</b>.',on:'movements'},
  {t:'mov-table',say:'Брус списан в производство, шашки поступили на склад заготовок.',next:1}]},
-{id:'prod',title:'Сборка на участке 10',desc:'выпуск поддонов',time:'5 мин',recap:['На участке 10 собрали 80 европоддонов по заказу ИП Гордеева. На них ушло 880 досок, 720 шашек и 1 920 гвоздей. Поддоны поступили на склад готовой продукции.'],steps:[
- {say:'Соберём 80 поддонов для ИП Гордеева на участке 10.',next:1},
+{id:'prod',title:'Сборка на участке 10',desc:'выпуск поддонов',time:'5 мин',recap:['На участке 10 собрали 80 европоддонов по заказу ИП Орлова. На них ушло 880 досок, 720 шашек и 1 920 гвоздей. Поддоны поступили на склад готовой продукции.'],steps:[
+ {say:'Соберём 80 поддонов для ИП Орлова на участке 10.',next:1},
  {t:'sec-prod',say:'Откройте <b>«Производство»</b>.',on:'menu:prod',skip:onlyOn('list:prod')},
  {t:'lnk-list-prod',say:'Откройте <b>«Этапы производства»</b>.',on:'open:list:prod',skip:onlyOn('list:prod')},
  {t:'btn-create',say:'Нажмите <b>«Создать»</b>.',on:'new:prod'},
@@ -555,31 +560,31 @@ const LESSONS=[
  {t:'f-uch',say:'Подразделение — участок 10.',next:1},
  {t:'f-qty',say:'Количество — <b>80</b>.',on:(e,v)=>e==='field:qty'&&v>0},
  {t:'mats-table',say:'На поддон: 11 досок, 9 шашек, 24 гвоздя.',next:1},
- {t:'f-order',say:'Выберите заказ ИП Гордеева.',on:(e,v)=>e==='field:order'&&v},
+ {t:'f-order',say:'Выберите заказ ИП Орлова.',on:(e,v)=>e==='field:order'&&v},
  {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:'post:prod'},
 
  {t:'btn-dtkt',say:'Нажмите <b>«Проводки»</b>.',on:'movements'},
  {t:'mov-table',say:'Заготовки и гвозди списаны, поддоны на складе готовой продукции.',next:1}]},
-{id:'ship',title:'Отгрузка',desc:'реализация по заказу',time:'4 мин',recap:['Отгрузили ИП Гордееву 80 европоддонов на 118 400 ₽. В реализации использовали цену из заказа — 1 480 ₽ за штуку. Поддоны списали со склада, теперь ждём оплату.'],steps:[
+{id:'ship',title:'Отгрузка',desc:'реализация по заказу',time:'4 мин',recap:['Отгрузили ИП Орлову 80 европоддонов на 118 400 ₽. В реализации использовали цену из заказа — 1 480 ₽ за штуку. Поддоны списали со склада, теперь ждём оплату.'],steps:[
  {t:'sec-sales',say:'Откройте <b>«Продажи»</b>.',on:'menu:sales',skip:onlyOn('list:order')},
  {t:'lnk-list-order',say:'Откройте <b>«Заказы клиентов»</b>.',on:'open:list:order',skip:onlyOn('list:order')},
- {t:'list-table',say:'Откройте заказ <b>ИП Гордеева</b>.',on:e=>e==='open:form:order'&&curObj()?.id===16},
+ {t:'list-table',say:'Откройте заказ <b>ИП Орлова</b>.',on:e=>e==='open:form:order'&&curObj()?.id===16},
  {t:'btn-based',say:'Нажмите <b>«Создать на основании»</b>.',on:'dd:based'},
  {t:'dd-sale',say:'Выберите <b>«Реализация товаров и услуг»</b>.',on:'based:sale'},
  {t:'tbl-rows',say:'Сверьте с заказом ОП00-000004. В реализации должно быть 80 поддонов по 1 480 ₽.',next:1},
  {t:'btn-post-close',say:'Нажмите <b>«Провести и закрыть»</b>.',on:'post:sale'},
  {t:'ord-status',say:'Заказ ждёт оплату.',next:1}]},
-{id:'pay',title:'Оплата и ОСВ',desc:'поступление денег',time:'5 мин',recap:['Получили от ИП Гордеева 118 400 ₽. Деньги поступили на расчётный счёт, долг по заказу погашен. В оборотно-сальдовой ведомости мы сверили обороты по дебету и кредиту.'],steps:[
+{id:'pay',title:'Оплата и ОСВ',desc:'поступление денег',time:'5 мин',recap:['Получили от ИП Орлова 118 400 ₽. Деньги поступили на расчётный счёт, долг по заказу погашен. В оборотно-сальдовой ведомости мы сверили обороты по дебету и кредиту.'],steps:[
  {t:'sec-bank',say:'Откройте <b>«Казначейство»</b>.',on:'menu:bank',skip:onlyOn('list:payin')},
  {t:'lnk-list-payin',say:'Откройте <b>«Поступления безналичных ДС»</b>.',on:'open:list:payin',skip:onlyOn('list:payin')},
  {t:'btn-create',say:'Нажмите <b>«Создать»</b>.',on:'new:payin'},
- {t:'f-partner',say:'Плательщик — <b>ИП Гордеев Н. П.</b>',on:(e,v)=>e==='field:partner'&&v},
+ {t:'f-partner',say:'Плательщик — <b>ИП Орлов Н. П.</b>',on:(e,v)=>e==='field:partner'&&v},
  {t:'f-order',say:'Выберите заказ ОП00-000004.',on:(e,v)=>e==='field:order'&&v},
  {t:'btn-fill',say:'Нажмите <b>«По заказу»</b>. Сумма к оплате — 118 400 ₽.',on:(e,v)=>e==='field:sum'&&v>0},
  {t:'btn-post-close',say:'Нажмите <b>«Провести и закрыть»</b>.',on:'post:payin'},
  {t:'sec-sales',say:'Откройте <b>«Продажи»</b>.',on:'menu:sales'},
  {t:'lnk-list-order',say:'Откройте <b>«Заказы клиентов»</b>.',on:'open:list:order'},
- {t:'list-table',say:'Заказ ИП Гордеева — «Готов к закрытию».',next:1},
+ {t:'list-table',say:'Заказ ИП Орлова — «Готов к закрытию».',next:1},
  {t:'sec-reg',say:'Откройте <b>«Регламентированный учёт»</b>.',on:'menu:reg'},
  {t:'lnk-rep-osv',say:'Откройте <b>«Оборотно-сальдовая ведомость»</b>.',on:'open:rep:osv'},
  {t:'rep-table',say:'Сравните итоговые обороты за период. Дебет — левая сторона проводки, кредит — правая. В каждой проводке суммы равны.',next:1}]}
@@ -612,7 +617,7 @@ function lessonError(d,field){
     if(row.price!==p)return name+' — цена '+money(p)+' ₽.';
    }
   }else if(d[k]!==v){
-   return ({partner:'Выберите '+(ptn(a.partner)?.name||'контрагента')+'.',prio:'Укажите высокий приоритет.',item:'Выберите «'+(item(a.item)?.name||'')+'».',uch:'Укажите '+uchN(a.uch)+'.',qty:'Количество по заданию — '+a.qty+' шт.',order:v===null?'Оставьте заказ пустым.':'Выберите заказ ИП Гордеева ОП00-000004.',sum:'По заказу требуется 118 400 ₽.'})[k];
+   return ({partner:'Выберите '+(ptn(a.partner)?.name||'контрагента')+'.',prio:'Укажите высокий приоритет.',item:'Выберите «'+(item(a.item)?.name||'')+'».',uch:'Укажите '+uchN(a.uch)+'.',qty:'Количество по заданию — '+a.qty+' шт.',order:v===null?'Оставьте заказ пустым.':'Выберите заказ ИП Орлова ОП00-000004.',sum:'По заказу требуется 118 400 ₽.'})[k];
   }
  }
  return ''
@@ -726,7 +731,7 @@ const A={
  new:v=>newObj(v),
  todo:v=>{const[k,key,val]=v.split('|');open('list:'+k);S.f={[key]:val};render()},
  copy:()=>{const p=(S.sel||'').split(':');const o=p[0]==='form'&&get(p[1],+p[2]);if(!o||!o.kind){toast('Выделите документ в списке');return}const{id,num,date,posted,isNew,...rest}=o;newObj(o.kind,JSON.parse(JSON.stringify(rest)))},
- row:v=>{if(L&&LESSONS[L.li].id==='ship'&&LESSONS[L.li].steps[L.si].t==='list-table'&&v!=='form:order:16')return toast('Откройте заказ ОП00-000004 для ИП Гордеева');if(S.sel===v)open(v);else{S.sel=v;render()}},
+ row:v=>{if(L&&LESSONS[L.li].id==='ship'&&LESSONS[L.li].steps[L.si].t==='list-table'&&v!=='form:order:16')return toast('Откройте заказ ОП00-000004 для ИП Орлова');if(S.sel===v)open(v);else{S.sel=v;render()}},
  pg:v=>moveSel(v),
  fclr:v=>{S.f[v]='';render();fire('filter:'+v,'')},
  sclr:()=>{S.q='';render()},
