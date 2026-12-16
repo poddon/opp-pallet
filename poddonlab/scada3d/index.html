@@ -436,7 +436,7 @@ function actions(){
   if(!game)keys=[key];else keys.sort(()=>Math.random()-.5);
   a.options=keys;
  }
- return '<div style="padding:8px 0;font-size:13px">'+(a.miss?'Проверь узел в сообщении и попробуй ещё раз':game?'Выбери действие · 5 аварий за игру':'Действие в симуляторе')+'<div style="display:grid;grid-template-columns:repeat('+ (a.options.length===6?2:1)+',1fr);gap:3px">'+a.options.map(k=>'<button class="hb" data-fix="'+k+'">'+fixes[k]+'</button>').join('')+'</div></div>'
+ return '<div style="padding:8px 0;font-size:13px">'+(a.miss?'Проверь узел в сообщении и попробуй ещё раз':game?'Выбери действие':'Действие в симуляторе')+'<div style="display:grid;grid-template-columns:repeat('+ (a.options.length===6?2:1)+',1fr);gap:3px">'+a.options.map(k=>'<button class="hb" data-fix="'+k+'">'+fixes[k]+'</button>').join('')+'</div></div>'
 }
 function fix(k){
  const a=S.al.find(x=>x.act&&x.options);
