@@ -4,19 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ОПП — тренажёр 1С:ERP</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: тренажёр, неотличимый от рабочей ERP-системы; наставник-кот говорит просто и по делу
    IDEA: рабочее место в интерфейсе «Такси» 1С:ERP — жёлтая панель разделов, вкладки окон, отборы, состояния заказов
    PICTURE: сама программа; поверх — пульсирующая рамка вокруг нужного элемента и пузырь кота с заданием
-   COLOUR and TYPE: светло-серая шапка, бледно-жёлтая панель разделов, белые формы, красный для просрочки; Arial 13–14px для программы, Nunito для кота
+   COLOUR and TYPE: светло-серая шапка, бледно-жёлтая панель разделов, белые формы, красный для просрочки; Arial 13–14px для программы, Arial для кота
    LAYOUT: шапка с поиском, полоса вкладок, панель разделов слева, окно справа, панель уроков у правого края; на телефоне разделы уходят в полосу */
 :root{color-scheme:light;
---top:light-dark(#fff,#232323);--pan:light-dark(#fff,#242424);--pan-h:light-dark(#f6f4ea,#2f2d27);--pan-on:light-dark(#fcefa5,#5e5222);
---tabs:light-dark(#f4f4f4,#1d1d1d);--tab:light-dark(#ebebeb,#2a2a2a);--win:light-dark(#fff,#262626);--ink:light-dark(#333,#e6e6e6);--mute:light-dark(#777,#a0a0a0);
---line:light-dark(#d6d6d6,#3f3f3f);--hd:light-dark(#f2f2f2,#303030);--sel:light-dark(#fbefb2,#4a4218);--red:light-dark(#c62d2d,#ff8b80);--grn:light-dark(#3f9a3a,#86c98a);
---link:light-dark(#2f5ea8,#8db5ee);--cat:#f08a24;--catd:light-dark(#c26a0f,#ffb25e)}
+--top:#fff;--pan:#fff;--pan-h:#f6f4ea;--pan-on:#fcefa5;
+--tabs:#f4f4f4;--tab:#ebebeb;--win:#fff;--ink:#333;--mute:#777;
+--line:#d6d6d6;--hd:#f2f2f2;--sel:#fbefb2;--red:#c62d2d;--grn:#3f9a3a;
+--link:#2f5ea8;--cat:#f08a24;--catd:#c26a0f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -60,33 +58,33 @@ button,input,select{font:inherit;color:inherit}
 
 <style>
 #top{grid-area:top;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--top);border-bottom:1px solid var(--line)}
-.ib{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:4px;background:none;cursor:pointer;color:light-dark(#555,#ccc);flex:none;position:relative}
-.ib:hover{background:light-dark(#e2e2e2,#353535)}
+.ib{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:4px;background:none;cursor:pointer;color:#555;flex:none;position:relative}
+.ib:hover{background:#e2e2e2}
 .ib svg{width:18px;height:18px}
 .brand{display:flex;align-items:center;gap:8px;flex:none;padding-right:10px;border-right:1px solid var(--line)}
 .logo{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 50% 60%,#fff6c9 0 45%,#ffd83d 46%);box-shadow:0 0 0 2px #fff,0 0 0 3px #f0b400;display:grid;place-items:center;flex:none;overflow:hidden}
 .logo svg{width:32px;height:32px;margin-top:3px}
-.wm{line-height:1.05}.wm b{display:block;font:800 16px Nunito,Arial,sans-serif;color:light-dark(#2b2b2b,#eee);letter-spacing:.01em}.wm b i{font-style:normal;color:#e08a00}.wm small{font-size:11.5px;color:var(--mute)}
-.app{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:light-dark(#444,#ddd)}
-.gs{flex:0 1 330px;margin-left:auto;display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:1px solid light-dark(#e5d78f,#5b5228);border-radius:3px;background:light-dark(#fffbe3,#2c2918)}
+.wm{line-height:1.05}.wm b{display:block;font:800 16px Arial,Arial,sans-serif;color:#2b2b2b;letter-spacing:.01em}.wm b i{font-style:normal;color:#e08a00}.wm small{font-size:11.5px;color:var(--mute)}
+.app{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#444}
+.gs{flex:0 1 330px;margin-left:auto;display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:1px solid #e5d78f;border-radius:3px;background:#fffbe3}
 .gs svg{width:15px;height:15px;color:var(--mute);flex:none}
 .gs input{border:0;background:none;height:26px;padding:0;flex:1;outline:none}
 .bell{width:24px;height:24px;border-radius:50%;background:#53a046;color:#fff;display:grid;place-items:center}
 .bell svg{width:14px;height:14px}
 .badge{position:absolute;top:0;right:0;min-width:16px;height:16px;border-radius:8px;background:#e53935;color:#fff;font-size:11px;line-height:16px;padding:0 4px;font-weight:bold}
-.user{white-space:nowrap;color:light-dark(#444,#ccc);padding:0 4px}
-.learnbtn{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 4px;border:1px solid #f0b46a;border-radius:15px;background:light-dark(#fff6e6,#3a2e1a);cursor:pointer;font:800 13.5px Nunito,Arial,sans-serif;white-space:nowrap}
+.user{white-space:nowrap;color:#444;padding:0 4px}
+.learnbtn{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 4px;border:1px solid #f0b46a;border-radius:15px;background:#fff6e6;cursor:pointer;font:800 13.5px Arial,Arial,sans-serif;white-space:nowrap}
 .learnbtn svg{width:24px;height:24px}
 .learnbtn i{font-style:normal;color:var(--catd)}
 </style>
 <header id="top">
- <button class="ib" data-a="lp" aria-label="Меню обучения"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 5h14v2H3zM3 9h14v2H3zM3 13h14v2H3z"/></svg></button>
- <div class="brand"><div class="logo"><svg><use href="#cat"/></svg></div><div class="wm"><b>Поддон<i>Лаб</i></b><small>учебная ERP</small></div></div>
- <div class="app">Учебная база / Опытное производство поддонов (1С:ERP)</div>
+ <button id="homeShortcut" class="ib" data-a="open" data-v="home" aria-label="Начальная страница" style="font-size:21px">⌂</button><button class="ib" data-a="lp" aria-label="Меню обучения"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 5h14v2H3zM3 9h14v2H3zM3 13h14v2H3z"/></svg></button>
+ <div class="brand"><div class="wm"><b>ОПП <i>ERP</i></b></div></div>
+ <div class="app">Опытное производство поддонов · Учебная база</div>
  <label class="gs"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><input id="gsq" placeholder="Поиск Ctrl+Shift+F" aria-label="Поиск по базе"></label>
  <button class="ib" data-a="bell" title="Просроченные заказы" aria-label="Просроченные заказы"><span class="bell"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a5 5 0 0 0-5 5v4l-2 3h14l-2-3V7a5 5 0 0 0-5-5zM8 16a2 2 0 0 0 4 0z"/></svg></span><span class="badge" id="bcnt"></span></button>
  <button class="ib" data-a="back" title="История" aria-label="Назад по истории"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 10a6.5 6.5 0 1 0 2-4.7"/><path d="M3 3v4h4M10 6.5V10l2.5 2"/></svg></button>
- <button class="learnbtn" data-a="lp" data-t="btn-learn"><svg><use href="#cat"/></svg>Обучение <i id="lprog"></i></button>
+ <button class="learnbtn" data-a="lp" data-t="btn-learn">Обучение <i id="lprog"></i></button>
  <span class="user">Ученик</span>
 </header>
 
@@ -98,13 +96,13 @@ button,input,select{font:inherit;color:inherit}
 .tab.home svg{width:17px;height:17px;vertical-align:-3px}
 .tab.on{background:var(--win);box-shadow:inset 0 -3px 0 #53a046}
 .x{border:0;background:none;width:26px;height:26px;border-radius:3px;cursor:pointer;color:var(--mute);font-size:17px;line-height:1;flex:none}
-.x:hover{background:light-dark(#e2e2e2,#3a3a3a);color:var(--red)}
+.x:hover{background:#e2e2e2;color:var(--red)}
 #sec{grid-area:sec;background:var(--pan);overflow-y:auto;padding:4px 0 10px;border-right:1px solid var(--line)}
-.si{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border:0;background:none;cursor:pointer;text-align:left;line-height:1.2;color:light-dark(#333,#eee)}
-.si svg{width:18px;height:18px;flex:none;fill:light-dark(#6b6b6b,#ccc)}
+.si{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border:0;background:none;cursor:pointer;text-align:left;line-height:1.2;color:#333}
+.si svg{width:18px;height:18px;flex:none;fill:#6b6b6b}
 .si:hover{background:var(--pan-h)}
 .si.on{background:var(--pan-on);box-shadow:inset 3px 0 0 #f0b400}
-.si.off{color:light-dark(#9a9a9a,#8a8a8a)}.si.off svg{fill:light-dark(#b5b5b5,#666)}
+.si.off{color:#9a9a9a}.si.off svg{fill:#b5b5b5}
 </style>
 <div id="tabs" data-t="win-tabs"></div>
 <nav id="sec" aria-label="Разделы"></nav>
@@ -113,23 +111,23 @@ button,input,select{font:inherit;color:inherit}
 #main{grid-area:main;position:relative;display:flex;flex-direction:column;min-height:0;background:var(--win)}
 #page{flex:1;overflow:auto;padding:10px 16px 24px}
 .fh{display:flex;align-items:center;gap:6px;margin-bottom:10px}
-.nav{width:30px;height:26px;border:1px solid light-dark(#c6c6c6,#555);border-radius:3px;background:var(--win);cursor:pointer;display:grid;place-items:center;flex:none;color:light-dark(#555,#ccc)}
-.nav:disabled{color:light-dark(#c3c3c3,#555);cursor:default}
+.nav{width:30px;height:26px;border:1px solid #c6c6c6;border-radius:3px;background:var(--win);cursor:pointer;display:grid;place-items:center;flex:none;color:#555}
+.nav:disabled{color:#c3c3c3;cursor:default}
 .nav svg{width:14px;height:14px}
-.star{border:0;background:none;font-size:19px;color:light-dark(#b8b8b8,#777);cursor:pointer;width:28px;flex:none}
+.star{border:0;background:none;font-size:19px;color:#b8b8b8;cursor:pointer;width:28px;flex:none}
 .star.on{color:#f0b400}
-.fh h1{font:20px/1.2 Arial,sans-serif;margin:0 0 0 2px;color:light-dark(#333,#eee);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fh h1{font:20px/1.2 Arial,sans-serif;margin:0 0 0 2px;color:#333;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fh .x{font-size:20px;width:30px;height:30px}
 .flt{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 14px;margin-bottom:10px}
-.flt label{display:block;color:light-dark(#555,#bbb);margin-bottom:3px}
+.flt label{display:block;color:#555;margin-bottom:3px}
 .cb{display:flex;position:relative}
 .cb select{flex:1;appearance:none;-webkit-appearance:none;padding-right:26px;border-radius:2px 0 0 2px}
 .cb select.ph{color:#9a9a9a}
 .cb::after{content:"";position:absolute;right:31px;top:11px;border:4px solid transparent;border-top:5px solid #777;pointer-events:none}
-.cb .cbx{width:26px;border:1px solid light-dark(#b8b8b8,#555);border-left:0;background:var(--win);cursor:pointer;color:var(--mute);border-radius:0 2px 2px 0}
+.cb .cbx{width:26px;border:1px solid #b8b8b8;border-left:0;background:var(--win);cursor:pointer;color:var(--mute);border-radius:0 2px 2px 0}
 .tb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;position:relative}
-.b{height:28px;padding:0 11px;border:1px solid light-dark(#b5b5b5,#585858);border-radius:3px;background:linear-gradient(light-dark(#fff,#3a3a3a),light-dark(#ececec,#303030));cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
-.b:hover{border-color:light-dark(#888,#888)}
+.b{height:28px;padding:0 11px;border:1px solid #b5b5b5;border-radius:3px;background:linear-gradient(#fff,#ececec);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.b:hover{border-color:#888}
 .b svg{width:16px;height:16px}
 .b.pri{background:linear-gradient(#ffe46e,#fbd11b);border-color:#cfa400;color:#222;font-weight:bold}
 .b.pri:hover{background:linear-gradient(#ffeb8e,#ffd83d)}
@@ -137,18 +135,18 @@ button,input,select{font:inherit;color:inherit}
 .b.on{background:var(--sel)}
 .srch{display:flex;margin-left:auto}
 .srch input{width:min(220px,40vw);border-radius:2px 0 0 2px}
-.srch .cbx{width:26px;border:1px solid light-dark(#b8b8b8,#555);border-left:0;background:var(--win);color:var(--mute);cursor:pointer}
-input,select{height:28px;border:1px solid light-dark(#b8b8b8,#555);border-radius:2px;padding:2px 6px;background:light-dark(#fff,#1e1e1e)}
-input:focus,select:focus{outline:none;border-color:#dcae00;box-shadow:0 0 0 2px light-dark(#fff1ad,#5b4d14)}
+.srch .cbx{width:26px;border:1px solid #b8b8b8;border-left:0;background:var(--win);color:var(--mute);cursor:pointer}
+input,select{height:28px;border:1px solid #b8b8b8;border-radius:2px;padding:2px 6px;background:#fff}
+input:focus,select:focus{outline:none;border-color:#dcae00;box-shadow:0 0 0 2px #fff1ad}
 select:invalid,input:invalid{border-bottom:1px dashed var(--red)}
-.ro{background:light-dark(#f5f5f5,#2d2d2d);color:var(--mute)}
+.ro{background:#f5f5f5;color:var(--mute)}
 .num{text-align:right}
 .grid{border-collapse:collapse;width:100%;border:1px solid var(--line)}
-.grid th{background:var(--hd);font-weight:normal;color:light-dark(#4d4d4d,#bbb);text-align:left;padding:6px 8px;white-space:nowrap;border-right:1px solid light-dark(#e2e2e2,#3a3a3a);border-bottom:1px solid var(--line)}
-.grid td{padding:5px 8px;border-bottom:1px solid light-dark(#ececec,#333);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+.grid th{background:var(--hd);font-weight:normal;color:#4d4d4d;text-align:left;padding:6px 8px;white-space:nowrap;border-right:1px solid #e2e2e2;border-bottom:1px solid var(--line)}
+.grid td{padding:5px 8px;border-bottom:1px solid #ececec;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
 .grid .n{text-align:right}
 .grid tbody tr[data-a]{cursor:default;user-select:none}
-.grid tbody tr:hover td{background:light-dark(#fbf9ee,#2e2c24)}
+.grid tbody tr:hover td{background:#fbf9ee}
 .grid tbody tr.sel td{background:var(--sel)}
 .grid tbody tr.sel td.k span{outline:1px solid #ddb430;outline-offset:3px}
 .grid .ic{width:28px;padding-right:0}
@@ -157,53 +155,53 @@ select:invalid,input:invalid{border-bottom:1px dashed var(--red)}
 .lb{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
 .lb a,.lnkb{color:var(--link);text-decoration:underline;cursor:pointer;background:none;border:0;padding:0}
 .pg{display:flex;gap:2px}
-.pg button{width:28px;height:22px;border:1px solid light-dark(#c6c6c6,#555);background:var(--win);cursor:pointer;font-size:10px;color:light-dark(#555,#ccc)}
+.pg button{width:28px;height:22px;border:1px solid #c6c6c6;background:var(--win);cursor:pointer;font-size:10px;color:#555}
 .fg2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:0 30px;margin-bottom:12px}
 .fr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center;margin:4px 0}
-.fr>label{color:light-dark(#555,#bbb)}
+.fr>label{color:#555}
 .pair{display:flex;gap:6px;align-items:center}
 .pair>input,.pair>select{flex:1}
-.ost{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;padding:8px 12px;margin-bottom:12px;background:light-dark(#faf7e4,#302c1a);border-left:3px solid #e8c32c}
+.ost{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;padding:8px 12px;margin-bottom:12px;background:#faf7e4;border-left:3px solid #e8c32c}
 .ost span{color:var(--mute)}
 .tp{margin-bottom:12px}
 .tph{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:2px solid #e8c32c;margin-bottom:6px;flex-wrap:wrap}
 .tph b{margin-right:6px}
 .edit td{padding:2px 4px}
 .edit input,.edit select{width:100%;border-color:transparent;background:transparent}
-.edit input:focus,.edit select:focus{border-color:#dcae00;background:light-dark(#fff,#1e1e1e)}
+.edit input:focus,.edit select:focus{border-color:#dcae00;background:#fff}
 .tot{text-align:right;padding:8px 4px 0}
 .tot b{font-size:16px}
-.msgs{position:sticky;bottom:-24px;margin-top:14px;background:light-dark(#fffdf3,#2a2820);border:1px solid var(--line);border-top:2px solid var(--red);padding:6px 12px 8px}
+.msgs{position:sticky;bottom:-24px;margin-top:14px;background:#fffdf3;border:1px solid var(--line);border-top:2px solid var(--red);padding:6px 12px 8px}
 .msgs.info{border-top-color:#e8c32c}
 .mh{display:flex;justify-content:space-between;align-items:center;font-weight:bold}
 .msgs p{margin:3px 0;color:var(--red)}
 .msgs.info p{color:var(--ink)}
-.dd{position:absolute;z-index:30;top:30px;background:var(--win);border:1px solid light-dark(#bbb,#555);box-shadow:0 6px 18px rgba(0,0,0,.18);padding:4px 0;min-width:250px}
+.dd{position:absolute;z-index:30;top:30px;background:var(--win);border:1px solid #bbb;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:4px 0;min-width:250px}
 .dd button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 14px;cursor:pointer}
 .dd button:hover{background:var(--sel)}
 .menu{position:absolute;top:0;left:0;z-index:20;background:var(--win);border:1px solid var(--line);border-top:0;box-shadow:0 10px 28px rgba(0,0,0,.2);padding:14px 24px 20px;width:min(640px,100%);max-height:100%;overflow:auto}
 .mh2{font-size:19px;margin-bottom:12px}
 .mcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 28px}
 .mg h4{margin:0 0 6px;color:var(--mute);font-size:13px}
-.ml{display:block;border:0;background:none;padding:4px 0;text-align:left;cursor:pointer;color:light-dark(#2b2b2b,#e2e2e2)}
+.ml{display:block;border:0;background:none;padding:4px 0;text-align:left;cursor:pointer;color:#2b2b2b}
 .ml:hover{color:var(--link);text-decoration:underline}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-.kpi{border:1px solid var(--line);padding:12px 14px;border-radius:2px;background:light-dark(#fcfcfa,#2b2b2b)}
+.kpi{border:1px solid var(--line);padding:12px 14px;border-radius:2px;background:#fcfcfa}
 .kpi span{color:var(--mute)}
 .kpi b{display:block;font-size:21px;margin-top:4px;white-space:nowrap;font-weight:normal}
 .box{margin-top:20px}
 .box h2{font-size:15px;margin:0 0 8px}
 .quick{display:flex;flex-wrap:wrap;gap:6px}
 .note{color:var(--mute);margin-top:18px}
-.sheet{border:1px solid var(--line);padding:16px;background:light-dark(#fff,#1e1e1e)}
+.sheet{border:1px solid var(--line);padding:16px;background:#fff}
 .sheet h3{margin:0 0 2px;font-size:15px}
 .sheet>p{margin:0 0 12px;color:var(--mute)}
 .sheet h4{margin:16px 0 6px}
 .rep{border-collapse:collapse;width:100%}
-.rep th{background:light-dark(#f4f1de,#34322a);border:1px solid light-dark(#d2cdb2,#4a473c);padding:5px 8px;text-align:center;white-space:nowrap}
-.rep td{border:1px solid light-dark(#e3e0d0,#3a3833);padding:5px 8px}
+.rep th{background:#f4f1de;border:1px solid #d2cdb2;padding:5px 8px;text-align:center;white-space:nowrap}
+.rep td{border:1px solid #e3e0d0;padding:5px 8px}
 .rep td.n{text-align:right;white-space:nowrap}
-.rep tr.tr td{font-weight:bold;background:light-dark(#f4f1de,#34322a)}
+.rep tr.tr td{font-weight:bold;background:#f4f1de}
 .per{color:var(--mute)}
 .card p{margin:6px 0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;background:#333;color:#fff;padding:9px 16px;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.3);max-width:calc(100vw - 32px)}
@@ -214,17 +212,17 @@ select:invalid,input:invalid{border-bottom:1px dashed var(--red)}
 </main>
 
 <style>
-#learn{grid-area:learn;width:340px;border-left:1px solid var(--line);background:light-dark(#fffdf6,#1f1d1b);overflow:auto;display:none;font:15px/1.45 Nunito,Arial,sans-serif}
+#learn{grid-area:learn;width:340px;border-left:1px solid var(--line);background:#fffdf6;overflow:auto;display:none;font:15px/1.45 Arial,Arial,sans-serif}
 body.lopen #learn{display:block}
 .lh{display:flex;gap:10px;align-items:center;padding:14px}
 .lh .cat{width:54px;height:54px;flex:none}
 .lh div{flex:1}.lh b{display:block;font-size:16px}.lh span{color:var(--mute);font-size:14px}
-.bar{height:8px;background:light-dark(#efe8d3,#35322b);border-radius:4px;margin:0 14px}
+.bar{height:8px;background:#efe8d3;border-radius:4px;margin:0 14px}
 .bar i{display:block;height:100%;background:var(--cat);border-radius:4px}
-.now{margin:12px 14px 0;padding:8px 10px;border-radius:8px;background:light-dark(#fff1d6,#3a2e1a);font-size:14px}
+.now{margin:12px 14px 0;padding:8px 10px;border-radius:8px;background:#fff1d6;font-size:14px}
 .ll{list-style:none;margin:6px 0 0;padding:4px 10px}
 .ll li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 6px;border-bottom:1px dashed var(--line)}
-.ll li.cur{background:light-dark(#fff4dd,#3a2e1a);border-radius:8px}
+.ll li.cur{background:#fff4dd;border-radius:8px}
 .ll .n{width:28px;height:28px;border-radius:50%;border:2px solid #f0b46a;color:var(--catd);font-weight:800;display:grid;place-items:center;font-size:14px}
 .ll li.ok .n{background:var(--cat);border-color:var(--cat);color:#fff}
 .ll b{font-weight:800;display:block;line-height:1.25}
@@ -235,12 +233,12 @@ body.lopen #learn{display:block}
 .gl dt{font-weight:800;margin-top:8px}.gl dd{margin:2px 0 0;font-size:14px}
 .lf{padding:4px 14px 20px}
 .lnk{border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:13px;min-height:30px;padding:0 4px}
-#hint{position:fixed;z-index:80;width:min(350px,calc(100vw - 24px));background:light-dark(#fff,#2a2825);border:2px solid var(--cat);border-radius:14px;box-shadow:0 14px 34px rgba(60,30,0,.28);display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;padding:12px 14px 10px 10px;font:15px/1.45 Nunito,Arial,sans-serif;transition:left .2s,top .2s}
+#hint{position:fixed;z-index:80;width:min(350px,calc(100vw - 24px));background:#fff;border:2px solid var(--cat);border-radius:14px;box-shadow:0 14px 34px rgba(60,30,0,.28);display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;padding:12px 14px 10px 10px;font:15px/1.45 Arial,Arial,sans-serif;transition:left .2s,top .2s}
 #hint .cat{width:60px;height:60px}
 #hint .hs{font-size:13px;color:var(--catd);font-weight:800}
 #hint p{margin:4px 0 8px}
 #hint .lost{color:var(--red);font-size:14px}
-#hint .more{background:light-dark(#fff6e3,#3a2e1a);padding:6px 8px;border-radius:8px;font-size:14px}
+#hint .more{background:#fff6e3;padding:6px 8px;border-radius:8px;font-size:14px}
 .ha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ha .b{font-family:Arial,sans-serif}
 #ring{position:fixed;z-index:75;border:3px solid var(--cat);border-radius:5px;pointer-events:none;box-shadow:0 0 0 9999px rgba(30,20,0,.15);animation:pulse 1.6s ease-in-out infinite;transition:left .2s,top .2s,width .2s,height .2s}
@@ -252,7 +250,7 @@ body.lopen #learn{display:block}
 .db{padding:16px}
 .mtab{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-bottom:2px solid #53a046;margin-bottom:10px}
 .legend{margin-top:10px;color:var(--mute);font-size:13px}
-.cute{display:grid;grid-template-columns:130px minmax(0,1fr);gap:18px;align-items:start;font:16px/1.5 Nunito,Arial,sans-serif}
+.cute{display:grid;grid-template-columns:130px minmax(0,1fr);gap:18px;align-items:start;font:16px/1.5 Arial,Arial,sans-serif}
 .cute svg{width:130px;height:130px}
 .cute h2{font-size:26px;line-height:1.1;margin:4px 0 10px;font-weight:800}
 .cute ul{padding-left:20px;margin:8px 0 14px}
@@ -274,16 +272,16 @@ body.lopen #learn{display:block}
 }
 
 .rf{display:flex;flex:1;min-width:0}.rf>select{flex:1;min-width:0}
-.rfo{width:24px;flex:none;border:1px solid light-dark(#b8b8b8,#555);border-left:0;background:var(--win);color:#5d7fb5;cursor:pointer;display:grid;place-items:center;border-radius:0 2px 2px 0}
+.rfo{width:24px;flex:none;border:1px solid #b8b8b8;border-left:0;background:var(--win);color:#5d7fb5;cursor:pointer;display:grid;place-items:center;border-radius:0 2px 2px 0}
 .rfo svg{width:12px;height:12px}.rf>select{border-radius:2px 0 0 2px}
-.edit .rfo{border-color:transparent;background:transparent}.edit tr:hover .rfo{border-color:light-dark(#d0d0d0,#555)}
+.edit .rfo{border-color:transparent;background:transparent}.edit tr:hover .rfo{border-color:#d0d0d0}
 .ftabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin:4px 0 12px;overflow-x:auto}
 .ftabs button{border:1px solid transparent;border-bottom:0;background:none;padding:7px 16px;cursor:pointer;color:var(--link);white-space:nowrap;margin-bottom:-1px}
 .ftabs button.on{background:var(--win);border-color:var(--line);color:var(--ink);font-weight:bold;border-radius:3px 3px 0 0;box-shadow:inset 0 2px 0 #f0b400}
 .fbot{display:flex;align-items:center;gap:18px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
 .fbot .fr{flex:1;min-width:min(100%,420px);margin:0}
 .home2{display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);gap:22px;align-items:start}
-.todo{border:1px solid var(--line);padding:10px 14px 12px;background:light-dark(#fcfcfa,#2b2b2b)}
+.todo{border:1px solid var(--line);padding:10px 14px 12px;background:#fcfcfa}
 .todo h2{font-size:15px;margin:0 0 4px}.todo h3{font-size:13px;color:var(--mute);margin:12px 0 4px;font-weight:bold}
 .todo ul{list-style:none;margin:0;padding:0}.todo li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dotted var(--line)}
 .todo li .lnkb:disabled{color:var(--ink);text-decoration:none;cursor:default}
@@ -293,11 +291,68 @@ body.lopen #learn{display:block}
 .card{max-width:760px}
 @media (max-width:900px){.home2{grid-template-columns:minmax(0,1fr)}}
 </style>
+<style>
+:root{color-scheme:light;--top:#ffdf49;--pan:#faf9f2;--pan-on:#ffe475;--pan-h:#fff3bd;--line:#c9c9c9;--cat:#e7ad00;--catd:#584600;--mute:#555;--dock:0px}
+body{height:calc(100vh - var(--dock));height:calc(100dvh - var(--dock));font:14px/1.35 Arial,sans-serif}
+#homeShortcut{display:none}
+@media(max-height:500px) and (orientation:landscape){#homeShortcut{display:grid}}
+#top{border-color:#d6b43e}.wm b,.wm b i{font:700 17px Arial;color:#333}.wm b i{color:#8e3411}
+.learnbtn{background:#fff5be;border:1px solid #ba9b2c;border-radius:3px;padding:0 10px;font:14px Arial;margin-left:auto}
+.gs{background:#fffef6}.logo,.cat{display:none}
+#learn,.cute,#hint,.now,.ll,.gl{font:14px/1.4 Arial,sans-serif}
+#learn{background:#fafafa;width:310px}.lh{padding:10px 12px;background:#eee;border-bottom:1px solid #ccc}
+.ll{margin:0;padding:0}.ll li{grid-template-columns:22px minmax(0,1fr) auto;gap:6px;border-bottom:1px solid #ddd;padding:10px}
+.ll li.cur,.now{background:#fff4c4;border-radius:0}.ll .n,.ll li.ok .n{background:none;color:#555;border:0;width:20px;font-weight:400}.ll li.ok .n{color:#287635}
+.ll b{font-weight:600}.ll small{display:block}.bar{height:3px;margin:0;border-radius:0}
+.cute{display:block}.cute h2,.fh h1{font:normal 20px/1.25 Arial}.cute p{line-height:1.55}.cute .ha{padding-top:12px;border-top:1px solid #ccc}
+.dlg{box-shadow:0 6px 22px #0003;border:1px solid #999;border-radius:2px;max-height:calc(100% - 8px)}
+.ov{bottom:var(--dock);padding:10px;grid-template-rows:minmax(0,1fr)}
+.dh{background:#eee}.b,.tab,.tab button,.si,.mtab,.menu,.ftabs button{border-radius:2px!important}
+.si{min-height:36px}.grid th,.rep th{background:#f3f1e4;color:#333}.grid td{border-right:1px solid #e6e6e6}
+#hint{display:block;border:1px solid #bcab63;border-left:4px solid #e5b600;background:#fffbea;border-radius:2px;padding:10px 12px;box-shadow:0 3px 12px #0002;max-height:calc(100vh - 60px);overflow:auto}
+#hint .hs{color:#685820;font-weight:normal}#hint p{margin:4px 0}.ha{gap:6px}
+#ring{animation:none;transition:none;box-shadow:none;border:2px solid #e5a500;border-radius:2px}
+.toast{width:max-content;max-width:90vw;bottom:calc(var(--dock) + 10px);background:#fff2ed;color:#8e2417;border:1px solid #cc7962;box-shadow:0 2px 6px #0002;pointer-events:none}
+#page,.scroll,#tabs,#sec{overscroll-behavior:contain}
+@media(max-width:1100px){
+ #learn{position:fixed;right:0;top:42px;bottom:0;z-index:85;box-shadow:-3px 0 12px #0002}
+ #hint{top:auto!important;bottom:0!important;left:0!important;width:100%;max-height:34vh;max-height:34dvh;padding:6px 10px calc(5px + env(safe-area-inset-bottom));border-width:1px 0 0;box-shadow:0 -1px 5px #0001}
+ #hint .ha{justify-content:flex-end}#hint .hs{font-size:12px}#hint p{line-height:1.25}
+ .menu{padding:10px 14px}.db{padding:12px}.rep td{padding:6px}.ha .b{height:auto;min-height:38px;white-space:normal}
+}
+@media(max-width:760px){
+ #top{gap:4px;padding:0 6px}.wm b,.wm b i{font-size:15px}.learnbtn{height:36px;padding:0 6px;font-size:13px}
+ #learn{width:min(100%,380px)}.si{min-height:40px;padding:7px 10px}
+ .ftabs button,.tab,.tab button{flex:none}.ftabs button{padding:9px 10px}
+ .fh h1{font-size:17px}.fh{flex-wrap:wrap}.tb,.tph,.ost{flex-wrap:wrap;gap:5px}
+ .b,.rfo,.cbx,.lnk{min-height:38px}.b{padding:0 8px}.rfo,.cbx{width:36px}
+ #page{padding:8px 8px 24px}.scroll{max-width:100%}.grid tbody tr[data-a] td{height:42px}
+ .edit,.edit tbody{display:block;width:100%}.edit thead{display:none}
+ .edit tr{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:8px;border-bottom:1px solid #aaa}
+ .edit.grid td{display:block;max-width:none;white-space:normal;border:0;padding:0;text-align:left;overflow:visible}
+ .edit tr td:nth-child(2),.edit td[colspan]{grid-column:1/-1}
+ .edit td:first-child:not([colspan]){font-weight:bold;align-self:center}.edit td:first-child:not([colspan])::before{content:'Строка '}
+ .edit td:last-child:not([colspan]){grid-area:1/2;justify-self:end}
+ .edit td:nth-child(3){grid-area:3/1}.edit td:nth-child(5){grid-area:3/2}
+ .edit td:nth-child(3)::before{content:'Количество'}.edit td:nth-child(5)::before{content:'Цена, ₽'}
+ .edit td:nth-child(4)::before{content:'Ед. изм. '}.edit td:nth-child(6)::before{content:'Сумма, ₽ '}.edit td[id^="o"]::before{content:'Остаток '}
+ .edit.grid td input,.edit.grid td select{font-size:16px;width:100%;height:40px;border:1px solid #aaa;background:white;padding:5px}
+ .edit .rfo{border:1px solid #aaa}.edit .rf{display:flex}.edit .rf select{flex:1}
+ .actionDrop{flex-basis:100%}
+ .dd{position:static;width:100%;min-width:0;max-width:100%;white-space:normal;box-shadow:none}.dd button{white-space:normal;min-height:40px}
+ .dlg.wide .rep{min-width:520px}.legend{line-height:1.4}
+}
+@media(max-height:500px) and (orientation:landscape){
+ body{grid-template:"top" 36px "sec" 36px "main" minmax(0,1fr)/100%}
+ #tabs{display:none}#sec{display:flex;overflow:auto}.si{width:auto;flex:none;white-space:nowrap;min-height:34px}
+ #hint{max-height:31vh;font-size:13px}#hint>div{display:flex;align-items:center;gap:10px}#hint .ha,#hint .hs{flex:none}#hint .ha{max-width:200px}
+}
+</style>
 <aside id="learn" aria-label="Обучение"></aside>
 <div id="ring" hidden></div>
 <div id="hint" hidden role="dialog" aria-live="polite"></div>
 <div id="modal"></div>
-<div id="toast" class="toast" hidden></div>
+<div id="toast" role="alert" class="toast" hidden></div>
 
 <script>
 {
@@ -305,7 +360,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>(Math.round((n||0)*100)/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fq=n=>(Math.round((n||0)*1000)/1000).toLocaleString('ru-RU',{maximumFractionDigits:3});
-const num=v=>{const n=parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return isFinite(n)?n:0};
+const num=v=>{const n=Number(/^\s*(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[.,]\d+)?\s*$/.test(v)?String(v).replace(/\s/g,'').replace(',','.'):0);return isFinite(n)?n:0};
 const p2=n=>String(n).padStart(2,'0');
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
 const fmtD=iso=>iso?iso.split('-').reverse().join('.'):'';
@@ -442,31 +497,31 @@ function need(){const dem={},rank={'Продукция':0,'Полуфабрик�
 const onlyOn=k=>()=>cur()===k;
 const since=e=>!!L&&LOG.slice(L.from).includes(e);
 const LESSONS=[
-{id:'ui',title:'Интерфейс',desc:'разделы, списки, отборы',time:'4 мин',recap:['Разделы слева, у каждого своё меню.','Отборы над списком.','Окна открываются во вкладках.'],steps:[
+{id:'ui',title:'Интерфейс',desc:'разделы, списки, отборы',time:'4 мин',recap:['Мы нашли заказы, по которым ещё нужно обеспечить отгрузку, сняли отбор и открыли товары в заказе. Отбор меняет только список на экране. Сами заказы остаются в базе.'],steps:[
  {say:'Покажу, как устроена программа.',next:1},
  {t:'sec-sales',say:'Откройте раздел <b>«Продажи»</b>.',on:'menu:sales'},
  {t:'lnk-list-order',say:'Откройте <b>«Заказы клиентов»</b>.',on:'open:list:order'},
- {t:'flt-st',say:'В отборе «Текущее состояние» выберите <b>«Ожидается обеспечение»</b>.',on:(e,v)=>e==='filter:st'&&v},
+ {t:'flt-st',say:'В отборе «Текущее состояние» выберите <b>«Ожидается обеспечение»</b>.',on:(e,v)=>e==='filter:st'&&v===STATES[0]},
  {t:'flt-st-x',say:'Снимите отбор крестиком.',on:(e,v)=>e==='filter:st'&&!v},
- {t:'list-table',say:'Красным — просроченные. Откройте любой заказ двойным щелчком.',on:'open:form:order'},
+ {t:'list-table',say:'Красным — просроченные. Откройте любой заказ двойным нажатием.',on:'open:form:order'},
  {t:'ord-status',say:'Состояние заказа: сколько отгружено и оплачено.',next:1},
  {t:'ftab-goods',say:'Откройте закладку <b>«Товары»</b>.',on:'ftab:goods'},
  {t:'win-close',say:'Закройте форму.',on:'close:order'},
  {t:'btn-home',say:'Вернитесь на начальную страницу.',on:'open:home'}]},
-{id:'order',title:'Заказ клиента',desc:'оформление заказа',time:'4 мин',recap:['Продажа начинается с заказа.','Красный пунктир — обязательное поле.'],steps:[
+{id:'order',title:'Заказ клиента',desc:'оформление заказа',time:'4 мин',recap:['Оформили заказ для ООО «СеверТрансЛогистик» на 50 европоддонов по 1 450 ₽. Сумма заказа — 72 500 ₽. Заказ уже виден в продажах, но со склада пока ничего не списали.'],steps:[
  {say:'ООО «СеверТрансЛогистик» заказывает 50 европоддонов.',next:1},
  {t:'sec-sales',say:'Откройте <b>«Продажи»</b>.',on:'menu:sales',skip:onlyOn('list:order')},
  {t:'lnk-list-order',say:'Откройте <b>«Заказы клиентов»</b>.',on:'open:list:order',skip:onlyOn('list:order')},
  {t:'btn-create',say:'Нажмите <b>«Создать»</b>.',on:'new:order'},
  {t:'f-partner',say:'Клиент — <b>ООО «СеверТрансЛогистик»</b>.',on:(e,v)=>e==='field:partner'&&v},
- {t:'f-srok',say:'Укажите срок выполнения.',on:(e,v)=>e==='field:srok'&&v},
+ {t:'f-srok',say:'Выберите дату выполнения. Она не должна быть раньше даты заказа.',on:(e,v)=>e==='field:srok'&&v},
  {t:'f-prio',say:'Приоритет — <b>«Высокий»</b>.',on:'field:prio'},
  {t:'ftab-goods',say:'Откройте закладку <b>«Товары»</b>.',on:'ftab:goods',skip:()=>(S.ft[cur()]||'main')==='goods'},
  {t:'btn-addrow',say:'Нажмите <b>«Добавить»</b>.',on:'addrow'},
- {t:'tbl-rows',say:'<b>Поддон EUR 1200×800</b>, количество <b>50</b>.',on:'row:ok',hint:'Выберите номенклатуру, введите количество и нажмите Tab.'},
+ {t:'tbl-rows',say:'<b>Поддон EUR 1200×800</b>, <b>50 шт.</b> по <b>1 450 ₽</b>.',on:'row:ok',hint:'Выберите номенклатуру, введите количество и подтвердите ввод.'},
  {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:'post:order'},
- {t:'ord-status',say:'«Ожидается обеспечение» — поддонов на складе нет.',next:1}]},
-{id:'buy',title:'Потребность и закупка',desc:'отчёт и приобретение',time:'5 мин',recap:['Потребность считается по спецификациям: поддон → заготовки → сырьё.','Приобретение: Дт 10.01 Кт 60.01.'],steps:[
+ {t:'ord-status',say:'Проверьте состояние заказа и сумму 72 500 ₽. Отгрузку оформим отдельным документом.',next:1}]},
+{id:'buy',title:'Потребность и закупка',desc:'отчёт и приобретение',time:'5 мин',recap:['Приняли от «ЛесПромТорга» 20 м³ пиломатериала на 280 000 ₽ и 10 м³ бруса на 150 000 ₽. Теперь на складе больше сырья, а поставщику мы должны за эту поставку 430 000 ₽.'],steps:[
  {t:'sec-prod',say:'Откройте <b>«Производство»</b>.',on:'menu:prod',skip:onlyOn('rep:need')},
  {t:'lnk-rep-need',say:'Откройте <b>«Потребность в материалах»</b>.',on:'open:rep:need',skip:onlyOn('rep:need')},
  {t:'need-table',say:'Красным — нехватка пиломатериала и бруса.',next:1},
@@ -475,11 +530,11 @@ const LESSONS=[
  {t:'btn-create',say:'Нажмите <b>«Создать»</b>.',on:'new:purchase'},
  {t:'f-partner',say:'Поставщик — <b>ООО «ЛесПромТорг»</b>.',on:(e,v)=>e==='field:partner'&&v},
  {t:'btn-addrow',say:'Нажмите <b>«Добавить»</b>.',on:'addrow'},
- {t:'tbl-rows',say:'Пиломатериал — 20 м³ по 14 000 ₽, брус — 10 м³ по 15 000 ₽.',on:(e,v)=>e==='row:ok'&&v>=2},
+ {t:'tbl-rows',say:'Добавьте две строки. Пиломатериал — 20 м³ по 14 000 ₽, брус — 10 м³ по 15 000 ₽.',on:(e,v)=>e==='row:ok'&&v>=2},
  {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:'post:purchase'},
- {t:'btn-dtkt',say:'Нажмите <b>«Дт/Кт»</b>.',on:'movements'},
- {t:'mov-table',say:'Дт 10.01 — сырьё на складе, Кт 60.01 — долг поставщику.',next:1}]},
-{id:'cut',title:'Раскрой',desc:'заготовки на линии раскроя',time:'4 мин',recap:['Доски и шашки — полуфабрикаты.','Дт 20.01 Кт 10.01, затем Дт 21 Кт 20.01.'],steps:[
+ {t:'btn-dtkt',say:'Нажмите <b>«Проводки»</b>.',on:'movements'},
+ {t:'mov-table',say:'По дебету счёта 10.01 мы записали поступление сырья, по кредиту 60.01 — долг поставщику. Сумма по обеим сторонам — 430 000 ₽.',next:1}]},
+{id:'cut',title:'Раскрой',desc:'заготовки на линии раскроя',time:'4 мин',recap:['Из 0,63 м³ бруса получили 300 шашек 145×145×78 мм. Брус списали со склада сырья, а шашки оприходовали на склад заготовок. Теперь их можно передать на сборку.'],steps:[
  {t:'sec-prod',say:'Откройте <b>«Производство»</b>.',on:'menu:prod',skip:onlyOn('list:prod')},
  {t:'lnk-list-prod',say:'Откройте <b>«Этапы производства»</b>.',on:'open:list:prod',skip:onlyOn('list:prod')},
  {t:'btn-create',say:'Нажмите <b>«Создать»</b>.',on:'new:prod'},
@@ -487,11 +542,11 @@ const LESSONS=[
  {t:'f-uch',say:'Подразделение подставилось из спецификации.',next:1},
  {t:'f-qty',say:'Количество — <b>300</b>.',on:(e,v)=>e==='field:qty'&&v>0},
  {t:'mats-table',say:'Расход бруса по норме.',next:1},
- {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:e=>e==='post:prod'||e==='error:stock'},
- {t:'msgs',say:'Не хватает бруса. Уменьшите количество и проведите снова.',on:'post:prod',skip:()=>since('post:prod')},
- {t:'btn-dtkt',say:'Нажмите <b>«Дт/Кт»</b>.',on:'movements'},
+ {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:'post:prod'},
+
+ {t:'btn-dtkt',say:'Нажмите <b>«Проводки»</b>.',on:'movements'},
  {t:'mov-table',say:'Брус списан в производство, шашки поступили на склад заготовок.',next:1}]},
-{id:'prod',title:'Сборка на участке 10',desc:'выпуск поддонов',time:'5 мин',recap:['Поддон собирают из заготовок по спецификации.','Выпуск: Дт 43 Кт 20.01.'],steps:[
+{id:'prod',title:'Сборка на участке 10',desc:'выпуск поддонов',time:'5 мин',recap:['На участке 10 собрали 80 европоддонов по заказу ИП Гордеева. На них ушло 880 досок, 720 шашек и 1 920 гвоздей. Поддоны поступили на склад готовой продукции.'],steps:[
  {say:'Соберём 80 поддонов для ИП Гордеева на участке 10.',next:1},
  {t:'sec-prod',say:'Откройте <b>«Производство»</b>.',on:'menu:prod',skip:onlyOn('list:prod')},
  {t:'lnk-list-prod',say:'Откройте <b>«Этапы производства»</b>.',on:'open:list:prod',skip:onlyOn('list:prod')},
@@ -501,39 +556,103 @@ const LESSONS=[
  {t:'f-qty',say:'Количество — <b>80</b>.',on:(e,v)=>e==='field:qty'&&v>0},
  {t:'mats-table',say:'На поддон: 11 досок, 9 шашек, 24 гвоздя.',next:1},
  {t:'f-order',say:'Выберите заказ ИП Гордеева.',on:(e,v)=>e==='field:order'&&v},
- {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:e=>e==='post:prod'||e==='error:stock'},
- {t:'msgs',say:'Не хватает заготовок. Уменьшите количество и проведите снова.',on:'post:prod',skip:()=>since('post:prod')},
- {t:'btn-dtkt',say:'Нажмите <b>«Дт/Кт»</b>.',on:'movements'},
+ {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:'post:prod'},
+
+ {t:'btn-dtkt',say:'Нажмите <b>«Проводки»</b>.',on:'movements'},
  {t:'mov-table',say:'Заготовки и гвозди списаны, поддоны на складе готовой продукции.',next:1}]},
-{id:'ship',title:'Отгрузка',desc:'реализация по заказу',time:'4 мин',recap:['Реализацию создают на основании заказа.','Состояние заказа меняется само.'],steps:[
+{id:'ship',title:'Отгрузка',desc:'реализация по заказу',time:'4 мин',recap:['Отгрузили ИП Гордееву 80 европоддонов на 118 400 ₽. В реализации использовали цену из заказа — 1 480 ₽ за штуку. Поддоны списали со склада, теперь ждём оплату.'],steps:[
  {t:'sec-sales',say:'Откройте <b>«Продажи»</b>.',on:'menu:sales',skip:onlyOn('list:order')},
  {t:'lnk-list-order',say:'Откройте <b>«Заказы клиентов»</b>.',on:'open:list:order',skip:onlyOn('list:order')},
- {t:'list-table',say:'Откройте заказ <b>ИП Гордеева</b>.',on:e=>e==='open:form:order'&&curObj()?.partner===6},
+ {t:'list-table',say:'Откройте заказ <b>ИП Гордеева</b>.',on:e=>e==='open:form:order'&&curObj()?.id===16},
  {t:'btn-based',say:'Нажмите <b>«Создать на основании»</b>.',on:'dd:based'},
  {t:'dd-sale',say:'Выберите <b>«Реализация товаров и услуг»</b>.',on:'based:sale'},
- {t:'tbl-rows',say:'Всё заполнено из заказа.',next:1},
+ {t:'tbl-rows',say:'Сверьте с заказом ОП00-000004. В реализации должно быть 80 поддонов по 1 480 ₽.',next:1},
  {t:'btn-post-close',say:'Нажмите <b>«Провести и закрыть»</b>.',on:'post:sale'},
  {t:'ord-status',say:'Заказ ждёт оплату.',next:1}]},
-{id:'pay',title:'Оплата и ОСВ',desc:'поступление денег',time:'5 мин',recap:['Оплата: Дт 51 Кт 62.01.','Итоги ОСВ по дебету и кредиту равны.'],steps:[
+{id:'pay',title:'Оплата и ОСВ',desc:'поступление денег',time:'5 мин',recap:['Получили от ИП Гордеева 118 400 ₽. Деньги поступили на расчётный счёт, долг по заказу погашен. В оборотно-сальдовой ведомости мы сверили обороты по дебету и кредиту.'],steps:[
  {t:'sec-bank',say:'Откройте <b>«Казначейство»</b>.',on:'menu:bank',skip:onlyOn('list:payin')},
  {t:'lnk-list-payin',say:'Откройте <b>«Поступления безналичных ДС»</b>.',on:'open:list:payin',skip:onlyOn('list:payin')},
  {t:'btn-create',say:'Нажмите <b>«Создать»</b>.',on:'new:payin'},
  {t:'f-partner',say:'Плательщик — <b>ИП Гордеев Н. П.</b>',on:(e,v)=>e==='field:partner'&&v},
- {t:'f-order',say:'Выберите заказ.',on:(e,v)=>e==='field:order'&&v},
- {t:'btn-fill',say:'Нажмите <b>«По заказу»</b>.',on:(e,v)=>e==='field:sum'&&v>0},
+ {t:'f-order',say:'Выберите заказ ОП00-000004.',on:(e,v)=>e==='field:order'&&v},
+ {t:'btn-fill',say:'Нажмите <b>«По заказу»</b>. Сумма к оплате — 118 400 ₽.',on:(e,v)=>e==='field:sum'&&v>0},
  {t:'btn-post-close',say:'Нажмите <b>«Провести и закрыть»</b>.',on:'post:payin'},
  {t:'sec-sales',say:'Откройте <b>«Продажи»</b>.',on:'menu:sales'},
  {t:'lnk-list-order',say:'Откройте <b>«Заказы клиентов»</b>.',on:'open:list:order'},
  {t:'list-table',say:'Заказ ИП Гордеева — «Готов к закрытию».',next:1},
  {t:'sec-reg',say:'Откройте <b>«Регламентированный учёт»</b>.',on:'menu:reg'},
  {t:'lnk-rep-osv',say:'Откройте <b>«Оборотно-сальдовая ведомость»</b>.',on:'open:rep:osv'},
- {t:'rep-table',say:'Итоги по дебету и кредиту равны.',next:1}]}
+ {t:'rep-table',say:'Сравните итоговые обороты за период. Дебет — левая сторона проводки, кредит — правая. В каждой проводке суммы равны.',next:1}]}
 ];
-function fire(e,v){LOG.push(e);if(!L)return;const st=LESSONS[L.li].steps[L.si];if(st&&st.on&&(typeof st.on==='string'?st.on===e:st.on(e,v)))next()}
+const assignment={
+ order:{partner:3,prio:'Высокий',rows:[[9,50,1450]]},
+ buy:{partner:1,rows:[[1,20,14000],[2,10,15000]]},
+ cut:{item:7,uch:3,qty:300,order:null},
+ prod:{item:9,uch:7,qty:80,order:16},
+ ship:{partner:6,order:16,rows:[[9,80,1480]]},
+ pay:{partner:6,order:16,sum:118400}
+};
+function lessonError(d,field){
+ const id=LESSONS[L.li].id,a=assignment[id];
+ if(!a)return '';
+ if(!d||d.id!==L.work)return 'Откройте документ, который создали в этом уроке.';
+ const check=k=>!field||field===k;
+ if(id==='order'&&check('srok')){
+  const date=d.date.split(' ')[0].split('.').reverse().join('-');
+  if(!d.srok||!/^\d{4}-\d{2}-\d{2}$/.test(d.srok)||d.srok<date)return 'Срок выполнения не может быть раньше даты заказа.';
+ }
+ for(const [k,v] of Object.entries(a)){
+  if(!check(k))continue;
+  if(k==='rows'){
+   if(d.rows.length!==v.length)return id==='buy'?'Нужны две строки. Добавьте пиломатериал и брус по одной строке.':'В таблице должна быть одна строка с европоддонами.';
+   for(const [product,q,p] of v){
+    const row=d.rows.find(r=>r.item===product),name=item(product).name;
+    if(!row)return 'Выберите «'+name+'».';
+    if(row.qty!==q)return name+' — укажите '+q+' '+item(product).unit+'.';
+    if(row.price!==p)return name+' — цена '+money(p)+' ₽.';
+   }
+  }else if(d[k]!==v){
+   return ({partner:'Выберите '+(ptn(a.partner)?.name||'контрагента')+'.',prio:'Укажите высокий приоритет.',item:'Выберите «'+(item(a.item)?.name||'')+'».',uch:'Укажите '+uchN(a.uch)+'.',qty:'Количество по заданию — '+a.qty+' шт.',order:v===null?'Оставьте заказ пустым.':'Выберите заказ ИП Гордеева ОП00-000004.',sum:'По заказу требуется 118 400 ₽.'})[k];
+  }
+ }
+ return ''
+}
+function fire(e,v){
+ LOG.push(e);if(!L)return;
+ const st=LESSONS[L.li].steps[L.si];if(!st||!st.on)return;
+ if(e==='filter:st'&&st.t==='flt-st-x'&&v&&v!==STATES[0]){L.si--;L.scrolled=false;soft();return toast('Выберите «Ожидается обеспечение».')}
+ if(e==='filter:st'&&st.t==='flt-st'&&v!==STATES[0])return toast('Выберите «Ожидается обеспечение».');
+ if(L.work&&!L.posted&&curObj()?.id===L.work){
+  const edited=e==='row:ok'||e==='rows:changed'?'rows':e.startsWith('field:')?e.slice(6):null;
+  const target=edited==='rows'?'tbl-rows':edited==='sum'?'btn-fill':'f-'+edited;
+  const prior=LESSONS[L.li].steps.findIndex(x=>x.t===target);
+  if(edited&&prior>=0&&prior<L.si){
+   const problem=lessonError(curObj(),edited);
+   if(problem){
+    if(edited==='rows'||edited==='sum'){L.si=prior;L.scrolled=false;soft()}
+    return toast(problem)
+   }
+  }
+  for(const prev of LESSONS[L.li].steps.slice(0,L.si)){
+   const key=prev.t?.startsWith('f-')?prev.t.slice(2):null;
+   if(key&&key!==edited){
+    const err=lessonError(curObj(),key);
+    if(err)return toast(err)
+   }
+  }
+ }
+ if(e==='row:ok'&&st.t==='tbl-rows'||e.startsWith('field:')&&(st.t==='f-'+e.slice(6)||st.t==='btn-fill'&&e==='field:sum')){
+  const err=lessonError(curObj(),e==='row:ok'?'rows':e.slice(6));
+  if(err){if(e!=='row:ok'||curObj().rows.every(r=>r.item&&r.qty&&r.price))toast(err);return}
+ }
+ if(!(typeof st.on==='string'?st.on===e:st.on(e,v)))return;
+ if(e.startsWith('new:')||e==='based:sale')L.work=curObj().id;
+ next()
+}
 function skipAhead(){const ss=LESSONS[L.li].steps;while(L.si<ss.length&&ss[L.si].skip&&ss[L.si].skip())L.si++}
-function next(){L.si++;L.more=false;L.scrolled=false;skipAhead();if(L.si>=LESSONS[L.li].steps.length){finish();return}soft()}
+function next(){L.si++;L.more=false;L.scrolled=false;$('#toast').hidden=true;skipAhead();if(L.si>=LESSONS[L.li].steps.length){finish();return}soft()}
 function finish(){const li=L.li;P.done[LESSONS[li].id]=true;L=null;S.modal={type:'done',li};save();render()}
-function startLesson(li){S.modal=null;S.menu=null;S.dd=null;S.f={};L={li,si:0,from:LOG.length,more:false};skipAhead();if(innerWidth<=1000)P.lp=false;render()}
+function startLesson(li){S.modal=null;S.menu=null;S.dd=null;S.f={};L={li,si:0,from:LOG.length,more:false};skipAhead();if(innerWidth<=1100)P.lp=false;render()}
 const soft=()=>{$('#learn').innerHTML=learn();sched()};
 
 /* ---------- действия ---------- */
@@ -549,7 +668,7 @@ function mk(k){const id=S.nid++;
  if(k==='sale')o.order=null;
  if(k==='payin')Object.assign(o,{order:null,sum:0,note:''});
  return o}
-function newObj(k,init){if(K[k].ro){toast('Только просмотр');return}const o=Object.assign(mk(k),init||{});col(k).push(o);open('form:'+k+':'+o.id);fire('new:'+k);return o}
+function newObj(k,init){if(K[k].ro){toast('Только просмотр');return}const o=Object.assign(mk(k),init||{});col(k).push(o);if(L){const st=LESSONS[L.li].steps[L.si];if(st.on==='new:'+k||st.on==='based:sale'&&k==='sale')L.work=o.id}open('form:'+k+':'+o.id);fire('new:'+k);return o}
 const numFor=k=>K[k].pre+String(S.docs.filter(d=>d.kind===k&&d.num).length+1).padStart(6,'0');
 function validate(d){const er=[],m=K[d.kind];
  if(m.pl&&!d.partner)er.push(`Поле «${m.pl}» не заполнено`);
@@ -563,9 +682,16 @@ function validate(d){const er=[],m=K[d.kind];
   if(!er.length)sp(d.item).forEach(([m,n])=>{const it=item(m),q=n*d.qty,av=stockQ(m,d.id);if(q>av+1e-9){er.push(`Не хватает «${it.name}» на складе «${WH[it.type]}»: требуется ${fq(q)} ${it.unit}, остаток ${fq(Math.max(av,0))} ${it.unit}`);er.stock=1}})}
  if(d.kind==='payin'&&!(d.sum>0))er.push('Не указана сумма платежа');
  return er}
-function post(d,close){const er=validate(d);
- if(er.length){S.msgs=er.map(t=>({e:1,t}));render();fire(er.stock?'error:stock':'error:post');return}
- if(!d.num)d.num=numFor(d.kind);d.posted=true;d.isNew=false;S.msgs=[];
+function post(d,close){if(L){
+ const st=LESSONS[L.li].steps[L.si];
+ if(!['btn-post','btn-post-close'].includes(st.t)||d.id!==L.work)return toast('Сначала выполните текущий шаг урока');
+ const problem=lessonError(d);
+ if(problem){S.msgs=[{e:1,t:problem}];render();return toast(problem)}
+ close=st.t==='btn-post-close';
+}
+const er=validate(d);
+ if(er.length){S.msgs=er.map(t=>({e:1,t}));render();toast(er[0]);fire(er.stock?'error:stock':'error:post');return}
+ if(L)L.posted=d.id;if(!d.num)d.num=numFor(d.kind);d.posted=true;d.isNew=false;S.msgs=[];
  if(close)closeWin(S.act);else render();fire('post:'+d.kind);save()}
 function unpost(o){if(o.posted){o.posted=false;S.msgs=[{t:'Документ изменён, проведите повторно.'}];render()}}
 const okRows=o=>o.rows.filter(r=>r.item&&r.qty>0&&r.price>0).length;
@@ -576,7 +702,7 @@ function setField(el,done){const o=curObj();if(!o)return;
    const u=$('#u'+i);if(u)u.textContent=it?it.unit:'';const ob=$('#o'+i);if(ob)ob.textContent=it?fq(stockQ(it.id,o.id)):''}
   else r[c]=num(el.value);
   const s=$('#s'+i);if(s)s.textContent=money(r.qty*r.price);const t=$('#tot');if(t)t.textContent=money(total(o));
-  if(done){unpost(o);if(r.item&&r.qty>0&&r.price>0)fire('row:ok',okRows(o))}}
+  if(done){unpost(o);if(L||r.item&&r.qty>0&&r.price>0)fire('row:ok',okRows(o))}}
  else{const f=el.dataset.f,ids=['partner','uch','item','order'];o[f]=ids.includes(f)?(+el.value||null):el.hasAttribute('data-n')?num(el.value):el.value;
   if(o.kind==='prod'){if(f==='item'&&done&&SPEC[o.item]){o.uch=SPEC[o.item].uch;unpost(o);render()}const m=$('#mats');if(m)m.innerHTML=mats(o)}
   if(done){if(o.kind)unpost(o);if(f==='partner'&&(o.kind==='sale'||o.kind==='payin')){o.order=null;render()}fire('field:'+f,o[f])}}
@@ -600,17 +726,17 @@ const A={
  new:v=>newObj(v),
  todo:v=>{const[k,key,val]=v.split('|');open('list:'+k);S.f={[key]:val};render()},
  copy:()=>{const p=(S.sel||'').split(':');const o=p[0]==='form'&&get(p[1],+p[2]);if(!o||!o.kind){toast('Выделите документ в списке');return}const{id,num,date,posted,isNew,...rest}=o;newObj(o.kind,JSON.parse(JSON.stringify(rest)))},
- row:v=>{if(S.sel===v)open(v);else{S.sel=v;render()}},
+ row:v=>{if(L&&LESSONS[L.li].id==='ship'&&LESSONS[L.li].steps[L.si].t==='list-table'&&v!=='form:order:16')return toast('Откройте заказ ОП00-000004 для ИП Гордеева');if(S.sel===v)open(v);else{S.sel=v;render()}},
  pg:v=>moveSel(v),
  fclr:v=>{S.f[v]='';render();fire('filter:'+v,'')},
  sclr:()=>{S.q='';render()},
- addrow:()=>{const o=curObj();o.rows.push({item:null,qty:0,price:0});unpost(o);render();document.querySelector(`[data-r="${o.rows.length-1}"][data-c="item"]`)?.focus();fire('addrow');save()},
- delrow:v=>{const o=curObj();o.rows.splice(+v,1);unpost(o);render();save()},
+ addrow:()=>{const o=curObj();o.rows.push({item:null,qty:0,price:0});unpost(o);render();document.querySelector(`[data-r="${o.rows.length-1}"][data-c="item"]`)?.focus();fire('addrow');if(L&&LESSONS[L.li].steps[L.si].t==='btn-post')fire('rows:changed');save()},
+ delrow:v=>{const o=curObj();o.rows.splice(+v,1);unpost(o);render();fire("rows:changed");save()},
  post:v=>{const o=curObj();if(o)post(o,v==='1')},
- save:v=>{const o=curObj(),k=cur().split(':')[1];if(!o)return;
+ save:v=>{const o=curObj(),k=cur().split(':')[1];if(!o)return;if(L&&o.kind){const error=lessonError(o);if(error)return toast(error)}
   if(K[k].cat){if(!String(o.name).trim()){S.msgs=[{e:1,t:'Поле «Наименование» не заполнено'}];render();return}o.isNew=false;S.msgs=[];fire('save:'+k);if(v==='1')closeWin(S.act);else render()}
   else{if(!o.num)o.num=numFor(k);o.isNew=false;S.msgs=[{t:o.posted?'Документ записан и остаётся проведённым.':'Документ записан, не проведён.'}];render()}save()},
- dtkt:()=>{const o=curObj();if(!o.posted){S.msgs=[{e:1,t:'Документ не проведён.'}];render();return}S.modal={type:'mov',id:o.id};render();fire('movements')},
+ dtkt:()=>{const o=curObj();if(L&&o.id!==L.posted)return toast("Откройте проводки документа из урока");if(!o.posted){S.msgs=[{e:1,t:'Документ не проведён.'}];render();return}S.modal={type:'mov',id:o.id};render();fire('movements')},
  dd:v=>{S.dd=S.dd===v?null:v;render();if(S.dd)fire('dd:'+v)},
  based:v=>based(v),
  fill:()=>{S.dd=null;const o=curObj(),ord=o.order&&doc(o.order);if(!ord){S.msgs=[{e:1,t:'Сначала выберите заказ клиента'}];render();return}o.rows=oi(ord).rem.map(r=>({...r}));unpost(o);render();fire('fill');save()},
@@ -622,9 +748,16 @@ const A={
  toast:v=>toast(v),
  bell:()=>{open('list:order');S.f={srok:'over'};render()},
  lp:()=>{P.lp=!P.lp;save();render()},
- start:v=>startLesson(+v),
+ start:v=>{if(L&&L.li!==+v)return toast('Завершите или прервите текущий урок.');startLesson(+v)},
  stop:()=>{L=null;render()},
- nexts:()=>next(),
+ nexts:()=>{if(!L)return;const st=LESSONS[L.li].steps[L.si];if(!st.next)return;
+ if(L.work&&!L.posted){
+  const d=curObj();
+  if(d?.id!==L.work)return toast('Вернитесь к документу урока.');
+  const fields=st.t==='f-uch'?['item','uch']:st.t==='mats-table'?['item','uch','qty']:[''];
+  for(const field of fields){const err=lessonError(d,field);if(err)return toast(err)}
+ }
+ if(st.t&&!document.querySelector('[data-t="'+st.t+'"]'))return toast('Вернитесь к текущему заданию');if(L.posted&&!doc(L.posted)?.posted)return toast('Проведите документ повторно');next()},
  more:()=>{L.more=true;hkey='';sched()},
  wstart:()=>{P.seen=true;save();startLesson(0)},
  wclose:()=>{P.seen=true;S.modal=null;save();render()},
@@ -703,7 +836,7 @@ function pCat(o,k){const k2='form:'+k+':'+o.id;
  if(k==='items')return fh(k2)+tb+`<div class="fg2"><div>${fr('Наименование',`<input id="f1" data-f="name" required value="${esc(o.name)}" autocomplete="off">`,'f1')}${fr('Артикул',`<input id="f2" data-f="art" value="${esc(o.art)}">`,'f2')}${fr('Вид номенклатуры',`<select id="f3" data-f="type">${sopts(['Материал','Полуфабрикат','Продукция'],o.type)}</select>`,'f3')}${fr('Единица измерения',`<select id="f4" data-f="unit">${sopts(['шт','м³','кг','м'],o.unit)}</select>`,'f4')}${fr('Цена продажи, ₽',`<input id="f5" data-f="price" data-n class="num" inputmode="decimal" value="${o.price||''}">`,'f5')}</div><div>${SPEC[o.id]?`<p>Задана <button class="lnkb" data-a="open" data-v="form:specs:${o.id}">ресурсная спецификация</button>.</p>`:''}${!o.isNew?`<p class="note">Остаток на складе «${esc(WH[o.type])}»: ${fq(stockQ(o.id))} ${esc(o.unit)}</p>`:''}</div></div>${msgs()}`;
  return fh(k2)+tb+`<div class="fg2"><div>${fr('Наименование',`<input id="f1" data-f="name" required value="${esc(o.name)}" autocomplete="off">`,'f1')}${fr('ИНН',`<input id="f2" data-f="inn" inputmode="numeric" value="${esc(o.inn)}">`,'f2')}${fr('Вид отношений',`<select id="f3" data-f="role">${sopts(['Клиент','Поставщик','Клиент и поставщик'],o.role)}</select>`,'f3')}</div></div>${msgs()}`}
 function rowsTable(o){const m=K[o.kind],stk=o.kind!=='purchase',list=S.items.filter(x=>!x.isNew&&m.rows.includes(x.type));
- return`<div class="tp"><div class="tph"><b>Товары</b><button class="b" data-a="addrow" data-t="btn-addrow">${I.add}Добавить</button><button class="b" data-a="toast" data-v="Используйте «Добавить»">${I.pick}Подбор</button>${o.kind==='sale'?`<span style="position:relative"><button class="b ${S.dd==='fill'?'on':''}" data-a="dd" data-v="fill">Заполнить <span class="ar">▼</span></button>${S.dd==='fill'?'<div class="dd"><button data-a="fill">По заказу клиента</button></div>':''}</span>`:''}<button class="b" data-a="toast" data-v="Недоступно в учебной базе">Ещё <span class="ar">▼</span></button><span class="per">${o.rows.length} стр.</span></div>
+ return`<div class="tp"><div class="tph"><b>Товары</b><button class="b" data-a="addrow" data-t="btn-addrow">${I.add}Добавить</button><button class="b" data-a="toast" data-v="Используйте «Добавить»">${I.pick}Подбор</button>${o.kind==='sale'?`<span class="actionDrop" style="position:relative"><button class="b ${S.dd==='fill'?'on':''}" data-a="dd" data-v="fill">Заполнить <span class="ar">▼</span></button>${S.dd==='fill'?'<div class="dd"><button data-a="fill">По заказу клиента</button></div>':''}</span>`:''}<button class="b" data-a="toast" data-v="Недоступно в учебной базе">Ещё <span class="ar">▼</span></button><span class="per">${o.rows.length} стр.</span></div>
  <div class="scroll"><table class="grid edit" data-t="tbl-rows"><thead><tr><th class="n">N</th><th style="min-width:250px">Номенклатура</th><th class="n" style="width:110px">Количество</th><th>Ед.</th><th class="n" style="width:110px">Цена</th><th class="n">Сумма</th>${stk?'<th class="n">Остаток</th>':''}<th></th></tr></thead>
  <tbody>${o.rows.length?o.rows.map((r,i)=>{const it=item(r.item);return`<tr><td class="n">${i+1}</td><td>${rf(`<select data-r="${i}" data-c="item" aria-label="Номенклатура, строка ${i+1}">${opts(list,r.item,'— выберите —')}</select>`,'items',r.item)}</td><td><input data-r="${i}" data-c="qty" class="num" inputmode="decimal" value="${r.qty||''}" aria-label="Количество"></td><td id="u${i}">${esc(it?.unit||'')}</td><td><input data-r="${i}" data-c="price" class="num" inputmode="decimal" value="${r.price||''}" aria-label="Цена"></td><td class="n" id="s${i}">${money(r.qty*r.price)}</td>${stk?`<td class="n" style="color:var(--mute)" id="o${i}">${it?fq(stockQ(it.id,o.id)):''}</td>`:''}<td><button class="x" data-a="delrow" data-v="${i}" aria-label="Удалить строку">×</button></td></tr>`}).join('')
  :`<tr><td colspan="8" style="color:var(--mute);padding:10px">Строк нет. Нажмите «Добавить».</td></tr>`}</tbody></table></div>
@@ -712,7 +845,7 @@ function mats(o){if(!o.item||!SPEC[o.item])return`<tr><td colspan="6" style="col
  return sp(o.item).map(([m,n])=>{const it=item(m),q=n*(o.qty||0),st=stockQ(m,o.id),sh=Math.max(0,q-st);return`<tr><td>${esc(it.name)}</td><td>${esc(WH[it.type])}</td><td class="n">${fq(n)}</td><td class="n">${fq(q)}</td><td class="n">${fq(st)}</td><td class="n ${sh>1e-9?'red':''}">${sh>1e-9?fq(sh):'—'}</td></tr>`}).join('')}
 const bottom=o=>`<div class="fbot">${fr('Комментарий',`<input id="fc" data-f="comment" value="${esc(o.comment||'')}">`,'fc')}<span class="per">Ответственный: Ученик</span></div>`;
 function pDoc(o){const m=K[o.kind],k2=cur();
- const tb=`<div class="tb"><button class="b pri" data-a="post" data-v="1" data-t="btn-post-close">Провести и закрыть</button><button class="b" data-a="save" data-t="btn-save">Записать</button><button class="b" data-a="post" data-t="btn-post">Провести</button>${o.kind==='order'?`<span style="position:relative"><button class="b ${S.dd==='based'?'on':''}" data-a="dd" data-v="based" data-t="btn-based" title="Создать на основании">${I.based}Создать на основании <span class="ar">▼</span></button>${S.dd==='based'?`<div class="dd"><button data-a="based" data-v="sale" data-t="dd-sale">Реализация товаров и услуг</button><button data-a="based" data-v="payin">Поступление безналичных ДС</button><button data-a="based" data-v="prod">Этап производства</button></div>`:''}</span>`:`<button class="b" data-a="dtkt" data-t="btn-dtkt" style="font-weight:bold;color:var(--link)" title="Движения документа">Дт/Кт</button>`}<button class="b" data-a="toast" data-v="Печатные формы в учебной базе отключены">${I.print}<span class="ar">▼</span></button><button class="b" data-a="toast" data-v="Структура подчинённости в учебной базе отключена">${I.tree}</button>${more('Недоступно в учебной базе')}</div>`;
+ const tb=`<div class="tb"><button class="b pri" data-a="post" data-v="1" data-t="btn-post-close">Провести и закрыть</button><button class="b" data-a="save" data-t="btn-save">Записать</button><button class="b" data-a="post" data-t="btn-post">Провести</button>${o.kind==='order'?`<span class="actionDrop" style="position:relative"><button class="b ${S.dd==='based'?'on':''}" data-a="dd" data-v="based" data-t="btn-based" title="Создать на основании">${I.based}Создать на основании <span class="ar">▼</span></button>${S.dd==='based'?`<div class="dd"><button data-a="based" data-v="sale" data-t="dd-sale">Реализация товаров и услуг</button><button data-a="based" data-v="payin">Поступление безналичных ДС</button><button data-a="based" data-v="prod">Этап производства</button></div>`:''}</span>`:`<button class="b" data-a="dtkt" data-t="btn-dtkt" style="font-weight:bold;color:var(--link)" title="Движения документа">Проводки</button>`}<button class="b" data-a="toast" data-v="Печатные формы в учебной базе отключены">${I.print}<span class="ar">▼</span></button><button class="b" data-a="toast" data-v="Структура подчинённости в учебной базе отключена">${I.tree}</button>${more('Недоступно в учебной базе')}</div>`;
  const nd=fr('Номер',`<div class="pair"><input class="ro" readonly value="${esc(o.num)}" placeholder="присвоится при записи" aria-label="Номер"><span>от:</span><input class="ro" readonly value="${esc(o.date)}" aria-label="Дата"></div>`);
  const pt=(roles,id='fp')=>fr(m.pl,rf(`<select id="${id}" data-f="partner" data-t="f-partner" required>${opts(S.partners.filter(x=>!x.isNew&&roles.some(r=>x.role.includes(r))),o.partner,'')}</select>`,'partners',o.partner),id);
  const ordSel=list=>rf(`<select id="fo" data-f="order" data-t="f-order">${opts(list,o.order,'— не выбран —',x=>x.num+' от '+x.date.split(' ')[0]+' · '+(ptn(x.partner)?.name||''))}</select>`,'order',o.order);
@@ -750,27 +883,30 @@ function page(k){const p=k.split(':');if(k==='home')return pHome();if(p[0]==='li
 function menu(){const s=SEC.find(x=>x.id===S.menu);if(!s)return'';
  return`<div class="mh2">${s.n.replace('<br>',' ')}</div><div class="mcols">${s.g.map(([gn,l])=>`<div class="mg ${gn==='Создать'?'mcr':''}"><h4>${gn}</h4>${l.map(([k,n])=>`<button class="ml" data-a="open" data-v="${k}" data-t="lnk-${k.replace(':','-')}">${gn==='Создать'?I.add:''}${n}</button>`).join('')}</div>`).join('')}</div>`}
 function learn(){const n=LESSONS.filter(l=>P.done[l.id]).length,first=LESSONS.findIndex(l=>!P.done[l.id]);
- return`<div class="lh"><svg class="cat"><use href="#cat"/></svg><div><b>Обучение</b><span>Пройдено ${n} из ${LESSONS.length} уроков</span></div><button class="x" data-a="lp" aria-label="Скрыть панель">×</button></div>
+ return`<div class="lh"><div><b>Обучение</b><span>Пройдено ${n} из ${LESSONS.length} уроков</span></div><button class="x" data-a="lp" aria-label="Скрыть панель">×</button></div>
  <div class="bar"><i style="width:${n/LESSONS.length*100}%"></i></div>
  ${L?`<div class="now">Идёт урок «${LESSONS[L.li].title}», шаг ${L.si+1} из ${LESSONS[L.li].steps.length}. <button class="lnk" data-a="stop">Прервать</button></div>`:''}
  <ol class="ll">${LESSONS.map((l,i)=>`<li class="${P.done[l.id]?'ok':''} ${L&&L.li===i?'cur':''}"><span class="n">${P.done[l.id]?'✓':i+1}</span><div><b>${l.title}</b><small>${l.desc} · ${l.time}</small></div><button class="b ${i===first&&!L?'pri':''}" data-a="start" data-v="${i}">${L&&L.li===i?'Заново':P.done[l.id]?'Повторить':'Начать'}</button></li>`).join('')}</ol>
- <details class="gl"><summary>Термины</summary><dl><dt>Ресурсная спецификация</dt><dd>Нормы материалов на единицу продукции.</dd><dt>Этап производства</dt><dd>Списание материалов и выпуск продукции.</dd><dt>Проведение</dt><dd>Документ меняет остатки и формирует проводки.</dd><dt>ОСВ</dt><dd>Остатки и обороты по счетам.</dd></dl></details>
+ <details class="gl"><summary>Термины</summary><dl><dt>Ресурсная спецификация</dt><dd>Нормы материалов на единицу продукции.</dd><dt>Этап производства</dt><dd>Списание материалов и выпуск продукции.</dd><dt>Проведение</dt><dd>Документ меняет остатки и формирует проводки.</dd><dt>Дебет (Дт) и кредит (Кт)</dt><dd>Две стороны бухгалтерской записи. Например, при оплате по дебету счёта 51 отражаем поступление денег, по кредиту 62.01 — уменьшение долга клиента.</dd><dt>ОСВ</dt><dd>Остатки и обороты по счетам.</dd></dl></details>
  <div class="lf"><button class="lnk" data-a="reset">Сбросить учебную базу</button></div>`}
 function modal(){const m=S.modal;if(!m)return'';
- if(m.type==='welcome')return`<div class="ov"><div class="dlg"><div class="db cute"><svg><use href="#cat"/></svg><div><h2>Учебная 1С:ERP</h2><p>Опытное производство поддонов: заказ, закупка, раскрой, сборка, отгрузка, оплата.</p><div class="ha"><button class="b pri" data-a="wstart">Начать первый урок</button><button class="b" data-a="wclose">Осмотрюсь сам</button></div></div></div></div></div>`;
- if(m.type==='done'){const l=LESSONS[m.li],nx=LESSONS[m.li+1];return`<div class="ov"><div class="dlg"><div class="db cute"><svg><use href="#cat"/></svg><div><h2>Урок пройден!</h2><ul>${l.recap.map(x=>`<li>${x}</li>`).join('')}</ul>
+ if(m.type==='welcome')return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>ERP · Учебная база ОПП</h2><p>Проследите путь заказа от заявки клиента до оплаты. Сначала найдём заказ в списке и посмотрим, какие товары в него входят.</p><div class="ha"><button class="b pri" data-a="wstart">Начать первый урок</button><button class="b" data-a="wclose">Открыть базу</button></div></div></div></div></div>`;
+ if(m.type==='done'){const l=LESSONS[m.li],nx=LESSONS[m.li+1];return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>${l.title}</h2><p>${l.recap[0]}</p>
   <div class="ha">${nx?`<button class="b pri" data-a="start" data-v="${m.li+1}">Следующий: ${nx.title}</button>`:''}<button class="b" data-a="mclose">${nx?'Позже':'Закрыть'}</button></div></div></div></div></div>`}
  if(m.type==='reset')return`<div class="ov"><div class="dlg"><div class="dh">Сброс учебной базы<button class="x" data-a="mclose" aria-label="Закрыть">×</button></div><div class="db"><p>Созданные документы будут удалены.</p><div class="ha"><button class="b pri" data-a="resetok">Сбросить</button><button class="b" data-a="mclose">Отмена</button></div></div></div></div>`;
  if(m.type==='mov'){const d=doc(m.id),{cost}=calc(),en=entries(d,cost),used=new Set(en.flatMap(e=>[e.dt,e.kt]));
   return`<div class="ov"><div class="dlg wide"><div class="dh">Движения документа: ${esc(K[d.kind].t)} ${esc(d.num)}<button class="x" data-a="mclose" aria-label="Закрыть">×</button></div><div class="db"><span class="mtab">Бухгалтерский и налоговый учёт</span>
-  <div class="scroll"><table class="rep" data-t="mov-table"><thead><tr><th>Дт</th><th>Кт</th><th>Сумма, ₽</th><th>Содержание</th></tr></thead><tbody>${en.map(e=>`<tr><td>${e.dt}</td><td>${e.kt}</td><td class="n">${money(e.s)}</td><td>${esc(e.t)}</td></tr>`).join('')}</tbody></table></div>
-  <div class="legend">${ACC.filter(a=>used.has(a[0])).map(a=>`${a[0]} — ${a[1]}`).join(' · ')}</div></div></div></div>`}
+  <div class="scroll"><table class="rep" data-t="mov-table"><thead><tr><th>Дебет</th><th>Кредит</th><th>Сумма, ₽</th><th>Содержание</th></tr></thead><tbody>${en.map(e=>`<tr><td>${e.dt}</td><td>${e.kt}</td><td class="n">${money(e.s)}</td><td>${esc(e.t)}</td></tr>`).join('')}</tbody></table></div>
+  <div class="legend">Дебет (Дт) — левая сторона проводки, кредит (Кт) — правая. Одна сумма отражается на двух счетах.</div><div class="legend">${ACC.filter(a=>used.has(a[0])).map(a=>`${a[0]} — ${a[1]}`).join(' · ')}</div></div></div></div>`}
  return''}
 function render(){
  $('#sec').innerHTML=SEC.map(s=>`<button class="si ${S.menu===s.id?'on':''} ${s.off?'off':''}" data-a="sec" data-v="${s.id}" data-t="sec-${s.id}"${s.off?' data-off="1"':''}><svg viewBox="0 0 20 20">${s.ic}</svg><span>${s.n}</span></button>`).join('');
  $('#tabs').innerHTML=S.wins.map((k,i)=>k==='home'?`<div class="tab home ${i===S.act?'on':''}"><button data-a="tab" data-v="${i}" data-t="btn-home" title="Начальная страница" aria-label="Начальная страница"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 2l8 7h-2.5v8h-4v-5h-3v5h-4V9H2z"/></svg></button></div>`
   :`<div class="tab ${i===S.act?'on':''}"><button data-a="tab" data-v="${i}" title="${esc(title(k))}">${esc(title(k))}</button><button class="x" data-a="close" data-v="${i}" aria-label="Закрыть вкладку">×</button></div>`).join('');
  $('#page').innerHTML=page(cur());
+ if(L&&curObj()&&(curObj().id!==L.work||L.posted)){
+  $('#page').querySelectorAll('[data-c],[data-f],[data-a="addrow"],[data-a="delrow"],[data-a="fill"],[data-a="bysum"]').forEach(el=>el.disabled=true)
+ }
  const mn=$('#menu');mn.innerHTML=menu();mn.hidden=!S.menu;
  $('#modal').innerHTML=modal();
  $('#learn').innerHTML=learn();
@@ -782,15 +918,20 @@ function render(){
 /* ---------- подсказки кота ---------- */
 let raf=0;const sched=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(hint)};
 function hint(){const ring=$('#ring'),h=$('#hint');
- if(!L||(S.modal&&S.modal.type!=='mov')){ring.hidden=h.hidden=true;hkey='';return}
+ if(!L||(S.modal&&S.modal.type!=='mov')){document.documentElement.style.setProperty('--dock','0px');ring.hidden=h.hidden=true;hkey='';return}
  const les=LESSONS[L.li],st=les.steps[L.si];
  let el=st.t?document.querySelector(`[data-t="${st.t}"]`):null;
  if(el&&!el.getClientRects().length)el=null;
+ if(el?.tagName==='TABLE'&&el.parentElement.classList.contains('scroll'))el=el.parentElement;
  if(el&&!L.scrolled){L.scrolled=true;el.scrollIntoView({block:'nearest',inline:'nearest'})}
+ if(st.t==='btn-home'&&innerHeight<=500&&innerWidth>innerHeight)el=$('#homeShortcut');
  const key=L.li+':'+L.si+':'+L.more+':'+!!el;
  if(key!==hkey){hkey=key;
-  h.innerHTML=`<svg class="cat"><use href="#cat"/></svg><div><div class="hs">Урок ${L.li+1} · шаг ${L.si+1} из ${les.steps.length}</div><p>${st.say}</p>${st.t&&!el?'<p class="lost">Вернитесь к нужному окну.</p>':''}${L.more&&st.hint?`<p class="more">${st.hint}</p>`:''}<div class="ha">${st.next?`<button class="b pri" data-a="nexts">${L.si===les.steps.length-1?'Завершить урок':'Далее'}</button>`:''}${st.hint&&!L.more?'<button class="b" data-a="more">Подсказка</button>':''}<button class="lnk" data-a="stop">Прервать урок</button></div></div>`}
+  h.innerHTML=`<div><div class="hs">Урок ${L.li+1} · шаг ${L.si+1} из ${les.steps.length}</div><p>${st.say}</p>${st.t&&!el?'<p class="lost">Вернитесь к нужному окну.</p>':''}${L.more&&st.hint?`<p class="more">${st.hint}</p>`:''}<div class="ha">${st.next?`<button class="b pri" data-a="nexts">${L.si===les.steps.length-1?'Завершить урок':'Далее'}</button>`:''}${st.hint&&!L.more?'<button class="b" data-a="more">Подсказка</button>':''}<button class="lnk" data-a="stop">Прервать урок</button></div></div>`}
  h.hidden=false;
+ const dock=innerWidth<=1100;
+ document.documentElement.style.setProperty('--dock',(dock?h.offsetHeight:0)+'px');
+ if(el&&dock&&key!==L.position){L.position=key;el.scrollIntoView({block:'nearest',inline:'nearest'})}
  const vw=innerWidth,vh=innerHeight,hw=h.offsetWidth,hh=h.offsetHeight,cl=(v,a,b)=>Math.max(a,Math.min(v,b));let x,y;
  if(el){const r=el.getBoundingClientRect();Object.assign(ring.style,{left:r.left-4+'px',top:r.top-4+'px',width:r.width+8+'px',height:r.height+8+'px'});ring.hidden=false;
   if(vw<760){x=12;y=r.top+r.height/2>vh/2?50:vh-hh-12}
@@ -807,7 +948,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');
  if(S.menu&&!e.target.closest('#menu')&&!e.target.closest('[data-a="sec"]')){S.menu=null;render();if(!a)return}
  if(S.dd&&!e.target.closest('.dd')&&!e.target.closest('[data-a="dd"]')){S.dd=null;render();if(!a)return}
  if(a&&A[a.dataset.a]){e.preventDefault();A[a.dataset.a](a.dataset.v,a)}});
-document.addEventListener('dblclick',e=>{const r=e.target.closest('tr[data-a="row"]');if(r&&cur()!==r.dataset.v)open(r.dataset.v)});
+document.addEventListener('dblclick',e=>{const r=e.target.closest('tr[data-a="row"]');if(!L&&r&&cur()!==r.dataset.v)open(r.dataset.v)});
 document.addEventListener('input',e=>{const el=e.target;
  if(el.id==='q'){S.q=el.value;S.sel=null;$('#page').innerHTML=page(cur());const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length);sched();return}
  if(el.dataset.f||el.dataset.c)setField(el,false)});
@@ -819,7 +960,7 @@ document.addEventListener('keydown',e=>{
   const d=S.docs.find(d=>!d.isNew&&(d.num.toLowerCase().includes(q)||(ptn(d.partner)?.name||'').toLowerCase().includes(q)));const it=S.items.find(i=>i.name.toLowerCase().includes(q));
   if(d)open('form:'+d.kind+':'+d.id);else if(it)open('form:items:'+it.id);else toast('Ничего не найдено');return}
  if(e.key==='Escape'){if(S.modal&&S.modal.type!=='welcome'){S.modal=null;render()}else if(S.menu||S.dd){S.menu=null;S.dd=null;render()}return}
- if(!e.target.closest('input,select')&&document.querySelector('tr[data-a="row"]')){if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();moveSel(e.key==='ArrowUp'?'up':'down')}else if(e.key==='Enter'&&S.sel)open(S.sel)}});
+ if(!e.target.closest('input,select')&&document.querySelector('tr[data-a="row"]')){if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();moveSel(e.key==='ArrowUp'?'up':'down')}else if(e.key==='Enter'&&S.sel)A.row(S.sel)}});
 addEventListener('scroll',sched,true);addEventListener('resize',sched);
 
 if(!P.seen)S.modal={type:'welcome'};
