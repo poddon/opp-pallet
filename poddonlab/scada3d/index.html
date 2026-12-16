@@ -20,6 +20,7 @@ button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid #4a90e2;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (max-width:860px){body{grid-template-columns:100%;grid-template-rows:52vh minmax(0,1fr)}}
+
 </style>
 </head>
 <body>
@@ -92,6 +93,37 @@ button{font:inherit;color:inherit}
 .lnk a{color:#9ec3f0}
 @media (max-width:860px){.hmi{padding:8px}.scr{min-height:0}.keys{position:sticky;bottom:0;z-index:2;padding:8px}.key i{width:46px;height:46px}.k-es i{width:52px;height:52px}.hint{display:none}.lnk{padding-bottom:8px}}
 </style>
+<style>
+@media(min-width:861px) and (min-height:601px){
+ .bez{display:flex;flex-direction:column;min-height:0;flex:1}
+ .scr{flex:1;min-height:0}.sb{min-height:0}
+}
+@media(max-width:860px),(max-height:600px){
+ body{grid-template-columns:100%;grid-template-rows:40% minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
+ .hmi{display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:4px;padding:4px;overflow:hidden;min-width:0}
+ .bez,.scr,.sb,.keys,.sk,.key,.sk button,.kv>*{min-width:0;min-height:0}
+ .bez{display:flex;flex-direction:column;padding:4px;border-radius:8px}
+ .brand{align-items:center;margin:0 4px;color:#d9e2eb;min-height:34px}
+ #mode{display:flex;align-items:center;min-height:34px;padding:0 10px;background:#22588c;border-radius:6px;font-weight:bold;text-decoration:none}
+ .scr{flex:1}.sb{padding:5px;overscroll-behavior:contain;touch-action:pan-y;overflow-wrap:anywhere}
+ .sh{display:none}.sk,.keys,.cams{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ .keys{position:static;padding:4px;border-radius:8px;align-items:stretch}
+ .key{justify-content:center;border-radius:6px;color:white;font-size:clamp(10px,2.9vw,13px);min-height:46px;font-weight:bold;overflow-wrap:anywhere}
+ .key i{display:none}.k-go{background:#187343}.k-st{background:#515b66}.k-ack{background:#205786}.k-es{background:#ac271d;box-shadow:inset 0 0 0 2px #ffc928}
+ .k-ack.hot{background:#195f9d;outline:2px solid #87c6ff;outline-offset:-2px}
+ .sk{padding:3px}.sk button,.hb{min-height:44px;padding:3px;font-size:12px}
+ .lnk{padding:0 3px;white-space:nowrap;overflow-x:auto;font-size:11px;line-height:24px}
+ .lnk a{padding:4px}.ttl,.hint{display:none}.bar{top:4px;left:4px;right:4px}
+ .cams{width:100%}.cams button{min-height:40px;padding:1px;font-size:12px}
+ .kv{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:5px;margin:4px 0}
+ .al td,.al th{padding:4px 2px;font-size:11px}.al td:nth-child(2){white-space:nowrap}
+ button,a{touch-action:manipulation}
+}
+@media(orientation:landscape) and (max-height:600px),(orientation:landscape) and (max-width:860px){
+ body{grid-template-columns:minmax(0,1fr) min(48%,370px);grid-template-rows:minmax(0,1fr)}
+ .cams button,.sk button,.key{font-size:11px}
+}
+</style>
 <aside class="hmi" aria-label="HMI-панель">
  <div class="bez"><div class="brand"><a id="mode" style="color:inherit" href="?game=1">Играть</a><span id="points"></span><span id="clk"></span></div>
   <div class="scr"><div class="sh"><b id="hh">Обзор</b><span id="hm">AUT EXT · Оператор</span></div><div class="sb" id="sb"></div>
@@ -112,13 +144,14 @@ const now=()=>new Date().toLocaleTimeString('ru-RU');
 const view=$('#view'),cv=$('#cv');
 
 /* ---------- сцена ---------- */
-const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const mobile=matchMedia('(max-width: 860px), (pointer: coarse)').matches;
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:!mobile});
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xc9ced3);scene.fog=new THREE.Fog(0xc9ced3,28,70);
 const camera=new THREE.PerspectiveCamera(42,1,0.1,200);
 const controls=new OrbitControls(camera,cv);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*0.48;controls.minDistance=2.5;controls.maxDistance=40;
 scene.add(new THREE.HemisphereLight(0xffffff,0x6b6f73,1.6));
-const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-8,16,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-8,16,10);sun.castShadow=true;const shadowSize=mobile?1024:2048;sun.shadow.mapSize.set(shadowSize,shadowSize);
 Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:50});scene.add(sun);
 const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.7,metalness:.1,...o});
 const MAT={floor:M(0x9a9fa3,{roughness:.95}),kuka:M(0xf26b0f,{roughness:.45}),dark:M(0x3b3f44,{roughness:.6,metalness:.4}),steel:M(0xb9bec3,{roughness:.35,metalness:.7}),yellow:M(0xf2c200,{roughness:.5}),blue:M(0x2f5f9e),wood:M(0xc9a06a,{roughness:.85}),wood2:M(0xb88d55,{roughness:.85}),wall:M(0xdfe2e4,{roughness:.95}),cab:M(0xd9dcdf,{roughness:.6}),black:M(0x222528)};
@@ -216,7 +249,7 @@ function cartBody(g,sx,sz){box(sx,.04,sz,TOPM,0,PED-.02,0,g);[-1,1].forEach(k=>b
 const tB=new THREE.Group();scene.add(tB);tB.position.set(-2.3,0,1.2);cartBody(tB,1.5,1.2);
 [-.42,-.15,.15,.42].forEach(z=>[-.45,.45].forEach(x=>box(.03,.48,.03,WHITE,x,PED+.24,z,tB)));
 {const p=plate('ТАРА ДЛЯ ДОСОК','1200×145 · 1200×100 · 800×145',.45,.13);p.position.set(.45,PED-.075,.607);tB.add(p)}
-const tK=new THREE.Group();scene.add(tK);tK.position.set(-2.3,0,-1.05);cartBody(tK,1.5,2.6);
+const tK=new THREE.Group();scene.add(tK);tK.position.set(-2.15,0,-1.05);cartBody(tK,1.5,2.6);
 [-.62,-.435,-.09,.09,.435,.62].forEach(x=>{box(.012,.04,1.08,ALU,x,PED+.02,.64,tK);box(.012,.04,1.1,ALU,x,PED+.02,-.67,tK)});
 // Упоры перед первым рядом, вне объёма древесины
 for(const z of [.085,-.107])box(1.3,.04,.012,MAT.yellow,0,PED+.02,z,tK);
@@ -234,12 +267,21 @@ function cartVis(c){c.vis.clear();
   for(let r=0;r<5;r++)ST.r145.push(BX.map((x,i)=>{const m=box(.145,.078,.145,WOODM[(r+i)%3],x,PED+.039,Z145+r*P145,c.vis);m.userData.tz=m.position.z;return m}));
   for(let r=0;r<10;r++)ST.r100.push(BX.map((x,i)=>{const m=box(.145,.078,.1,WOODM[(r+i)%3],x,PED+.039,Z100-r*P100,c.vis);m.userData.tz=m.position.z;return m}))}
  lvUpd()}
-function lvUpd(){CARTS[0].lv=ST.s145.length+ST.s100.length;CARTS[1].lv=ST.s800.length;CARTS[2].lv=(ST.r145.length+ST.r100.length)*3}
-const stockOk=()=>ST.r145.length>=1&&ST.r100.length>=2&&ST.s145.length>=4&&ST.s100.length>=4&&ST.s800.length>=3;
+function blockCount(rows){return rows.reduce((n,row)=>n+row.length,0)}
+function lvUpd(){CARTS[0].lv=ST.s145.length+ST.s100.length;CARTS[1].lv=ST.s800.length;CARTS[2].lv=blockCount(ST.r145)+blockCount(ST.r100)}
+const stockOk=()=>blockCount(ST.r145)>=3&&blockCount(ST.r100)>=6&&ST.s145.length>=4&&ST.s100.length>=4&&ST.s800.length>=3;
 /* верх стопки / передний ряд кассеты — точка взятия, в мировых координатах */
 function wpt(g,x,y,z){g.updateMatrixWorld(true);return g.localToWorld(new THREE.Vector3(x,y,z))}
 function topBoard(k){const a=ST[k];return a[a.length-1]}
-function takeRow(k){const rows=ST[k],row=rows.shift();row.forEach(m=>m.position.z=m.userData.tz);rows.forEach(r=>r.forEach(m=>m.userData.tz+=(k==='r145'?-P145:P100)));lvUpd();return row}
+function takeBlock(k){
+ const rows=ST[k],block=rows[0].shift();
+ if(!rows[0].length){
+  rows.shift();
+  rows.forEach(row=>row.forEach(m=>m.userData.tz+=k==='r145'?-P145:P100));
+ }
+ lvUpd();
+ return block
+}
 reg('c1','Тара для досок',tB);reg('c3','Кассеты шашек',tK);
 /* рольганг и AMR */
 const conv=new THREE.Group();scene.add(conv);const CZ=0.95;box(4.4,.08,.06,MAT.dark,4.2,.4,CZ-.52,conv);box(4.4,.08,.06,MAT.dark,4.2,.4,CZ+.52,conv);
@@ -299,9 +341,22 @@ function steps(){const Q=[];let gk=curTool===NOTOOL?'none':curTool.userData.kind
   mv(()=>up(parkTCP(k),.3),.6,{lift:0})};
  fn(()=>{if(!stockOk())raise('EMPTY')});
  change('vac');
- [1,0,2].forEach((r,n)=>{const k=r===1?'r145':'r100';op('Шашки → кондуктор, ряд '+(n+1));
-  mv(()=>wpt(tK,0,PED+.078,ST[k][0][0].userData.tz));fn(()=>grab(takeRow(k)),.25);
-  mv(P(0,CY+.078,C0+BZ[r]));fn(()=>drop(build,(m,i)=>{m.position.set(BX[i],.039,BZ[r]);m.rotation.set(0,0,0)}),.2)});
+ [1,0,2].forEach((r,n)=>{
+  const k=r===1?'r145':'r100';
+  BX.forEach((x,i)=>{
+   op('Шашки · бобышка '+(3*n+i+1)+'/9');
+   const pick=()=>{const m=ST[k][0][0];return wpt(tK,m.position.x,PED+.078,m.userData.tz)};
+   const place=P(x,CY+.078,C0+BZ[r]);
+   mv(()=>up(pick(),.17),1.05,{lift:.32});
+   mv(pick,.23,{lift:0});
+   fn(()=>grab([takeBlock(k)]),.18);
+   mv(()=>up(tip,.17),.23,{lift:0});
+   mv(up(place,.17),1.05,{lift:.32});
+   mv(place,.23,{lift:0});
+   fn(()=>drop(build,m=>{m.position.set(x,.039,BZ[r]);m.rotation.set(0,0,0)}),.15);
+   mv(up(place,.17),.23,{lift:0});
+  })
+ });
  op('Нижние доски → кондуктор');
  BOARDS.bot.map(([z,w])=>[z,w,w>.12?'s145':'s100']).forEach(([z,w,k])=>{
   mv(()=>{const b=topBoard(k);return wpt(tB,0,b.position.y+.0105,b.position.z)});fn(()=>{grab([ST[k].pop()]);lvUpd()},.2);
@@ -400,7 +455,7 @@ function log(t,c){S.arch.unshift({t:now(),x:t,c:c||''});S.arch=S.arch.slice(0,10
 function raise(id){if(S.al.find(a=>a.id===id&&a.act))return;S.faultT=0;S.sel=null;
  if(id==='TEMP'){S.axis=Math.floor(Math.random()*6);S.temps[S.axis]=78;AD.TEMP.t='Мотор A'+(S.axis+1)+': перегрев · 78 °C'}
  const d=AD[id];S.al.unshift({id,p:d.p,t:d.t,on:now(),act:true,ack:false,miss:false});log('Авария: '+d.t,'a');if(d.stop&&S.run){S.run=false;log('Участок остановлен')}
- if(id==='CURT'){man.visible=true;S.manT=0}if(id==='PRESS')S.pDrop=true;S.tab='al';hmi()}
+ if(id==='CURT'){man.visible=true;S.manT=0}if(id==='PRESS')S.pDrop=true;S.tab='al';hmi();$('#sb').scrollTop=0}
 function clearAl(id){S.al.forEach(a=>{if(a.id===id&&a.act){a.act=false;a.clr=now();log('Норма: '+a.t)}});S.al=S.al.filter(a=>a.act||!a.ack);hmi()}
 const unacked=()=>S.al.filter(a=>!a.ack).length;
 function eligible(){
@@ -416,7 +471,7 @@ function start(){if(S.run)return;const p=perms().find(x=>!x[1]);if(p){flash('П�
 function stop(){if(!S.run)return;S.run=false;log('Стоп оператором','o');hmi()}
 function ack(){if(S.al.some(a=>a.act&&a.id!=='ES'&&a.id!=='EMPTY')){S.tab='al';hmi();flash('Сначала устрани причину аварии');return}if(S.sel!=null){const a=S.al[S.sel];if(a&&!a.ack){a.ack=true;log('Квитировано: '+a.t,'o')}S.sel=null}else{if(!unacked())return;S.al.forEach(a=>a.ack=true);log('Аварии квитированы','o')}S.al=S.al.filter(a=>a.act||!a.ack);hmi()}
 function estop(){S.es=!S.es;if(S.es){raise('ES')}else{clearAl('ES');log('Аварийный стоп отпущен','o')}hmi()}
-function callAmr(){if(S.amr||S.run||carry){flash("Для замены остановите линию без груза");return};S.amr=1;S.amrT=0;log('AMR: замена тар','o');hmi()}
+function callAmr(){if(S.amr||S.run||carry||ST.r145[0]?.length<3||ST.r100[0]?.length<3){flash("Замена доступна после полного ряда при остановке без груза");return};S.amr=1;S.amrT=0;log('AMR: замена тар','o');hmi()}
 
 /* ---------- цикл обновления ---------- */
 let last=performance.now();
@@ -463,7 +518,7 @@ function hmi(){const t=S.tab;$('#hh').textContent={ov:'Обзор',al:'Авар�
  if(t==='rb')h=`<dl class="kv" id="joints"></dl><b style="font-size:13px">Разрешения на пуск</b><ul class="il">${perms().map(([x,ok])=>`<li class="${ok?'ok':'no'}">${ok?'✓':'✕'} ${x}</li>`).join('')}</ul>`;
  $('#points').textContent=game?S.round+'/5 · '+S.score+' баллов':'HMI';
  if(t==='al')h=actions()+h;
- $('#sb').innerHTML=h;live()}
+ const panel=$('#sb');if(panel.dataset.tab!==t){panel.scrollTop=0;panel.dataset.tab=t}panel.innerHTML=h;live()}
 function unackHtml(){const a=S.al.filter(x=>!x.ack||x.act);return a.length?`<table class="al">${a.slice(0,3).map(x=>`<tr class="p${x.p} ${x.ack?'':'un'}"><td class="pr">${PN[x.p]}</td><td>${x.t}</td></tr>`).join('')}</table>`:'<div class="empty">Аварий нет</div>'}
 function archHtml(){return S.arch.length?`<table class="al" style="margin-top:8px"><tr><th>Время</th><th>Событие</th></tr>${S.arch.slice(0,12).map(e=>`<tr><td>${e.t}</td><td style="color:${e.c==='a'?'#b3140b':'inherit'}">${e.x}</td></tr>`).join('')}</table>`:''}
 let jv=[0,0,0,0,0,0];
@@ -492,9 +547,9 @@ const ray=new THREE.Raycaster(),mp=new THREE.Vector2();let down=null;
 cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
 cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const r=cv.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mp,camera);
  const hit=ray.intersectObjects(scene.children,true).find(h=>h.object.userData.eq);const tp=$('#tip');if(!hit){tp.hidden=true;return}const id=hit.object.userData.eq,a=S.al.filter(x=>x.act&&AD[x.id].eq===id);
- const info={robot:()=>'Операция: '+(S.run?S.op:'стоп'),cab:()=>'Сигнальная колонна: '+(S.run?'зелёный':'жёлтый/красный'),pneu:()=>'Давление '+f(S.press,2)+' бар',conv:()=>'Скорость 0,25 м/с',c1:()=>'Остаток '+CARTS[0].lv,c2:()=>'Остаток '+CARTS[1].lv,c3:()=>'Остаток '+CARTS[2].lv,curtain:()=>a.length?'Нарушена':'Свободна',amr:()=>'Отвозит поддоны на СГП',post:()=>'HMI-панель — справа',cond:()=>'Сборка поддона',kant:()=>'Переворот лыж',rack:()=>'Захват на роботе: '+curTool.userData.kind,sp:()=>'Режим AUT EXT'}[id];
+ const info={robot:()=>'Операция: '+(S.run?S.op:'стоп'),cab:()=>'Сигнальная колонна: '+(S.run?'зелёный':'жёлтый/красный'),pneu:()=>'Давление '+f(S.press,2)+' бар',conv:()=>'Скорость 0,25 м/с',c1:()=>'Остаток '+CARTS[0].lv,c2:()=>'Остаток '+CARTS[1].lv,c3:()=>'Остаток '+CARTS[2].lv,curtain:()=>a.length?'Нарушена':'Свободна',amr:()=>'Отвозит поддоны на СГП',post:()=>'Панель оператора HMI',cond:()=>'Сборка поддона',kant:()=>'Переворот лыж',rack:()=>'Захват на роботе: '+curTool.userData.kind,sp:()=>'Режим AUT EXT'}[id];
  tp.innerHTML=`<b>${EQ[id].name}</b>${info?info():''}${a.length?`<br><span style="color:#ff8a80">${a[0].t}</span>`:''}`;tp.style.left=(e.clientX-r.left)+'px';tp.style.top=(e.clientY-r.top)+'px';tp.hidden=false;clearTimeout(tp._t);tp._t=setTimeout(()=>tp.hidden=true,3500)});
-function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.fov=Math.min(74,Math.max(42,52/camera.aspect));camera.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(view);resize();
 ik(tip);hmi();$('#load').hidden=true;log('Участок готов к пуску');requestAnimationFrame(tick);
 setTimeout(()=>{if(!S.run&&!S.al.length)start()},1500);
