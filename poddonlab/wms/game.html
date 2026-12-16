@@ -1,0 +1,112 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ОПП WMS — Складская смена</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#212725;background:#f4f4ef;font:16px/1.35 Arial,sans-serif}header,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{background:#ffdf49;padding:9px 2%;border-bottom:1px solid #d6b636}header strong{font-size:19px;margin-right:auto}a{color:#185577}header a{color:inherit}button,input,.button{font:inherit;padding:9px 13px;border:1px solid #a6a99f;border-radius:4px;background:linear-gradient(white,#edeee9);cursor:pointer;color:inherit;text-decoration:none;min-height:43px}input{background:white;min-width:0;width:100%;cursor:text}.primary{background:linear-gradient(#ffeb82,#ffd32b);font-weight:bold;border-color:#bf9d19}button:hover,.button:hover{filter:brightness(.96)}main{margin:auto;max-width:660px;padding:14px}section{padding:16px;background:white;border:1px solid #cdcec5;border-radius:4px;margin-bottom:12px}h1,h2,p{margin:0 0 12px}h1{font-size:23px}h2{font-size:18px}form{display:grid;gap:10px}small,.muted{color:#525e5f}svg{display:block;max-width:100%;height:auto;margin:auto}#board{max-width:1800px;padding:1vw 2%}.rack{display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:#344850;border:4px solid #344850;margin:6px 0 10px}.shelf{min-width:0;border:4px solid #344850;border-bottom:9px solid #e48a27;border-radius:0;display:grid;grid-template-columns:1fr 49%;align-items:center;background:linear-gradient(#d5dfe0,#fff 78%);padding:5px;font-size:clamp(13px,1.18vw,22px);text-align:left;overflow-wrap:anywhere}.shelf b{display:block;font-size:1.55em}.shelf svg{width:100%}.shelf small{font:bold 1em monospace;color:#203a42}.boxes{height:2.1em;background:repeating-linear-gradient(90deg,#ad763b 0 2%,#dca95e 2% 16%,#fae2ad 16% 21%,#dca95e 21% 32%,#946328 32% 33%);margin:4px 8px 4px 0;border-bottom:5px solid #815932}.free{color:#17643e}.dock{display:flex;gap:12px;align-items:center}.dock button{flex:1;display:flex;align-items:center;justify-content:space-evenly;gap:6px}.dock svg{margin:0;width:clamp(95px,10vw,170px)}#board h2{margin:0}.zoom{position:fixed;inset:0;background:#fffffff7;display:grid;place-content:center;text-align:center;padding:12px;z-index:5}.zoom svg{width:min(68vh,90vw)}.zoom b{font-size:22px}.stats{display:flex;justify-content:space-between;font-size:14px;margin-bottom:8px}progress{width:100%;accent-color:#348855;margin-bottom:12px}.error{color:#992e17;background:#fff0eb;padding:10px}.ok{color:#185f38;background:#e6f5e9;padding:10px}.wide{width:100%}video{display:block;width:100%;max-height:42vh;background:#222;margin:6px 0}.line{padding:9px 0;border-bottom:1px solid #ddd}summary{cursor:pointer;padding:10px 0}details form{margin:6px 0}#scanbox{margin-top:8px}
+@media(max-width:850px){.rack{grid-template-columns:repeat(2,1fr)}.dock{flex-wrap:wrap}.dock button{min-width:210px}.shelf{font-size:14px}header{font-size:14px}}
+@media(max-width:490px){.shelf{display:block}.shelf svg{width:94%}.shelf b{font-size:18px}.boxes{display:none}main{padding:8px}section{padding:12px}}
+</style>
+<header><strong>ОПП WMS</strong><a href="./">Тренажёр</a><nav id="nav"></nav></header><main id="root"></main><script src="qr.js"></script><script>
+const $=id=>document.getElementById(id),root=$('root'),params=new URLSearchParams(location.search),teacher=params.has('teacher');
+let room=params.get('room')||'',state,stream,runId=0;
+const valid=r=>/^\d{4}$/.test(r);
+const random=()=>String(1000+Math.floor(Math.random()*9000));
+const address=i=>i===8?'Ворота 1':(i<4?'A-0':'B-0')+(i%4+1);
+const label=i=>'W'+room+'-'+(i+1)+((Number(room)*37+173*i)%900+100);
+function layout(r){
+ const a=[['Доска 25×150','32 шт.'],['Брус 150×150','18 шт.'],['Свободно','До 40 шт.'],['Доска 25×100','26 шт.'],['EUR','04.11'],['EUR','12.11'],['EUR','21.11'],['FIN','01.11']];
+ let x=+r;for(const start of [0,4])for(let i=3;i>0;i--){x=x*16807%2147483647;let j=start+x%(i+1);[a[start+i],a[j]]=[a[j],a[start+i]]}return a
+}
+function teacherView(){
+ if(!valid(room))room=random();
+ history.replaceState(null,'','?teacher&room='+room);
+ $('nav').innerHTML='<b>Смена '+room+'</b><button onclick="full()">Во весь экран</button><button onclick="resetRoom()">Новая смена</button>';
+ const cells=layout(room);root.id='board';
+ const rack=start=>'<div class="rack">'+cells.slice(start,start+4).map(([name,detail],k)=>{
+ const i=start+k;return '<button class="shelf" onclick="zoom('+i+')"><div><b>'+address(i)+'</b>'+(name==='Свободно'?'<p class="free">Свободно</p>':'<div class="boxes"></div>'+name+'<br>')+(start?'20 шт. от ':'')+detail+'<br><small>'+label(i)+'</small></div>'+QR.svg(label(i),190)+'</button>'}).join('')+'</div>';
+ root.innerHTML='<h2>А. Пиломатериалы</h2>'+rack(0)+'<h2>В. Готовая продукция</h2>'+rack(4)+'<div class="dock"><button onclick="zoom(8)"><b>Ворота 1<br>'+label(8)+'</b>'+QR.svg(label(8),170)+'</button><button onclick="zoom(9)"><b>Вход в игру<br>Смена '+room+'</b>'+QR.svg(joinURL(),170)+'</button></div><p>Нажмите на полку или вход, чтобы увеличить код. Склад показывает остатки на начало смены. Каждый ученик работает со своей копией.</p>'
+}
+function full(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>alert('Используйте полноэкранный режим браузера'))}
+function resetRoom(){if(confirm('Открыть новый набор заданий? Учеников нужно будет подключить заново.')){let old=room;do room=random();while(old===room);teacherView()}}
+function joinURL(){return location.origin+location.pathname+'?room='+room}
+function zoom(i){
+ const el=document.createElement('div');el.className='zoom';el.innerHTML='<b>'+(i===9?'Вход в смену '+room:address(i)+' / '+label(i))+'</b>'+QR.svg(i===9?joinURL():label(i),600)+'<button>Вернуться к складу</button>';el.onclick=()=>el.remove();document.body.append(el)
+}
+addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelector('.zoom')?.remove()})
+
+function tasks(r){
+ const cells=layout(r),idx=name=>cells.findIndex(c=>c[0]===name),audit=idx(['Доска 25×150','Брус 150×150','Доска 25×100'][+r%3]),at=date=>cells.findIndex(c=>c[1]===date);
+ return [
+ ['Инвентаризация','Найдите материал «'+cells[audit][0]+'» в зоне А. Считайте код ячейки с экрана преподавателя.',audit],
+ ['Пересчёт','Сколько штук лежит в ячейке '+address(audit)+'? Занесите фактическое количество в ведомость.',parseInt(cells[audit][1])],
+ ['Размещение','Принято 36 досок. Найдите свободное место в зоне А, где поместится вся поставка.',idx('Свободно')],
+ ['Отбор по FIFO','Клиент заказал 40 поддонов EUR. В одной стопке 20 штук. Выберите самую раннюю поставку EUR по дате поступления.',at('04.11')],
+ ['Вторая стопка','Отобрано 20 из 40. Найдите следующую по дате стопку EUR. Повторно брать из той же ячейки нельзя.',at('12.11')],
+ ['Отгрузка','Собраны две стопки EUR. Подтвердите передачу заказа по коду ворот № 1.',8]]
+}
+function check(r,step,value){
+ const list=tasks(r),want=list[step][2];
+ if(step===1)return /^\d+$/.test(value)&&Number(value)===want?'':'Пересчитайте остаток по этикетке выбранной полки.';
+ if(!/^W\d{4}-\d{4}$/.test(value))return 'Нужен код полки или ворот с экрана преподавателя.';
+ if(value.slice(1,5)!==r)return 'Это другая смена. Сверьте номер на экране.';
+ const i=Number(value[6])-1;
+ if(i<0||i>8||label(i)!==value)return 'Код не найден. Проверьте цифры.';
+ if(i===want)return '';
+ if(step===5)return 'Отгрузку подтверждают у ворот.';
+ if(i===8||(i<4)!==(step<3))return 'Проверьте зону склада.';
+ if(step===0)return 'Не совпадает наименование или размер материала.';
+ if(step===2)return 'Ячейка занята. Нужна свободная полка.';
+ if(layout(r)[i][0]!=='EUR')return 'Клиент заказал поддоны EUR, а не FIN.';
+ if(step===4&&i===list[3][2])return 'Эта стопка уже в заказе.';
+ return 'Есть более ранняя партия EUR. Сравните даты поступления.'
+}
+const key=()=> 'wms-shift-v1-'+room;
+function save(){try{localStorage.setItem(key(),JSON.stringify(state))}catch{}}
+function enter(){
+ stop();$('nav').innerHTML='<a href="?teacher">Экран преподавателя</a>';
+ root.innerHTML='<section><h1>Складская смена</h1><p>Откройте WMS на телефоне. На экране преподавателя найдите номер смены или отсканируйте код входа камерой телефона.</p><form id="enter"><label>Номер смены<input name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="4 цифры" value="'+(valid(room)?room:'')+'"></label><button class="primary">Открыть задания</button></form></section><section><h2>Правила</h2>За каждую операцию начисляется 100 баллов. Ошибка в выборе полки или количестве стоит 20 баллов. При равном счёте выигрывает тот, кто быстрее завершил смену. В конце покажите результат преподавателю.</section>';
+ $('enter').onsubmit=e=>{e.preventDefault();room=e.target.elements.code.value;begin()}
+}
+function begin(){
+ history.replaceState(null,'','?room='+room);state=null;
+ try{state=JSON.parse(localStorage.getItem(key()))}catch{}
+ if(!state){state={step:0,bad:0,start:Date.now(),log:[]};save()}
+ $('nav').innerHTML='<b>Смена '+room+'</b><button onclick="enter()">Сменить</button>';draw()
+}
+const score=()=>Math.max(0,state.step*100-state.bad*20);
+function draw(){
+ stop();const s=state.step,list=tasks(room),done=s===list.length;
+ root.innerHTML='<div class="stats"><b>'+s+' из 6</b><span>Ошибок '+state.bad+'</span><b>'+score()+' баллов</b></div><progress class="wide" max="6" value="'+s+'"></progress>';
+ if(done){
+ const sec=Math.round((state.end-state.start)/1000);
+ root.innerHTML+='<section><h1>Смена закрыта</h1><p>Заказ на 40 поддонов EUR отгружен.</p><h2>'+score()+' из 600 баллов за '+Math.floor(sec/60)+' мин '+sec%60+' с</h2><p>Покажите этот отчёт преподавателю.</p>'+state.log.map((a,i)=>'<div class="line">'+list[i][0]+' — <b>'+a+'</b></div>').join('')+'</section><button onclick="again()">Пройти ещё раз</button>';return}
+ root.innerHTML+='<section><h1>'+list[s][0]+'</h1><p>'+list[s][1]+'</p><div id="msg" role="status"></div><div id="controls"></div></section><details><summary>Как работать со складом</summary>Найдите полку на экране преподавателя. Наведите камеру на один QR-код. Если он слишком мелкий, попросите увеличить полку или введите код под её описанием. FIFO означает, что первым отгружают товар, поступивший раньше.</details>';
+ const form='<form id="answer"><input required aria-label="'+(s===1?'Количество':'Код полки')+'" '+(s===1?'type="number" min="0" step="1" inputmode="numeric" placeholder="Количество, шт."':'autocomplete="off" placeholder="W0000-0000"')+'><button class="primary">'+(s===1?'Записать количество':'Проверить код')+'</button></form>';
+ $('controls').innerHTML=s===1?form:'<button class="primary wide" id="camera" onclick="camera()">Сканировать QR-код</button><div id="scanbox"></div><details id="manual"><summary>Ввести код вручную</summary>'+form+'</details>';
+ $('answer').onsubmit=e=>{e.preventDefault();submit(e.target.elements[0].value)}
+}
+function again(){if(confirm('Начать заново и очистить результат этой смены?')){try{localStorage.removeItem(key())}catch{}begin()}}
+function message(t,ok=false){$('msg').innerHTML='<p class="'+(ok?'ok':'error')+'"></p>';$('msg').firstChild.textContent=t}
+function submit(value){
+ stop();const v=value.trim().toUpperCase(),s=state.step,err=check(room,s,v);
+ if(err){if(s===1||Array.from({length:9},(_,i)=>label(i)).includes(v))state.bad++;save();draw();message(err);return}
+ state.log.push(s===1?Number(v)+' шт.':address(tasks(room)[s][2]));state.step++;if(state.step===6)state.end=Date.now();save();draw();if(state.step<6)message('Принято — '+state.log[s],true)
+}
+function stop(){runId++;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if($('scanbox')){$('scanbox').innerHTML='';$('camera').hidden=false}}
+async function camera(){
+ stop();const id=runId;
+ try{
+ $('camera').hidden=true;$('scanbox').innerHTML='<video autoplay playsinline muted></video><button onclick="stop()">Закрыть камеру</button>';
+ const detector=new BarcodeDetector({formats:['qr_code']});
+ const feed=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}}});
+ if(id!==runId){feed.getTracks().forEach(t=>t.stop());return}
+ stream=feed;const v=document.querySelector('video');v.srcObject=feed;await v.play();
+ while(id===runId){
+ const hits=await detector.detect(v);if(id!==runId)return;
+ if(hits.length===1){submit(hits[0].rawValue);return}
+ if(hits.length>1)message('В кадре несколько кодов. Приблизьте одну полку.');
+ await new Promise(resolve=>setTimeout(resolve,160))
+ }
+ }catch{if(id===runId){stop();message('Камера или распознавание QR недоступны. Введите код с полки.');$('manual').open=true}}
+}
+addEventListener('pagehide',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+if(teacher)teacherView();else if(valid(room))begin();else enter();
+</script></html>
