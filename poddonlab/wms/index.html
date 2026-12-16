@@ -62,7 +62,7 @@ button,input{font:inherit;color:inherit}
 </style>
 <div class="wrap">
 <div class="app" id="app">
- <header class="top"><div><b>ОПП <i>WMS</i></b><small>ТСД кладовщика</small></div><div class="who" id="who"></div></header>
+ <header class="top"><div><b>ОПП <i>WMS</i></b><small>ТСД кладовщика</small></div><a style="color:inherit;font-weight:bold;padding:7px" href="game.html">Игра</a><div class="who" id="who"></div></header>
  <main class="main" id="main"></main>
 
 <style>
@@ -363,7 +363,7 @@ function sheet(){if(!UI.sheet)return'';const groups=[...new Set(Object.values(TA
  ${groups.map(g=>`<div style="font-size:13px;color:var(--mute);margin-top:8px">${g}</div><div class="tags">${Object.entries(TAGS).filter(([,t])=>t.g===g).map(([c,t])=>`<button class="tag" data-a="tag" data-v="${c}" data-t="chip-${c}"><b>${c}</b>${esc(t.n)}</button>`).join('')}</div>`).join('')}
  <button class="btn" data-a="closesheet" style="margin-top:12px">Закрыть</button></div></div>`}
 function dlg(){const d=UI.dlg;if(!d)return'';
- if(d.t==='welcome')return`<div class="dlg"><div class="card"><h2>ОПП WMS</h2><p style="text-align:center">Примите товар по накладной, разместите его по ячейкам и соберите заказ для отгрузки.</p><div style="display:grid;gap:8px;margin-top:12px"><button class="btn pri" data-a="wstart">Начать первый урок</button><button class="btn" data-a="wclose">Открыть без обучения</button></div></div></div>`;
+ if(d.t==='welcome')return`<div class="dlg"><div class="card"><h2>ОПП WMS</h2><p style="text-align:center">Примите товар по накладной, разместите его по ячейкам и соберите заказ для отгрузки.</p><div style="display:grid;gap:8px;margin-top:12px"><a class="btn pri" style="text-decoration:none" href="game.html">Игра для ученика</a><a class="btn" style="text-decoration:none" href="game.html?teacher">Экран преподавателя</a><button class="btn" data-a="wstart">Начать первый урок</button><button class="btn" data-a="wclose">Открыть без обучения</button></div></div></div>`;
  if(d.t==='done'){const l=LESSONS[d.li],nx=LESSONS[d.li+1];return`<div class="dlg"><div class="card"><h2>Итоги урока «${l.title}»</h2><p>${l.recap.join(" ")}</p><div id="remaining"></div><div style="display:grid;gap:8px">${nx?`<button class="btn pri" data-a="lesson" data-v="${d.li+1}">Дальше: ${nx.title}</button>`:''}<button class="btn" data-a="dclose">${nx?'Позже':'Закрыть'}</button></div></div></div>`}
  if(d.t==='tag'||d.t==='cell'){const code=d.code,tg=TAGS[code],v=S.cells[code];return`<div class="dlg"><div class="card" style="font-family:system-ui,sans-serif"><div style="font-family:ui-monospace,Menlo,monospace;color:var(--mute)">${code}</div><h2 style="text-align:left;font-size:20px">${esc(tg?tg.n:'Ячейка '+code)}</h2><p style="margin:0 0 12px">${/^[AB]-/.test(code)?(v?'Занята: '+v+', '+esc(NAMES[v]||''):'Свободна'):esc(tg.d||'')}</p><button class="btn" data-a="dclose">Понятно</button></div></div>`}
  if(d.t==='reset')return`<div class="dlg"><div class="card" style="font-family:system-ui,sans-serif"><h2 style="font-size:20px">Сбросить склад?</h2><div class="row2"><button class="btn stop" data-a="resetok">Сбросить</button><button class="btn" data-a="dclose">Отмена</button></div></div></div>`;
@@ -430,7 +430,7 @@ app.addEventListener('keydown',e=>{if(e.target.id==='man'&&e.key==='Enter')scan(
 addEventListener('resize',sched);$('#main').addEventListener('scroll',sched);
 function fromHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return;history.replaceState(null,'',location.pathname+location.search);if(TAGS[h.toUpperCase()])setTimeout(()=>scan(h),60)}
 addEventListener('hashchange',fromHash);
-$('#side').innerHTML=`<h2>Откройте на телефоне</h2><div class="qr">${QR.svg(BASE,220)}</div><p><a href="qr.html" target="_blank" rel="noopener">Метки для печати</a><a href="../mes/">MES</a><a href="../scada3d/">SCADA</a><a href="../">ERP</a></p>`;
+$('#side').innerHTML=`<h2>Откройте на телефоне</h2><div class="qr">${QR.svg(BASE,220)}</div><p><a href="game.html?teacher">Экран преподавателя</a><a href="game.html">Складская смена</a><a href="qr.html" target="_blank" rel="noopener">Метки для печати</a><a href="../mes/">MES</a><a href="../scada3d/">SCADA</a><a href="../">ERP</a></p>`;
 if(!P.seen&&!location.hash)UI.dlg={t:'welcome'};
 render();fromHash();
 }
