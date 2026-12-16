@@ -3,16 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1e2935">
+<meta name="theme-color" content="#ffdf49">
 <title>ОПП WMS — тренажёр</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+
+
 <style>
-/* VOICE: терминал сбора данных кладовщика: крупно, коротко, статусы цветом
-   IDEA: WMS склада ОПП в телефоне — приёмка пиломатериала, размещение по ячейкам, отбор и отгрузка по FIFO
-   PICTURE: текущая задача крупно: что сканировать дальше и куда идти; карта ячеек склада
-   COLOUR and TYPE: тёмно-синяя шапка, светлый фон, оранжевый акцент ОПП, зелёный/жёлтый/красный — состояния; системный шрифт, Nunito для кота
-   LAYOUT: мобильное приложение с нижней навигацией и кнопкой сканера; на широком экране — телефон по центру и QR для открытия на телефоне */
+
 :root{color-scheme:light;--bg:#eef0ee;--card:#fff;--ink:#1f2328;--mute:#69707a;--line:#dde1e4;--top:#1e2935;--acc:#f08a24;--accd:#c26a0f;--ok:#2e9e5b;--warn:#d99a00;--bad:#d64545;--idle:#8a9099;--info:#2f6fd6;--nav:72px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -25,18 +21,7 @@ button,input{font:inherit;color:inherit}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
- <symbol id="cat" viewBox="0 0 100 100">
-  <path d="M16 100c1-14 15-23 34-23s33 9 34 23z" fill="#ff7a1a"/><path d="M22 92h56M24 86h52" stroke="#e8f2f5" stroke-width="3.2"/><path d="M43 77l7 9 7-9z" fill="#fde7c8"/>
-  <path d="M5 22l12 27 17-13zM95 22l-12 27-17-13z" fill="#f4a347"/><path d="M10 28l7 15 9-7zM90 28l-7 15-9-7z" fill="#f7b9b4"/>
-  <ellipse cx="50" cy="55" rx="35" ry="28" fill="#f4a347"/><path d="M15 58l8 1M16 64l7-1M85 58l-8 1M84 64l-7-1" stroke="#d97e22" stroke-width="2.6" stroke-linecap="round"/>
-  <ellipse cx="50" cy="68" rx="17" ry="12" fill="#fde7c8"/>
-  <circle cx="35" cy="56.5" r="9" fill="#2a2320"/><circle cx="65" cy="56.5" r="9" fill="#2a2320"/><circle cx="35.5" cy="57" r="7.8" fill="#c98a2b"/><circle cx="64.5" cy="57" r="7.8" fill="#c98a2b"/>
-  <circle cx="35.5" cy="57.5" r="4" fill="#2a2320"/><circle cx="64.5" cy="57.5" r="4" fill="#2a2320"/><circle cx="32" cy="52.5" r="3" fill="#fff"/><circle cx="61" cy="52.5" r="3" fill="#fff"/>
-  <ellipse cx="24" cy="67" rx="5" ry="3" fill="#f59a8f" opacity=".55"/><ellipse cx="76" cy="67" rx="5" ry="3" fill="#f59a8f" opacity=".55"/>
-  <path d="M46.5 65.5h7l-3.5 3.5z" fill="#e8708a"/><path d="M50 69v2M50 71c-1.8 2.6-5 2.6-6 .4M50 71c1.8 2.6 5 2.6 6 .4" stroke="#3a2a22" fill="none" stroke-width="1.7" stroke-linecap="round"/>
-  <path d="M33 68l-17-2M33 72l-16 3M67 68l17-2M67 72l16 3" stroke="#a0663a" stroke-width="1.2" stroke-linecap="round"/>
-  <path d="M25 36c0-18 11-27 25-27s25 9 25 27z" fill="#ffc928"/><path d="M46 10h8v26h-8z" fill="#ffd95a"/><path d="M16 34h68a4 4 0 0 1 0 8H16a4 4 0 0 1 0-8z" fill="#f0b400"/>
- </symbol>
+ 
  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 12h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
  <symbol id="i-jobs" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 11h7M9 15h7" stroke="currentColor" stroke-width="2"/></symbol>
  <symbol id="i-st" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="8" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="13" width="8" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="8" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
@@ -77,7 +62,7 @@ button,input{font:inherit;color:inherit}
 </style>
 <div class="wrap">
 <div class="app" id="app">
- <header class="top"><div class="logo"><svg><use href="#cat"/></svg></div><div><b>ОПП <i>WMS</i></b><small>ТСД кладовщика</small></div><div class="who" id="who"></div></header>
+ <header class="top"><div><b>ОПП <i>WMS</i></b><small>ТСД кладовщика</small></div><div class="who" id="who"></div></header>
  <main class="main" id="main"></main>
 
 <style>
@@ -156,12 +141,90 @@ button,input{font:inherit;color:inherit}
  <div id="dlg"></div>
  <div id="ring" hidden></div>
  <div id="hint" hidden aria-live="polite"></div>
- <div id="toast" class="toast" hidden role="status"></div>
-</div>
-<aside class="side" id="side"></aside>
+ <aside class="side" id="side"></aside><div id="toast" class="toast" hidden role="status"></div>
 </div>
 
-<script src="qr.js"></script>
+</div>
+
+<style>
+:root{--bg:#fff;--line:#d3d2c9;--ink:#25251f;--mute:#5c5b52;--acc:#e6ab00;--accd:#755200;--info:#245e91;--nav:56px}
+body{font:14px/1.4 Arial,sans-serif}
+.wrap{padding:0;gap:0}
+.app{max-width:none;height:100vh;height:100dvh;border-radius:0;box-shadow:none;display:grid;grid-template:"head" auto "work" minmax(0,1fr) "help" auto "menu" auto /100%}
+.top{grid-area:head;background:#ffdf49;color:#242319;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;border-bottom:1px solid #c8b141}
+.top b i,.top .who,.top small,.clock{color:inherit}
+.top small,.top .who{font-size:12px}
+.main{grid-area:work;padding:12px;scroll-padding:8px;overflow:auto}
+.nav{grid-area:menu;position:static;background:#faf9f1}
+.nav button,.nav .fab{color:#333;height:100%;width:100%;top:auto;box-shadow:none;border-radius:0;font:12px Arial;gap:3px;padding:4px 0}
+.nav .fab{background:#ffdf49}
+.nav button svg,.nav .fab svg{width:21px;height:21px}
+.nav button.on,.nav button:hover{background:#ffed9a;color:#29281e}
+.card,.tag,.cell,.opt,.chip,.alert,.man input,.btn,.sbtn,.bar,.lesson .n,.toast,.cam,#ring{border-radius:3px;box-shadow:none}
+.card{border:1px solid var(--line);margin-bottom:8px;padding:12px}
+.card.erp{border-left:4px solid #f4ce27}
+.btn,.sbtn{border:1px solid #aaa99f;background:linear-gradient(white,#eeeee9);font-weight:400;min-height:42px}
+.btn.pri,.sbtn.pri{color:#222;background:linear-gradient(#ffe97a,#ffd221);border-color:#c3a229;font-weight:bold}
+button:hover:not(:disabled){filter:brightness(.97)}
+.lesson,.log li,.kv{border-bottom:1px solid var(--line)}
+.lesson .n{background:#fff8d8;border:1px solid #decd83}
+.h{font-size:20px}
+.dlg,.sheet{background:rgba(38,37,29,.33);padding:10px}
+.dlg .card,.sh{max-width:510px;margin:auto;max-height:100%;overflow:auto;font:15px/1.45 Arial;border-radius:4px;box-shadow:0 6px 26px #2223;padding:16px;border-top:5px solid #ffd633}
+.dlg h2,.sh h2{font-size:19px;text-align:left;margin:0 0 10px}
+.dlg ul{padding-left:19px}
+#sheet{grid-area:work;position:relative;min-height:0;pointer-events:none}
+.sheet{pointer-events:auto}
+.sh .grab{display:none}
+.cam{max-height:155px}
+#hint{grid-area:help;position:static;display:block;max-height:35vh;overflow:auto;border:1px solid #d5cfb6;border-top:4px solid #ffda36;border-radius:0;background:#fffdf5;box-shadow:none;font:14px/1.4 Arial}
+#hint>div{animation:appear .24s ease-out}
+#hint .hs{color:#695411;font-size:13px}
+#hint p{font-size:14px}
+#hint progress{width:100%;height:7px;accent-color:#dbab00}
+#ring{box-shadow:0 0 0 2px #fff9;border-width:2px}
+@keyframes appear{from{transform:translateY(5px);opacity:.2}}
+#remaining{color:#655b37;margin:10px 0;font-size:14px}
+.dlg button:disabled{opacity:.55}
+@media(min-width:960px){
+.app{grid-template:"head head head" auto "menu work help" minmax(0,1fr)/182px minmax(0,1fr) auto}
+.nav{height:100%;display:flex;flex-direction:column;border-right:1px solid var(--line);overflow:auto;padding:8px 0}
+.nav button,.nav .fab{flex-direction:row;justify-content:flex-start;gap:10px;padding:0 14px;height:43px;flex:none;font-size:14px}
+.nav .fab{background:transparent}
+.main{padding:18px 22px}
+.main>.btn,.main>.login{max-width:540px}
+.login{margin:36px auto!important}
+.btn,.sbtn{min-height:34px}
+#hint,.side{grid-area:help;width:255px;max-height:100%;padding:16px;overflow:auto}
+.side{display:block;background:#faf9f3;border-left:1px solid var(--line);font-size:14px}
+.side h2{font-size:16px}
+.side .qr svg{width:140px;height:140px}
+.side a{display:block;padding:6px 0}
+#hint:not([hidden])~.side{display:none}
+.top small{display:inline;margin-left:20px;font-size:14px}
+.top b{display:inline}
+}
+@media(max-width:959px){.side{display:none}}
+@media(max-width:959px) and (orientation:landscape) and (max-height:560px){
+.app{grid-template:"head head" auto "work help" minmax(0,1fr) "menu menu" auto/minmax(0,1fr) auto}
+#hint{width:32vw;max-height:100%;padding:8px}
+.top small{display:none}.top{padding:4px 10px}.clock{display:inline;margin-left:8px}
+.nav{height:42px}.nav button{flex-direction:row;gap:5px}.main{padding:8px}
+}
+.registerHead{display:none}
+@media(min-width:960px){
+.registerHead,.register .job{display:grid;grid-template-columns:100px 145px 1.15fr 1fr 85px;align-items:center;text-align:left;border:1px solid #cecec5;border-radius:0;padding:0;margin:0}
+.registerHead{background:#f3f2e9;font-size:13px}
+.registerHead span,.register .job .t>*,.register .job>div:not(.t):not(.bar),.register .job p{padding:9px 7px;overflow-wrap:anywhere}
+.register .job{border-top:none}
+.register .job .t{display:contents}
+.register .job .chip{justify-self:start;background:transparent;white-space:normal}
+.register .job p,.register .job b{font:14px/1.35 Arial!important;margin:0;color:inherit}
+.register .job .t b{color:#235e92!important}
+.register .job .bar{margin:8px}
+.register .job:hover,.register .job:focus{background:#fff3bd;filter:none}
+}
+</style><script src="qr.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),app=$('#app');
@@ -172,7 +235,7 @@ const ts=()=>new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-dig
 /* Метки склада */
 const TAGS={
  'KL-005':{g:'Бейдж',n:'Кладовщик',d:'Табельный № 005'},
- 'DOC-0003':{g:'Документы',n:'Накладная ПТ00-000003',d:'ООО «ЛесПромТорг» · 3 пачки пиломатериала'},
+ 'DOC-0003':{g:'Документы',n:'Накладная ПТ00-000003',d:'ООО «ЛесПромТорг», 3 пачки пиломатериала'},
  'PCK-0101':{g:'Пачки пиломатериала',n:'Пачка 25×150, 3,2 м³',d:'Поставщик ООО «ЛесПромТорг»'},
  'PCK-0102':{g:'Пачки пиломатериала',n:'Пачка 25×150, 3,1 м³',d:'Поставщик ООО «ЛесПромТорг»'},
  'PCK-0103':{g:'Пачки пиломатериала',n:'Брус 150×150, 2,8 м³',d:'Поставщик ООО «ЛесПромТорг»'},
@@ -188,11 +251,11 @@ const ZONES=[['A','Склад пиломатериалов',['A-01','A-02','A-03
 function seed(){return{role:null,view:'login',task:null,log:[],
  cells:{'A-01':'PCK-0088','A-03':'PCK-0090','A-06':'PCK-0091','B-11':'STK-1990','B-12':'STK-2011','B-14':'STK-2012','B-15':'STK-2031','B-16':'STK-2032','B-18':'STK-2033'},
  tasks:[
-  {id:'ПР-0045',type:'in',title:'Приёмка пиломатериала',src:'ПТ00-000003 · ООО «ЛесПромТорг»',stage:'new',exp:['PCK-0101','PCK-0102','PCK-0103'],got:[]},
+  {id:'ПР-0045',type:'in',title:'Приёмка пиломатериала',src:'ПТ00-000003, ООО «ЛесПромТорг»',stage:'new',exp:['PCK-0101','PCK-0102','PCK-0103'],got:[]},
   {id:'РЗ-0046',type:'put',title:'Размещение пиломатериала',src:'После приёмки ПР-0045',stage:'wait',items:[['PCK-0101','A-02'],['PCK-0102','A-04'],['PCK-0103','A-05']],idx:0,ph:'pck'},
-  {id:'ОТ-0047',type:'out',title:'Отбор и отгрузка',src:'ОП00-000005 · АО «Молочный двор» · 40 шт',stage:'new',picks:[['B-12','STK-2011'],['B-14','STK-2012']],idx:0,ph:'cell'}
+  {id:'ОТ-0047',type:'out',title:'Отбор и отгрузка',src:'ОП00-000005, АО «Молочный двор», 40 шт',stage:'new',picks:[['B-12','STK-2011'],['B-14','STK-2012']],idx:0,ph:'cell'}
  ]}}
-const NAMES={'PCK-0088':'Пачка 25×150','PCK-0090':'Брус 150×150','PCK-0091':'Пачка 25×150','STK-1990':'EUR 20 шт · 28.10','STK-2011':'EUR 20 шт · 10.11','STK-2012':'EUR 20 шт · 10.11','STK-2031':'EUR 20 шт · 03.12','STK-2032':'EUR 20 шт · 03.12','STK-2033':'EUR 20 шт · 04.12','PCK-0101':'Пачка 25×150','PCK-0102':'Пачка 25×150','PCK-0103':'Брус 150×150'};
+const NAMES={'PCK-0088':'Пачка 25×150','PCK-0090':'Брус 150×150','PCK-0091':'Пачка 25×150','STK-1990':'EUR 20 шт, 28.10','STK-2011':'EUR 20 шт, 10.11','STK-2012':'EUR 20 шт, 10.11','STK-2031':'EUR 20 шт, 03.12','STK-2032':'EUR 20 шт, 03.12','STK-2033':'EUR 20 шт, 04.12','PCK-0101':'Пачка 25×150','PCK-0102':'Пачка 25×150','PCK-0103':'Брус 150×150'};
 let S=ls.get('opp-wms-v1')||seed(),P=ls.get('opp-wms-prog-v1')||{done:{},seen:false};
 let UI={sheet:null,dlg:null,stream:null},L=null,hkey='',toastT=0;
 const save=()=>{ls.set('opp-wms-v1',S);ls.set('opp-wms-prog-v1',P)};
@@ -208,32 +271,32 @@ function nextHint(t){
 
 /* ---------- уроки ---------- */
 const LESSONS=[
-{id:'login',title:'Вход и задачи',desc:'бейдж, список задач',recap:['WMS ведёт склад: приёмка, ячейки, отбор, отгрузка.','Телефон работает как ТСД.'],steps:[
+{id:'login',title:'Вход и задачи',desc:'бейдж, список задач',recap:["Вы вошли по бейджу и открыли список складских задач. Телефон служит терминалом сбора данных."],steps:[
  {say:'<b>WMS</b> — система склада. Телефон здесь — терминал сбора данных.',next:1},
  {t:'fab',code:'KL-005',say:'Отсканируйте бейдж <b>KL-005</b>.',on:'scan:KL-005'},
  {t:'tasks',say:'Задачи склада формируются из документов ERP.',next:1},
  {t:'task-ПР-0045',say:'Откройте <b>ПР-0045</b>.',on:'open:ПР-0045'}]},
-{id:'in',title:'Приёмка',desc:'накладная и пачки',recap:['Приёмка сверяет груз с накладной.','Лишнее WMS не примет.'],steps:[
+{id:'in',title:'Приёмка',desc:'накладная и пачки',recap:["Вы сверили три пачки с накладной и завершили приёмку. Данные об остатках переданы в ERP."],steps:[
  {t:'btn-start',say:'Нажмите <b>«Начать»</b>.',on:'st:ПР-0045:doc',skip:()=>T('ПР-0045').stage!=='new'},
  {t:'fab',code:'DOC-0003',say:'Отсканируйте накладную <b>DOC-0003</b>.',on:'scan:DOC-0003',skip:()=>!['new','doc'].includes(T('ПР-0045').stage)},
  {t:'fab',code:'PCK-0199',say:'Отсканируйте пачку <b>PCK-0199</b>.',on:'scanerr:PCK-0199',skip:()=>T('ПР-0045').stage!=='scan'},
  {t:'fab',code:'PCK-0101',say:'Её нет в накладной. Отсканируйте <b>PCK-0101…0103</b>.',on:'st:ПР-0045:ready',skip:()=>T('ПР-0045').stage!=='scan'},
  {t:'btn-close',say:'Нажмите <b>«Завершить приёмку»</b>.',on:'st:ПР-0045:closed'}]},
-{id:'put',title:'Размещение',desc:'пачки по ячейкам',recap:['WMS сама предлагает ячейку.','В занятую ячейку положить нельзя.'],steps:[
+{id:'put',title:'Размещение',desc:'пачки по ячейкам',recap:["Вы разместили пачки по ячейкам. Теперь для каждой пачки известно место хранения."],steps:[
  {t:'btn-start',say:'Нажмите <b>«Начать»</b>.',on:'st:РЗ-0046:work',skip:()=>T('РЗ-0046').stage!=='new'},
  {t:'next-card',say:'WMS говорит, что взять и куда положить.',next:1},
  {t:'fab',code:'PCK-0101',say:'Отсканируйте пачку <b>PCK-0101</b>.',on:'scan:PCK-0101',skip:()=>T('РЗ-0046').idx>0||T('РЗ-0046').ph==='cell'},
  {t:'fab',code:'A-01',say:'Отсканируйте ячейку <b>A-01</b>.',on:'scanerr:A-01',skip:()=>T('РЗ-0046').idx>0},
  {t:'fab',code:'A-02',say:'A-01 занята. Отсканируйте <b>A-02</b>.',on:'scan:A-02',skip:()=>T('РЗ-0046').idx>0},
  {t:'fab',code:'PCK-0102',say:'Разместите остальные пачки по подсказкам.',on:'st:РЗ-0046:closed'}]},
-{id:'out',title:'Отбор и отгрузка',desc:'FIFO, ворота',recap:['Отгружают сначала старые партии — FIFO.','Отгрузка подтверждается сканом ворот.'],steps:[
+{id:'out',title:'Отбор и отгрузка',desc:'FIFO, ворота',recap:["Вы отобрали сначала самые ранние партии и подтвердили отгрузку у ворот. Такой порядок отбора называется FIFO."],steps:[
  {t:'btn-start',say:'Нажмите <b>«Начать»</b>.',on:'st:ОТ-0047:work',skip:()=>T('ОТ-0047').stage!=='new'},
  {t:'fab',code:'B-15',say:'Отсканируйте ячейку <b>B-15</b>.',on:'scanerr:B-15',skip:()=>T('ОТ-0047').idx>0||T('ОТ-0047').ph!=='cell'},
  {t:'fab',code:'B-12',say:'Там партия новее. По FIFO — <b>B-12</b>.',on:'scan:B-12',skip:()=>T('ОТ-0047').idx>0||T('ОТ-0047').ph!=='cell'},
  {t:'fab',code:'STK-2011',say:'Отсканируйте стопку <b>STK-2011</b>.',on:'scan:STK-2011',skip:()=>T('ОТ-0047').idx>0},
  {t:'fab',code:'B-14',say:'Вторая стопка: <b>B-14</b>, затем <b>STK-2012</b>.',on:'scan:STK-2012'},
  {t:'fab',code:'GATE-1',say:'Отсканируйте ворота <b>GATE-1</b>.',on:'st:ОТ-0047:closed'}]},
-{id:'map',title:'Карта склада',desc:'ячейки и остатки',recap:['Карта показывает занятые и свободные ячейки.'],steps:[
+{id:'map',title:'Карта склада',desc:'ячейки и остатки',recap:["Вы открыли карту склада и проверили содержимое ячейки. На карте видно, где осталось свободное место."],steps:[
  {t:'nav-map',say:'Откройте <b>«Склад»</b>.',on:'open:map',skip:()=>S.view==='map'},
  {t:'map',say:'Серые — заняты, белые — свободны.',next:1},
  {t:'cell-B-15',say:'Нажмите на ячейку <b>B-15</b>.',on:'cell:B-15'}]}
@@ -273,8 +336,8 @@ function scan(raw){let code=String(raw||'').trim();if(code.includes('#'))code=co
  UI.dlg={t:'tag',code};render();fire('scan:'+code);save()}
 
 /* ---------- экраны ---------- */
-function vLogin(){return`<div class="card" style="text-align:center;margin-top:10px"><svg style="width:120px;height:120px"><use href="#cat"/></svg><h1 class="h" style="margin:6px 0">Вход в WMS</h1><p class="sub" style="margin:0 0 14px">Отсканируйте бейдж.</p><button class="btn pri" data-a="scan"><svg><use href="#i-scan"/></svg>Сканировать бейдж</button></div>`}
-function vTasks(){return`<h1 class="h">Задачи склада</h1><div data-t="tasks">${S.tasks.map(t=>{const s=STN[t.stage];const pr=t.type==='in'?t.got.length/t.exp.length:t.type==='put'?t.idx/t.items.length:t.idx/t.picks.length;return`<button class="card job" data-a="task" data-v="${t.id}" data-t="task-${t.id}"><div class="t"><b>${t.id}</b><span class="chip ${s[1]}"><span class="dot"></span>${s[0]}</span></div><div><b style="font-size:16px">${t.title}</b></div><p>${esc(t.src)}</p><div class="bar"><i style="width:${(t.stage==='closed'?1:pr)*100}%"></i></div></button>`}).join('')}</div>`}
+function vLogin(){return`<div class="card login" style="text-align:center;margin-top:10px"><h1 class="h" style="margin:6px 0">Вход в WMS</h1><p class="sub" style="margin:0 0 14px">Отсканируйте бейдж или выберите его из списка в сканере.</p><button class="btn pri" data-a="scan"><svg><use href="#i-scan"/></svg>Сканировать бейдж</button></div>`}
+function vTasks(){return`<h1 class="h">Задачи склада</h1><div class="register" data-t="tasks"><div class="registerHead"><span>Номер</span><span>Состояние</span><span>Операция</span><span>Основание</span><span>Прогресс</span></div>${S.tasks.map(t=>{const s=STN[t.stage];const pr=t.type==='in'?t.got.length/t.exp.length:t.type==='put'?t.idx/t.items.length:t.idx/t.picks.length;return`<button class="card job" data-a="task" data-v="${t.id}" data-t="task-${t.id}"><div class="t"><b>${t.id}</b><span class="chip ${s[1]}"><span class="dot"></span>${s[0]}</span></div><div><b style="font-size:16px">${t.title}</b></div><p>${esc(t.src)}</p><div class="bar"><i style="width:${(t.stage==='closed'?1:pr)*100}%"></i></div></button>`}).join('')}</div>`}
 function vTask(){const t=ct();if(!t)return vTasks();const s=STN[t.stage],h=nextHint(t);let body='';
  if(t.stage==='wait')body=`<div class="card">Доступна после приёмки ПР-0045.</div>`;
  else if(t.stage==='new')body=`<button class="btn pri" data-a="start" data-t="btn-start">Начать</button>`;
@@ -285,11 +348,11 @@ function vTask(){const t=ct();if(!t)return vTasks();const s=STN[t.stage],h=nextH
  if(t.type==='out'&&t.stage!=='new')body+=`<div class="card" style="margin-top:12px"><b>Отбор</b><ul class="kit" style="margin-top:4px">${t.picks.map(([c,k],i)=>`<li class="${i<t.idx||t.stage==='closed'?'on':''}"><span class="ck">${i<t.idx||t.stage==='closed'?'✓':''}</span><div>${k}<small>${NAMES[k]}</small></div><em>${c}</em></li>`).join('')}</ul></div>`;
  if(t.stage==='closed')body=`<div class="card" data-t="done-card"><b>Задача выполнена</b><p style="margin:4px 0 0;color:var(--mute)">${t.type==='in'?'Остатки переданы в ERP.':t.type==='out'?'Реализация передана в ERP.':'Пачки в ячейках.'}</p></div>`+body;
  return`<button class="lnk" data-a="go" data-v="tasks" style="margin:0 2px 8px">← Все задачи</button><div class="card"><div class="job"><div class="t"><b>${t.id}</b><span class="chip ${s[1]}"><span class="dot"></span>${s[0]}</span></div></div><div style="font-size:18px;font-weight:700">${t.title}</div><p style="margin:4px 0 0;color:var(--mute);font-size:14px">${esc(t.src)}</p></div>${body}`}
-function vMap(){return`<h1 class="h">Склад</h1><div data-t="map">${ZONES.map(([z,n,cs])=>`<div class="card map"><h3>${n}</h3><div class="cells">${cs.map(c=>{const v=S.cells[c],go=(()=>{const t=ct();if(!t||S.view!=='map')return false;return false})();return`<button class="cell ${v?'full':''}" data-a="cell" data-v="${c}" data-t="cell-${c}"><b>${c}</b>${v?esc((NAMES[v]||v).split(' · ')[0]):'свободна'}</button>`}).join('')}</div></div>`).join('')}</div>`}
+function vMap(){return`<h1 class="h">Склад</h1><div data-t="map">${ZONES.map(([z,n,cs])=>`<div class="card map"><h3>${n}</h3><div class="cells">${cs.map(c=>{const v=S.cells[c],go=(()=>{const t=ct();if(!t||S.view!=='map')return false;return false})();return`<button class="cell ${v?'full':''}" data-a="cell" data-v="${c}" data-t="cell-${c}"><b>${c}</b>${v?esc((NAMES[v]||v).split(', ')[0]):'свободна'}</button>`}).join('')}</div></div>`).join('')}</div>`}
 function vLog(){return`<h1 class="h">Журнал</h1><div class="card">${S.log.length?`<ul class="log">${S.log.map(l=>`<li><time>${l.t}</time><span class="${l.c}">${esc(l.x)}</span></li>`).join('')}</ul>`:'<p style="margin:0;color:var(--mute)">Пусто</p>'}</div>`}
 function vLearn(){const n=LESSONS.filter(l=>P.done[l.id]).length,first=LESSONS.findIndex(l=>!P.done[l.id]);
  return`<h1 class="h">Обучение</h1><p class="sub">${n} из ${LESSONS.length}</p><div class="card">${LESSONS.map((l,i)=>`<div class="lesson ${P.done[l.id]?'ok':''}"><span class="n">${P.done[l.id]?'✓':i+1}</span><div><b>${l.title}</b><small>${l.desc}</small></div><button class="sbtn ${i===first&&!L?'pri':''}" data-a="lesson" data-v="${i}">${P.done[l.id]?'Повторить':'Начать'}</button></div>`).join('')}</div>
- <div class="card qrbox"><b>Открыть на телефоне</b><div style="margin:8px 0">${QR.svg(BASE,200)}</div><p style="margin:0;font-size:14px"><a class="lnk" href="qr.html" target="_blank" rel="noopener">Метки для печати</a> · <a class="lnk" href="../mes/" target="_blank" rel="noopener">MES</a> · <a class="lnk" href="../scada3d/" target="_blank" rel="noopener">SCADA</a> · <a class="lnk" href="../" target="_blank" rel="noopener">ERP</a></p></div>
+ <div class="card qrbox"><b>Открыть на телефоне</b><div style="margin:8px 0">${QR.svg(BASE,200)}</div><p style="margin:0;font-size:14px"><a class="lnk" href="qr.html" target="_blank" rel="noopener">Метки для печати</a><a class="lnk" href="../mes/" target="_blank" rel="noopener">MES</a><a class="lnk" href="../scada3d/" target="_blank" rel="noopener">SCADA</a><a class="lnk" href="../" target="_blank" rel="noopener">ERP</a></p></div>
  <button class="btn" data-a="reset">Сбросить склад</button>`}
 function view(){if(!S.role)return vLogin();return({tasks:vTasks,task:vTask,map:vMap,log:vLog,learn:vLearn})[S.view]?.()||vTasks()}
 function sheet(){if(!UI.sheet)return'';const groups=[...new Set(Object.values(TAGS).map(t=>t.g))];
@@ -300,17 +363,42 @@ function sheet(){if(!UI.sheet)return'';const groups=[...new Set(Object.values(TA
  ${groups.map(g=>`<div style="font-size:13px;color:var(--mute);margin-top:8px">${g}</div><div class="tags">${Object.entries(TAGS).filter(([,t])=>t.g===g).map(([c,t])=>`<button class="tag" data-a="tag" data-v="${c}" data-t="chip-${c}"><b>${c}</b>${esc(t.n)}</button>`).join('')}</div>`).join('')}
  <button class="btn" data-a="closesheet" style="margin-top:12px">Закрыть</button></div></div>`}
 function dlg(){const d=UI.dlg;if(!d)return'';
- if(d.t==='welcome')return`<div class="dlg"><div class="card"><svg class="cat"><use href="#cat"/></svg><h2>ОПП WMS</h2><p style="text-align:center">Приёмка, размещение и отгрузка с ТСД.</p><div style="display:grid;gap:8px;margin-top:12px"><button class="btn pri" data-a="wstart">Начать первый урок</button><button class="btn" data-a="wclose">Осмотрюсь сам</button></div></div></div>`;
- if(d.t==='done'){const l=LESSONS[d.li],nx=LESSONS[d.li+1];return`<div class="dlg"><div class="card"><svg class="cat"><use href="#cat"/></svg><h2>Урок пройден!</h2><ul>${l.recap.map(x=>`<li>${x}</li>`).join('')}</ul><div style="display:grid;gap:8px">${nx?`<button class="btn pri" data-a="lesson" data-v="${d.li+1}">Дальше: ${nx.title}</button>`:''}<button class="btn" data-a="dclose">${nx?'Позже':'Закрыть'}</button></div></div></div>`}
- if(d.t==='tag'||d.t==='cell'){const code=d.code,tg=TAGS[code],v=S.cells[code];return`<div class="dlg"><div class="card" style="font-family:system-ui,sans-serif"><div style="font-family:ui-monospace,Menlo,monospace;color:var(--mute)">${code}</div><h2 style="text-align:left;font-size:20px">${esc(tg?tg.n:'Ячейка '+code)}</h2><p style="margin:0 0 12px">${/^[AB]-/.test(code)?(v?'Занята: '+v+' · '+esc(NAMES[v]||''):'Свободна'):esc(tg.d||'')}</p><button class="btn" data-a="dclose">Понятно</button></div></div>`}
+ if(d.t==='welcome')return`<div class="dlg"><div class="card"><h2>ОПП WMS</h2><p style="text-align:center">Примите товар по накладной, разместите его по ячейкам и соберите заказ для отгрузки.</p><div style="display:grid;gap:8px;margin-top:12px"><button class="btn pri" data-a="wstart">Начать первый урок</button><button class="btn" data-a="wclose">Открыть без обучения</button></div></div></div>`;
+ if(d.t==='done'){const l=LESSONS[d.li],nx=LESSONS[d.li+1];return`<div class="dlg"><div class="card"><h2>Итоги урока «${l.title}»</h2><p>${l.recap.join(" ")}</p><div id="remaining"></div><div style="display:grid;gap:8px">${nx?`<button class="btn pri" data-a="lesson" data-v="${d.li+1}">Дальше: ${nx.title}</button>`:''}<button class="btn" data-a="dclose">${nx?'Позже':'Закрыть'}</button></div></div></div>`}
+ if(d.t==='tag'||d.t==='cell'){const code=d.code,tg=TAGS[code],v=S.cells[code];return`<div class="dlg"><div class="card" style="font-family:system-ui,sans-serif"><div style="font-family:ui-monospace,Menlo,monospace;color:var(--mute)">${code}</div><h2 style="text-align:left;font-size:20px">${esc(tg?tg.n:'Ячейка '+code)}</h2><p style="margin:0 0 12px">${/^[AB]-/.test(code)?(v?'Занята: '+v+', '+esc(NAMES[v]||''):'Свободна'):esc(tg.d||'')}</p><button class="btn" data-a="dclose">Понятно</button></div></div>`}
  if(d.t==='reset')return`<div class="dlg"><div class="card" style="font-family:system-ui,sans-serif"><h2 style="font-size:20px">Сбросить склад?</h2><div class="row2"><button class="btn stop" data-a="resetok">Сбросить</button><button class="btn" data-a="dclose">Отмена</button></div></div></div>`;
  return''}
+let recapTimer,activeRecap;
+function lockRecap(){
+ clearInterval(recapTimer);
+ const label=$('#remaining');
+ if(!label)return;
+ const d=UI.dlg,buttons=$('#dlg').querySelectorAll('button');
+ if(activeRecap!==d){activeRecap=d;d.left=15000}
+ let last=performance.now();
+ function refresh(){
+  const now=performance.now();
+  if(!document.hidden)d.left-=Math.min(300,now-last);
+  last=now;
+  buttons.forEach(b=>b.disabled=d.left>0);
+  label.textContent=d.left>0?'Продолжить можно через '+Math.ceil(d.left/1000)+' с':'';
+  if(d.left<=0)clearInterval(recapTimer);
+ }
+ recapTimer=setInterval(refresh,200);refresh()
+}
+document.addEventListener('click',async e=>{
+ if(!e.isTrusted||!matchMedia('(pointer:coarse) and (max-width: 1024px)').matches)return;
+ try{await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch{}
+ try{await screen.orientation.lock('landscape')}catch{}
+},{capture:true,once:true});
+$('#sheet').addEventListener('scroll',schedSheet,true);
+function schedSheet(){sched()}
 function render(){
- $('#who').innerHTML=S.role?`Кладовщик<span class="clock">Смена 1 · ${ts()}</span>`:'<span class="clock">не выполнен вход</span>';
+ $('#who').innerHTML=S.role?`Кладовщик<span class="clock">Смена 1, ${ts()}</span>`:'<span class="clock">не выполнен вход</span>';
  $('#main').innerHTML=view();
  const nv=[['tasks','Задачи','i-jobs','nav-tasks'],['map','Склад','i-st','nav-map'],['scan','Сканер','i-scan','fab'],['log','Журнал','i-log','nav-log'],['learn','Обучение','i-learn','nav-learn']];
- $('#nav').innerHTML=nv.map(([v,n,ic,t])=>v==='scan'?`<button class="fab" data-a="scan" data-t="${t}" aria-label="Сканер"><svg><use href="#${ic}"/></svg></button>`:`<button class="${(S.view===v||(v==='tasks'&&S.view==='task'))&&S.role?'on':''}" data-a="go" data-v="${v}" data-t="${t}"><svg><use href="#${ic}"/></svg>${n}</button>`).join('');
- $('#sheet').innerHTML=sheet();$('#dlg').innerHTML=dlg();if(UI.sheet)startCam();hkey='';sched()}
+ $('#nav').innerHTML=nv.map(([v,n,ic,t])=>v==='scan'?`<button class="fab" data-a="scan" data-t="${t}" aria-label="Сканер"><svg><use href="#${ic}"/></svg>Сканер</button>`:`<button class="${(S.view===v||(v==='tasks'&&S.view==='task'))&&S.role?'on':''}" data-a="go" data-v="${v}" data-t="${t}"><svg><use href="#${ic}"/></svg>${n}</button>`).join('');
+ $('#sheet').innerHTML=sheet();$('#dlg').innerHTML=dlg();lockRecap();if(UI.sheet)startCam();hkey='';sched()}
 async function startCam(){const note=$('#camnote');if(UI.stream){attach();return}
  if(!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia){note.textContent='Сканер недоступен в этом браузере — используйте камеру телефона или выберите метку ниже.';return}
  try{UI.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});attach()}catch(e){note.textContent='Нет доступа к камере.'}}
@@ -321,11 +409,9 @@ function hint(){const ring=$('#ring'),h=$('#hint');if(!L||UI.dlg){ring.hidden=h.
  const les=LESSONS[L.li],st=les.steps[L.si];let t=st.t;if(UI.sheet&&st.code)t='chip-'+st.code;
  let el=t?app.querySelector(`[data-t="${t}"]`):null;if(el&&!el.getClientRects().length)el=null;
  const key=L.li+':'+L.si+':'+!!el+':'+!!UI.sheet;
- if(key!==hkey){hkey=key;if(el)el.scrollIntoView({block:UI.sheet?'center':'nearest'});h.innerHTML=`<svg><use href="#cat"/></svg><div><div class="hs">Урок ${L.li+1} · шаг ${L.si+1} из ${les.steps.length}</div><p>${st.say}</p>${t&&!el?'<p class="lost">Вернитесь к задаче.</p>':''}<div class="ha">${st.next?`<button class="sbtn pri" data-a="nexts">Далее</button>`:''}<button class="lnk" data-a="stop" style="font-size:13px;color:var(--mute)">Прервать урок</button></div></div>`}
- h.hidden=false;const ar=app.getBoundingClientRect(),hh=h.offsetHeight,navH=$('#nav').offsetHeight;
- if(el){const r=el.getBoundingClientRect(),x=r.left-ar.left,y=r.top-ar.top;Object.assign(ring.style,{left:x-4+'px',top:y-4+'px',width:r.width+8+'px',height:r.height+8+'px'});ring.hidden=false;
-  let top;if(UI.sheet)top=10;else if(y+r.height/2>ar.height*.55)top=Math.max(70,y-hh-12);else top=Math.min(ar.height-navH-hh-10,y+r.height+12);if(!UI.sheet&&t==='fab')top=ar.height-navH-hh-24;h.style.top=Math.max(8,top)+'px'}
- else{ring.hidden=true;h.style.top=(st.t?ar.height-navH-hh-14:ar.height*.25)+'px'}}
+ h.hidden=false;if(key!==hkey){hkey=key;if(el)el.scrollIntoView({block:UI.sheet?'center':'nearest'});h.innerHTML=`<div><div class="hs">Урок ${L.li+1} / шаг ${L.si+1} из ${les.steps.length}</div><progress value="${L.si+1}" max="${les.steps.length}"></progress><p>${st.say}</p>${t&&!el?'<p class="lost">Вернитесь к задаче.</p>':''}<div class="ha">${st.next?`<button class="sbtn pri" data-a="nexts">Далее</button>`:''}<button class="lnk" data-a="stop" style="font-size:13px;color:var(--mute)">Прервать урок</button></div></div>`}
+ h.hidden=false;const ar=app.getBoundingClientRect();
+ if(el){const r=el.getBoundingClientRect(),x=r.left-ar.left,y=r.top-ar.top;Object.assign(ring.style,{left:x-4+'px',top:y-4+'px',width:r.width+8+'px',height:r.height+8+'px'});ring.hidden=false;}else ring.hidden=true;}
 const A={
  go:v=>{if(!S.role&&v!=='learn'){toast('Сначала отсканируйте бейдж');return}S.view=v;render();fire('open:'+v)},
  task:v=>{S.task=v;S.view='task';render();fire('open:'+v)},
@@ -344,7 +430,7 @@ app.addEventListener('keydown',e=>{if(e.target.id==='man'&&e.key==='Enter')scan(
 addEventListener('resize',sched);$('#main').addEventListener('scroll',sched);
 function fromHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return;history.replaceState(null,'',location.pathname+location.search);if(TAGS[h.toUpperCase()])setTimeout(()=>scan(h),60)}
 addEventListener('hashchange',fromHash);
-$('#side').innerHTML=`<h2>Откройте на телефоне</h2><div class="qr">${QR.svg(BASE,220)}</div><p><a href="qr.html" target="_blank" rel="noopener">Метки для печати</a> · <a href="../mes/">MES</a> · <a href="../scada3d/">SCADA</a> · <a href="../">ERP</a></p>`;
+$('#side').innerHTML=`<h2>Откройте на телефоне</h2><div class="qr">${QR.svg(BASE,220)}</div><p><a href="qr.html" target="_blank" rel="noopener">Метки для печати</a><a href="../mes/">MES</a><a href="../scada3d/">SCADA</a><a href="../">ERP</a></p>`;
 if(!P.seen&&!location.hash)UI.dlg={t:'welcome'};
 render();fromHash();
 }
