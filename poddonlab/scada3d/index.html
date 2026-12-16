@@ -38,7 +38,20 @@ button{font:inherit;color:inherit}
 .load{position:absolute;inset:0;display:grid;place-items:center;color:#3b4249;font-weight:600}
 .hint{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.85);border-radius:8px;padding:5px 9px;font-size:12.5px;color:#3b4249}
 </style>
+<style>
+#rotateView{display:none;position:absolute;bottom:10px;right:10px;z-index:7;align-items:center;justify-content:center;min-width:46px;min-height:46px;background:#202830ef;color:white;border:1px solid #ffffff80;border-radius:10px;box-shadow:0 2px 6px #0003;touch-action:manipulation;cursor:pointer}
+#rotateView svg{width:26px;height:26px;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#rotateView:active{background:#205786}#rotateView:focus-visible{outline:3px solid #ffcc32}
+#rotateNote{position:absolute;z-index:8;bottom:10px;left:8px;right:64px;background:#202830f5;color:white;padding:8px;border-radius:6px;pointer-events:none;font-size:13px}
+@media(pointer:coarse),(max-width:860px){#rotateView{display:flex}.view .hint{display:none}}
+@media(orientation:landscape){#rotateView svg{transform:rotate(90deg)}}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:600px){
+ body{grid-template-columns:minmax(0,1fr) clamp(260px,39vw,360px)!important}
+}
+</style>
 <section class="view" id="view">
+ <button id="rotateView" type="button" aria-label="Повернуть экран"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="12" width="22" height="13" rx="2.5"/><path d="M21 17v3M5 9c3-7 12-8 17-2m0-5v6h-6"/></svg></button>
+ <div id="rotateNote" role="status" hidden></div>
  <canvas id="cv" aria-label="3D-модель участка"></canvas>
  <div class="load" id="load">Загрузка…</div>
  <div class="bar"><div class="ttl"><b>SCADA</b></div>
@@ -132,6 +145,48 @@ button{font:inherit;color:inherit}
  <div class="lnk">Время ускорено в 4 раза · <a href="../scada/">2D-схема</a> · <a href="../mes/">MES</a> · <a href="../wms/">WMS</a> · <a href="../">ERP</a></div>
 </aside>
 
+<script>
+(()=>{
+ const root=document.documentElement,btn=document.getElementById('rotateView'),note=document.getElementById('rotateNote');
+ const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
+ const landscape=()=>matchMedia('(orientation:landscape)').matches;
+ let attempted=false,busy=false,timer;
+ function label(){
+  btn.title=landscape()?'Повернуть вертикально':'Повернуть горизонтально';
+  btn.setAttribute('aria-label',btn.title);
+ }
+ function explain(message){
+  clearTimeout(timer);note.textContent=message;note.hidden=false;
+  timer=setTimeout(()=>note.hidden=true,4000);
+ }
+ async function screenTap(e){
+  if(!e.isTrusted||busy)return;
+  const toggle=btn.contains(e.target);
+  if(!toggle&&(attempted||!(navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches)))return;
+  const target=toggle&&landscape()?'portrait':'landscape';
+  attempted=true;busy=true;note.hidden=true;
+  try{
+   if(!full()){
+    const enter=root.requestFullscreen||root.webkitRequestFullscreen;
+    if(enter)try{await enter.call(root,{navigationUI:'hide'})}catch{}
+   }
+   try{await screen.orientation.lock(target)}
+   catch{
+    try{screen.orientation.unlock()}catch{}
+    if(landscape()!==(target==='landscape'))explain('Включите автоповорот и поверните телефон '+(target==='portrait'?'вертикально.':'горизонтально.'));
+   }
+  }finally{busy=false;label()}
+ }
+ function changed(){
+  if(!full()){try{screen.orientation.unlock()}catch{}}
+  label()
+ }
+ document.addEventListener('click',screenTap,true);
+ document.addEventListener('fullscreenchange',changed);
+ document.addEventListener('webkitfullscreenchange',changed);
+ window.addEventListener('resize',label);label();
+})();
+</script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
