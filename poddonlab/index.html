@@ -1069,7 +1069,7 @@ document.addEventListener('click',async e=>{
    if(enter)await enter.call(root);
    else if(!turn){toast('Для полного экрана добавьте сайт на главный экран и откройте с него.');return}
   }
-  if(turn){
+  if(turn||matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0){
    try{await screen.orientation.lock('landscape');locked=true}
    catch{toast('Включите автоповорот и поверните телефон горизонтально.')}
   }
