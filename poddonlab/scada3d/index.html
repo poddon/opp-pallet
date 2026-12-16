@@ -365,7 +365,7 @@ function steps(){const Q=[];let gk=curTool===NOTOOL?'none':curTool.userData.kind
  });
  op('Нижние доски → кондуктор');
  BOARDS.bot.map(([z,w])=>[z,w,w>.12?'s145':'s100']).forEach(([z,w,k])=>{
-  mv(()=>{const b=topBoard(k);return wpt(tB,0,b.position.y+.0105,b.position.z)});fn(()=>{grab([ST[k].pop()]);lvUpd()},.2);
+  mv(()=>{const b=topBoard(k);return wpt(tB,0,b.position.y+.011,b.position.z)},1.3,{board:true});fn(()=>{grab([ST[k].pop()]);lvUpd()},.2);
   mv(P(0,CY+.1,C0+z));fn(()=>drop(build,m=>{m.position.set(0,.089,z);m.rotation.set(0,0,0)}),.2)});
  change('nail');
  function fasten(rows,y,title){
@@ -394,10 +394,10 @@ function steps(){const Q=[];let gk=curTool===NOTOOL?'none':curTool.userData.kind
  mv(P(GX,CY+.4,C0),.5,{lift:0});
  change('vac');
  op('Поперечные доски 800');BX.forEach(x=>{
-  mv(()=>{const b=topBoard('s800');return wpt(tB,.1,b.position.y+.0105,b.position.z)});fn(()=>{grab([ST.s800.pop()]);lvUpd()},.2);
+  mv(()=>{const b=topBoard('s800');return wpt(tB,.1,b.position.y+.011,b.position.z)},1.3,{board:true});fn(()=>{grab([ST.s800.pop()]);lvUpd()},.2);
   mv(P(x,CY+.122,C0),1.4,{h:H0+Math.PI/2});fn(()=>drop(build,m=>{m.position.set(x,.111,0);m.rotation.set(0,Math.PI/2,0)}),.2)});
  op('Доски настила');BOARDS.deck.forEach(([z,w])=>{const k=w>.12?'s145':'s100';
-  mv(()=>{const b=topBoard(k);return wpt(tB,0,b.position.y+.0105,b.position.z)});fn(()=>{grab([ST[k].pop()]);lvUpd()},.2);
+  mv(()=>{const b=topBoard(k);return wpt(tB,0,b.position.y+.011,b.position.z)},1.3,{board:true});fn(()=>{grab([ST[k].pop()]);lvUpd()},.2);
   mv(P(0,CY+.144,C0+z));fn(()=>drop(build,m=>{m.position.set(0,.133,z);m.rotation.set(0,0,0)}),.2)});
  change('nail');
  fasten(BOARDS.deck,.144,'Сшивка настила');
@@ -455,7 +455,7 @@ function fix(k){
  if(a.id==='PRESS'){S.pDrop=false;S.press=6.2}
  clearAl(a.id);
 }
-const S={run:false,es:false,op:'Ожидание пуска',cnt:0,nails:0,lastCyc:0,cycStart:performance.now(),press:6.2,vac:0,temps:[49,51,52,47,45,46],axis:2,score:0,round:0,al:[],arch:[],flip:0,tab:'ov',sel:null,faultT:0,amr:0};
+const S={run:false,es:false,op:'Ожидание пуска',cnt:0,nails:0,lastCyc:0,cycStart:performance.now(),press:6.2,vac:0,temps:[49,51,52,47,45,46],axis:2,score:0,round:0,al:[],arch:[],flip:0,tab:'ov',sel:null,faultT:0,boardTime:0,boardsEmpty:false,amr:0};
 let Q=[],cur=null,seg=0;
 function log(t,c){S.arch.unshift({t:now(),x:t,c:c||''});S.arch=S.arch.slice(0,100)}
 function raise(id){if(S.al.find(a=>a.id===id&&a.act))return;S.faultT=0;S.sel=null;
@@ -477,20 +477,41 @@ function start(){if(S.run)return;const p=perms().find(x=>!x[1]);if(p){flash('П�
 function stop(){if(!S.run)return;S.run=false;log('Стоп оператором','o');hmi()}
 function ack(){if(S.al.some(a=>a.act&&a.id!=='ES'&&a.id!=='EMPTY')){S.tab='al';hmi();flash('Сначала устрани причину аварии');return}if(S.sel!=null){const a=S.al[S.sel];if(a&&!a.ack){a.ack=true;log('Квитировано: '+a.t,'o')}S.sel=null}else{if(!unacked())return;S.al.forEach(a=>a.ack=true);log('Аварии квитированы','o')}S.al=S.al.filter(a=>a.act||!a.ack);hmi()}
 function estop(){S.es=!S.es;if(S.es){raise('ES')}else{clearAl('ES');log('Аварийный стоп отпущен','o')}hmi()}
-function callAmr(){if(S.amr||S.run||carry||ST.r145[0]?.length<3||ST.r100[0]?.length<3){flash("Замена доступна после полного ряда при остановке без груза");return};S.amr=1;S.amrT=0;log('AMR: замена тар','o');hmi()}
+function emptyBoards(){
+ S.boardsEmpty=true;
+ CARTS[0].vis.clear();CARTS[1].vis.clear();
+ ST.s145=[];ST.s100=[];ST.s800=[];lvUpd();
+ AD.EMPTY.t='Закончились доски 1200 и 800 мм';AD.EMPTY.eq='c1';
+ raise('EMPTY')
+}
+function replenish(){
+ const boards=S.boardsEmpty;
+ (boards?CARTS.slice(0,2):CARTS).forEach(cartVis);
+ if(cur?.o?.board)cur.to=cur.target();
+ else if(!cur&&S.pendingBoard){
+  Q.unshift({t:'mv',d:.25,to:S.pendingBoard,o:{lift:0,board:true}})
+ }
+ S.boardTime=0;S.boardsEmpty=false;S.amr=0;
+ if(boards)S.al.filter(a=>a.id==='EMPTY').forEach(a=>a.ack=true);
+ clearAl('EMPTY');AD.EMPTY.t='Тары пусты — нужна замена';AD.EMPTY.eq='c3';
+ log(boards?'Запас досок пополнен':'Тары заменены')
+}
+function callAmr(){if(S.amr)return;if(!S.boardsEmpty&&(S.run||carry||ST.r145[0]?.length<3||ST.r100[0]?.length<3)){flash("Замена доступна после полного ряда при остановке без груза");return};S.amr=1;S.amrT=0;log('AMR: замена тар','o');hmi()}
 
 /* ---------- цикл обновления ---------- */
 let last=performance.now();
 function tick(t){const dt=Math.min(.05,(t-last)/1000);last=t;
  if(S.run){
-  if(!cur){if(!Q.length)Q=steps();cur=Q.shift();cur.e=0;cur.from=tip.clone();
-   if(cur.t==='mv'){if(typeof cur.to==='function')cur.to=cur.to();cur.h0=hd;cur.h1=cur.o.h??H0}}
+  if(!cur){S.pendingBoard=null;if(!Q.length)Q=steps();cur=Q.shift();cur.e=0;cur.from=tip.clone();
+   if(cur.t==='mv'){if(typeof cur.to==='function'){if(cur.o.board)cur.target=cur.to;cur.to=cur.to()}cur.h0=hd;cur.h1=cur.o.h??H0}}
   if(cur){cur.e+=dt;
    if(cur.t==='mv'){const k=Math.min(1,cur.e/cur.d),a=cur.from,b=cur.to,L=cur.o.lift??.3,hy=Math.max(a.y,b.y)+L,s=k*k*(3-2*k);
-    tip.set(a.x+(b.x-a.x)*s,L?(k<.5?a.y+(hy-a.y)*Math.sin(Math.PI*k):hy+(b.y-hy)*Math.sin(Math.PI*(k-.5))):a.y+(b.y-a.y)*s,a.z+(b.z-a.z)*s);hd=cur.h0+wrap(cur.h1-cur.h0)*s;if(k>=1)cur=null}
+    tip.set(a.x+(b.x-a.x)*s,L?(k<.5?a.y+(hy-a.y)*Math.sin(Math.PI*k):hy+(b.y-hy)*Math.sin(Math.PI*(k-.5))):a.y+(b.y-a.y)*s,a.z+(b.z-a.z)*s);hd=cur.h0+wrap(cur.h1-cur.h0)*s;if(k>=1){S.pendingBoard=cur.o.board?cur.target:null;cur=null}}
    else if(cur.t==='fn'){if(!cur.done){cur.f();cur.done=1}if(cur&&cur.e>=cur.d)cur=null}}
   S.vac=(carry&&curTool.userData.kind==='vac')?-.72+(Math.random()-.5)*.02:0;S.temps=S.temps.map(t=>Math.min(64,t+dt*.05));
-  if(!S.al.length&&(!game||S.round<5)){
+  if(S.run)S.boardTime+=dt;
+  if(S.run&&S.boardTime>=40-1e-8)emptyBoards();
+  else if(S.run&&!S.al.length&&(!game||S.round<5)){
    S.faultT+=dt;
    if(S.faultT>=10-1e-8){const pool=eligible().filter(id=>id!==S.lastFault);const specific=pool.find(id=>['NAIL','VAC','CAM'].includes(id));raise(S.lastFault=specific&&Math.random()<.65?specific:pool[Math.floor(Math.random()*pool.length)])}
   }
@@ -500,7 +521,7 @@ function tick(t){const dt=Math.min(.05,(t-last)/1000);last=t;
 
  S.press+=((S.pDrop?4.5:6.2)-S.press)*Math.min(1,dt*.8);
  if(man.visible){S.manT=S.exit?S.manT+dt:Math.min(2,S.manT+dt);const k=S.manT<2?S.manT/2:S.manT<6?1:Math.max(0,1-(S.manT-6)/2);man.position.lerpVectors(MAN_OUT,MAN_IN,k);if(S.manT>8){man.visible=false;S.exit=false;clearAl('CURT')}}
- if(S.amr){S.amrT+=dt;if(S.amrT>5){CARTS.forEach(cartVis);S.amr=0;clearAl('EMPTY');log('Тары заменены')}}
+ if(S.amr){S.amrT+=dt;if(S.amrT>5){replenish()}}
  if(S.run&&S.flipT!=null){S.flipT+=dt;const t=S.flipT,e=x=>x*x*(3-2*x);kFlip.position.y=.7+.25*(t<.5?e(t/.5):t<1.5?1:t<2?1-e((t-1.5)/.5):0);kFlip.rotation.x=Math.PI*(t<.5?0:t<1.5?e(t-.5):1);for(const part of kant.children)if(part.userData.bearing)part.position.y=kFlip.position.y;if(t>=2.1)S.flipT=null}
  ST.r145.concat(ST.r100).forEach(r=>r.forEach(m=>{m.position.z=THREE.MathUtils.damp(m.position.z,m.userData.tz,12,dt)}));
  ik(tip);moveFlow(dt);visuals(t);controls.update();renderer.render(scene,camera);requestAnimationFrame(tick)}
@@ -518,9 +539,9 @@ function hmi(){const t=S.tab;$('#hh').textContent={ov:'Обзор',al:'Авар�
  const act=S.al.some(a=>a.act&&AD[a.id].stop),st=S.es?['АВАРИЙНЫЙ СТОП','al']:act?['АВАРИЯ','al']:S.run?['РАБОТА','run']:n?['СТОП · квитируйте','wr']:['СТОП','wr'];
  let h='';
  if(t==='ov')h=`<div class="state ${st[1]}">${st[0]}</div><dl class="kv"><dt>Программа</dt><dd>SBORKA_EUR</dd><dt>Операция</dt><dd id="v-op" style="font-family:system-ui;font-size:12.5px"></dd><dt>Поддонов за смену</dt><dd id="v-c"></dd><dt>Последний цикл</dt><dd id="v-y"></dd><dt>Давление сети</dt><dd id="v-p"></dd><dt>Вакуум захвата</dt><dd id="v-v"></dd><dt>Гвоздей за смену</dt><dd id="v-n"></dd><dt>Мотор A${S.axis+1}</dt><dd id="v-t"></dd></dl>${unackHtml()}`;
- if(t==='al')h=S.al.length?`<table class="al"><tr><th></th><th>Время</th><th>Сообщение</th><th>Сост.</th></tr>${S.al.map((a,i)=>`<tr class="p${a.p} ${a.ack?'':'un'} ${S.sel===i?'sel':''}" data-row="${i}"><td class="pr">${PN[a.p]}</td><td>${a.on}</td><td>${a.t}</td><td class="stt">${a.act?(a.ack?'активна':'новая'):'ушла'}</td></tr>`).join('')}</table><div class="hrow" style="display:${S.al.every(a=>a.act)?'none':'flex'}"><button class="hb" data-h="ack1" ${S.sel==null?'disabled':''}>Квит. выбранную</button><button class="hb" data-h="ackall" ${n?'':'disabled'}>Квит. все</button></div>${S.al.some(a=>a.id==='EMPTY'&&a.act)?'<button class="hb" data-h="amr">AMR: привезти тары</button>':''}`
+ if(t==='al')h=S.al.length?`<table class="al"><tr><th></th><th>Время</th><th>Сообщение</th><th>Сост.</th></tr>${S.al.map((a,i)=>`<tr class="p${a.p} ${a.ack?'':'un'} ${S.sel===i?'sel':''}" data-row="${i}"><td class="pr">${PN[a.p]}</td><td>${a.on}</td><td>${a.t}</td><td class="stt">${a.act?(a.ack?'активна':'новая'):'ушла'}</td></tr>`).join('')}</table><div class="hrow" style="display:${S.al.every(a=>a.act)?'none':'flex'}"><button class="hb" data-h="ack1" ${S.sel==null?'disabled':''}>Квит. выбранную</button><button class="hb" data-h="ackall" ${n?'':'disabled'}>Квит. все</button></div>${S.al.some(a=>a.id==='EMPTY'&&a.act)?`<button class="hb" data-h="amr" ${S.amr?"disabled":""}>${S.amr?"AMR в пути…":S.boardsEmpty?"AMR: привезти доски":"AMR: привезти тары"}</button>`:''}`
   :`<div class="empty">Активных аварий нет</div>`+archHtml();
- if(t==='cart')h=CARTS.map(c=>`<div class="lv"><span>${c.n}</span><div class="b ${c.lv<c.cap*.2?'lo':''}"><i style="width:${c.lv/c.cap*100}%"></i></div><span>${c.lv}</span></div>`).join('')+`<button class="hb" data-h="amr" ${S.amr?'disabled':''}>${S.amr?'AMR в пути…':'AMR: привезти тары'}</button>`;
+ if(t==='cart')h=CARTS.map(c=>`<div class="lv"><span>${c.n}</span><div class="b ${c.lv<c.cap*.2?'lo':''}"><i style="width:${c.lv/c.cap*100}%"></i></div><span>${c.lv}</span></div>`).join('')+`<button class="hb" data-h="amr" ${S.amr?'disabled':''}>${S.amr?'AMR в пути…':S.boardsEmpty?'AMR: привезти доски':'AMR: привезти тары'}</button>`;
  if(t==='rb')h=`<dl class="kv" id="joints"></dl><b style="font-size:13px">Разрешения на пуск</b><ul class="il">${perms().map(([x,ok])=>`<li class="${ok?'ok':'no'}">${ok?'✓':'✕'} ${x}</li>`).join('')}</ul>`;
  $('#points').textContent=game?S.round+'/5 · '+S.score+' баллов':'HMI';
  if(t==='al')h=actions()+h;
