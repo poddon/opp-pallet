@@ -285,7 +285,14 @@ body{height:calc(100vh - var(--dock));height:calc(100dvh - var(--dock));font:14p
 .si{min-height:36px}.grid th,.rep th{background:#f3f1e4;color:#333}.grid td{border-right:1px solid #e6e6e6}
 #hint{display:block;border:1px solid #bcab63;border-left:4px solid #e5b600;background:#fffbea;border-radius:2px;padding:10px 12px;box-shadow:0 3px 12px #0002;max-height:calc(100vh - 60px);overflow:auto}
 #hint .hs{color:#685820;font-weight:normal}#hint p{margin:4px 0}.ha{gap:6px}
-#ring{animation:none;transition:none;box-shadow:none;border:2px solid #e5a500;border-radius:2px}
+#ring{animation:focusGlow 1.8s ease-in-out infinite;transition:none;box-shadow:none;border:2px solid #e5a500;border-radius:2px}
+@keyframes focusGlow{
+ 0%,100%{border-color:#d39700;box-shadow:0 0 0 1px rgba(235,171,0,.15)}
+ 50%{border-color:#ffbf00;box-shadow:0 0 0 5px rgba(235,171,0,.24)}
+}
+#hint.enter{animation:hintEnter .25s cubic-bezier(.2,.75,.3,1) both}
+@keyframes hintEnter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+#hint .more{animation:hintEnter .18s ease-out}
 .toast{width:max-content;max-width:90vw;bottom:calc(var(--dock) + 10px);background:#fff2ed;color:#8e2417;border:1px solid #cc7962;box-shadow:0 2px 6px #0002;pointer-events:none}
 #page,.scroll,#tabs,#sec{overscroll-behavior:contain}
 @media(max-width:1100px){
@@ -897,7 +904,7 @@ function render(){
 /* ---------- Подсказки урока ---------- */
 let raf=0;const sched=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(hint)};
 function hint(){const ring=$('#ring'),h=$('#hint');
- if(!L||(S.modal&&S.modal.type!=='mov')){document.documentElement.style.setProperty('--dock','0px');ring.hidden=h.hidden=true;hkey='';return}
+ if(!L||(S.modal&&S.modal.type!=='mov')){document.documentElement.style.setProperty('--dock','0px');ring.hidden=h.hidden=true;delete h.dataset.step;hkey='';return}
  const les=LESSONS[L.li],st=les.steps[L.si];
  let el=st.t?document.querySelector(`[data-t="${st.t}"]`):null;
  if(el&&!el.getClientRects().length)el=null;
@@ -920,7 +927,15 @@ function hint(){const ring=$('#ring'),h=$('#hint');
   else if(r.top-18-hh>0){x=r.left;y=r.top-18-hh}
   else{x=r.left-18-hw;y=r.top}}
  else{ring.hidden=true;if(!st.t){x=(vw-hw)/2;y=vh*.28}else{x=vw-hw-16;y=vh-hh-16}}
- h.style.left=cl(x,12,vw-hw-12)+'px';h.style.top=cl(y,48,vh-hh-12)+'px'}
+ h.style.left=cl(x,12,vw-hw-12)+'px';h.style.top=cl(y,48,vh-hh-12)+'px';
+ const step=L.li+'/'+L.si;
+ if(h.dataset.step!==step){
+  h.dataset.step=step;
+  h.classList.remove('enter');
+  void h.offsetWidth;
+  h.classList.add('enter');
+ }
+}
 
 /* ---------- события ---------- */
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');
