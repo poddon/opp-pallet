@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>ОПП — тренажёр 1С:ERP</title>
 <style>
 
@@ -21,6 +21,8 @@ button,input,select{font:inherit;color:inherit}
 .red{color:var(--red)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<meta name="theme-color" content="#ffdf49">
+<meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -60,6 +62,8 @@ button,input,select{font:inherit;color:inherit}
  <button class="ib" data-a="back" title="История" aria-label="Назад по истории"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 10a6.5 6.5 0 1 0 2-4.7"/><path d="M3 3v4h4M10 6.5V10l2.5 2"/></svg></button>
  <button class="learnbtn" data-a="lp" data-t="btn-learn">Обучение <i id="lprog"></i></button>
  <span class="user">Ученик</span>
+ <button class="screenMode" data-screen="full" title="На весь экран"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg><span>На весь экран</span></button>
+ <button class="screenMode turn" data-screen="turn" title="Повернуть экран" aria-label="Повернуть экран"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="10" width="17" height="10" rx="2"/><path d="M6 7c2-5 9-6 13-1m0-4v4h-4"/></svg></button>
 </header>
 
 <style>
@@ -267,7 +271,7 @@ body.lopen #learn{display:block}
 </style>
 <style>
 :root{color-scheme:light;--top:#ffdf49;--pan:#faf9f2;--pan-on:#ffe475;--pan-h:#fff3bd;--line:#c9c9c9;--cat:#e7ad00;--catd:#584600;--mute:#555;--dock:0px}
-body{height:calc(100vh - var(--dock));height:calc(100dvh - var(--dock));font:14px/1.35 Arial,sans-serif}
+body{height:calc(var(--viewport,100vh) - var(--dock));font:14px/1.35 Arial,sans-serif}
 #homeShortcut{display:none}
 @media(max-height:500px) and (orientation:landscape){#homeShortcut{display:grid}}
 #top{border-color:#d6b43e}.wm b,.wm b i{font:700 17px Arial;color:#333}.wm b i{color:#8e3411}
@@ -327,6 +331,70 @@ body{height:calc(100vh - var(--dock));height:calc(100dvh - var(--dock));font:14p
  body{grid-template:"top" 36px "sec" 36px "main" minmax(0,1fr)/100%}
  #tabs{display:none}#sec{display:flex;overflow:auto}.si{width:auto;flex:none;white-space:nowrap;min-height:34px}
  #hint{max-height:31vh;font-size:13px}#hint>div{display:flex;align-items:center;gap:10px}#hint .ha,#hint .hs{flex:none}#hint .ha{max-width:200px}
+}
+</style>
+<style>
+:root{--left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px);--bottom:env(safe-area-inset-bottom,0px);--topInset:env(safe-area-inset-top,0px);--side:0px}
+html,html:fullscreen{background:#fff}
+#modal:empty{display:none}
+.screenMode{height:36px;border:1px solid #bca138;background:#fff3b7;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;padding:0 9px;cursor:pointer}
+.screenMode svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+.screenMode[aria-pressed=true]{background:#494636;color:white}
+.turn.b,.turn.screenMode{display:none}
+@media(pointer:coarse),(max-width:1100px){
+ .turn.b,.turn.screenMode{display:inline-flex}
+ .screenMode{height:38px}.b,.lnk,.x,.rfo,.cbx,.ftabs button{touch-action:manipulation}
+}
+@media(max-width:1100px){
+ body{padding:var(--topInset) var(--right) var(--bottom) var(--left)}
+ #learn{top:calc(42px + var(--topInset));right:var(--right);bottom:var(--bottom)}
+ #top{gap:5px;padding:0 5px}
+ #top .ib[data-a=lp],#top .user,#top .app,#homeShortcut{display:none}
+ .screenMode{min-width:40px;padding:0 7px}
+ #hint{padding-left:calc(10px + var(--left));padding-right:calc(10px + var(--right))}
+ .ov{padding:calc(6px + var(--topInset)) calc(6px + var(--right)) calc(6px + var(--bottom)) calc(6px + var(--left))}
+ .dlg{max-height:100%}.dlg .ha{gap:6px}
+ .scroll{overflow:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+ #page{scroll-padding:8px;overscroll-behavior:contain}
+ #tabs,#sec,.ftabs{scrollbar-width:thin}
+ .fh h1{white-space:normal;overflow-wrap:anywhere;font-size:16px}
+ .tb .b,.quick .b,.tph .b{max-width:100%;white-space:normal;height:auto;min-height:38px}
+ .tb,.tph{gap:5px;flex-wrap:wrap}
+ .menu{width:100%;max-height:100%}
+ .tab{max-width:min(235px,64vw)}
+ .grid.edit input,.grid.edit select,select,input{font-size:16px}
+ .edit td input{min-width:76px}
+ .learnbtn{flex:none}
+}
+@media(max-width:530px){
+ #top .ib[data-a=bell],#top .ib[data-a=back]{display:none}
+ .screenMode span{font-size:12px}
+ .wm b,.wm b i{font-size:14px}
+ .learnbtn{font-size:12px}
+ .dlg.wide [data-t=mov-table]{min-width:0;table-layout:fixed}
+ [data-t=mov-table] th,[data-t=mov-table] td{padding:5px 2px;font-size:12px;white-space:normal!important;overflow-wrap:anywhere}
+ [data-t=mov-table] th:nth-child(-n+2){width:18%}
+ [data-t=mov-table] th:nth-child(3){width:27%}
+}
+@media(max-width:358px){#top .brand{display:none}.learnbtn{margin:0 auto 0 0}}
+@media(max-width:1100px) and (max-height:560px) and (orientation:landscape){
+ body{height:var(--viewport,100vh);grid-template:"top tabs" 42px "sec sec" 39px "main main" minmax(0,1fr)/auto minmax(0,1fr);padding-right:calc(var(--right) + var(--side))}
+ body.guided{--side:clamp(170px,25vw,250px)}
+ #top .ib,#top .brand,#top .gs,#top .screenMode span{display:none}
+ #top .learnbtn{font:13px Arial;padding:0 6px;margin:0;height:36px}
+ #tabs{display:flex;align-items:center;background:var(--top);padding:0 4px;overflow-x:auto;scrollbar-width:none}
+ #sec{display:flex;overflow:auto;scrollbar-width:none;padding:0}
+ .si{flex:none;width:auto;padding:0 10px;min-height:38px;white-space:nowrap}.si br{display:none}
+ #hint{left:auto!important;right:var(--right);top:var(--topInset)!important;bottom:var(--bottom)!important;width:var(--side);max-height:none;overflow:auto;padding:12px 10px;border:0;border-left:1px solid #c8ba7c;box-shadow:none}
+ #hint>div{display:block}#hint .hs{padding-bottom:8px;border-bottom:1px solid #dfd6a8}#hint p{font-size:14px;line-height:1.4;margin:10px 0}
+ #hint .ha{display:grid;grid-template-columns:1fr;max-width:none}#hint button{min-height:38px;justify-content:center}
+ .ov{right:var(--side);bottom:0}
+ #page{padding:6px 9px 18px}.fh{margin-bottom:5px}.fg2,.home2{grid-template-columns:minmax(0,1fr)}
+ .fr{grid-template-columns:minmax(90px,28%) minmax(0,1fr);align-items:center;gap:6px}
+ .fr input,.fr select{height:37px}.actionDrop{flex-basis:100%}.dd{position:static;min-width:0;width:100%}
+ .tb .b,.tph .b{padding:0 7px;font-size:13px}
+ .ost{padding:5px 8px;gap:4px 10px}
+ .toast{left:calc((100vw - var(--side))/2);max-width:calc(95vw - var(--side));bottom:6px}
 }
 </style>
 <aside id="learn" aria-label="Обучение"></aside>
@@ -876,7 +944,7 @@ function learn(){const n=LESSONS.filter(l=>P.done[l.id]).length,first=LESSONS.fi
  <details class="gl"><summary>Термины</summary><dl><dt>Ресурсная спецификация</dt><dd>Нормы материалов на единицу продукции.</dd><dt>Этап производства</dt><dd>Списание материалов и выпуск продукции.</dd><dt>Проведение</dt><dd>Документ меняет остатки и формирует проводки.</dd><dt>Дебет (Дт) и кредит (Кт)</dt><dd>Две стороны бухгалтерской записи. Например, при оплате по дебету счёта 51 отражаем поступление денег, по кредиту 62.01 — уменьшение долга клиента.</dd><dt>ОСВ</dt><dd>Остатки и обороты по счетам.</dd></dl></details>
  <div class="lf"><button class="lnk" data-a="reset">Сбросить учебную базу</button></div>`}
 function modal(){const m=S.modal;if(!m)return'';
- if(m.type==='welcome')return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>Учебная база ОПП</h2><p>В первом уроке найдём заказ клиента и проверим состав заказа.</p><div class="ha"><button class="b pri" data-a="wstart">Начать первый урок</button><button class="b" data-a="wclose">Открыть базу</button></div></div></div></div></div>`;
+ if(m.type==='welcome')return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>Учебная база ОПП</h2><p>В первом уроке найдём заказ клиента и проверим состав заказа.</p><div class="ha"><button class="b pri" data-a="wstart">Начать первый урок</button><button class="b" data-a="wclose">Открыть базу</button><button class="b" data-screen="full"><span>На весь экран</span></button><button class="b turn" data-screen="turn">Горизонтально</button></div></div></div></div></div>`;
  if(m.type==='done'){const l=LESSONS[m.li],nx=LESSONS[m.li+1];return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>${l.title}</h2><p>${l.recap[0]}</p>
   <div class="ha">${nx?`<button class="b pri" data-a="start" data-v="${m.li+1}">Следующий: ${nx.title}</button>`:''}<button class="b" data-a="mclose">${nx?'Позже':'Закрыть'}</button></div></div></div></div></div>`}
  if(m.type==='reset')return`<div class="ov"><div class="dlg"><div class="dh">Сброс учебной базы<button class="x" data-a="mclose" aria-label="Закрыть">×</button></div><div class="db"><p>Созданные документы будут удалены.</p><div class="ha"><button class="b pri" data-a="resetok">Сбросить</button><button class="b" data-a="mclose">Отмена</button></div></div></div></div>`;
@@ -894,7 +962,7 @@ function render(){
   $('#page').querySelectorAll('[data-c],[data-f],[data-a="addrow"],[data-a="delrow"],[data-a="fill"],[data-a="bysum"]').forEach(el=>el.disabled=true)
  }
  const mn=$('#menu');mn.innerHTML=menu();mn.hidden=!S.menu;
- $('#modal').innerHTML=modal();
+ $('#modal').innerHTML=modal();screenLabels();
  $('#learn').innerHTML=learn();
  $('#lprog').textContent=LESSONS.filter(l=>P.done[l.id]).length+'/'+LESSONS.length;
  const ov=S.docs.filter(d=>d.kind==='order'&&oi(d).overdue).length;$('#bcnt').textContent=ov||'';$('#bcnt').hidden=!ov;
@@ -903,20 +971,22 @@ function render(){
 
 /* ---------- Подсказки урока ---------- */
 let raf=0;const sched=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(hint)};
-function hint(){const ring=$('#ring'),h=$('#hint');
+function hint(){document.documentElement.style.setProperty('--viewport',innerHeight+'px');const ring=$('#ring'),h=$('#hint');
+ const side=matchMedia('(max-width:1100px) and (max-height:560px) and (orientation:landscape)').matches;
+ document.body.classList.toggle('guided',!!L&&(!S.modal||S.modal.type==='mov'));
  if(!L||(S.modal&&S.modal.type!=='mov')){document.documentElement.style.setProperty('--dock','0px');ring.hidden=h.hidden=true;delete h.dataset.step;hkey='';return}
  const les=LESSONS[L.li],st=les.steps[L.si];
  let el=st.t?document.querySelector(`[data-t="${st.t}"]`):null;
  if(el&&!el.getClientRects().length)el=null;
  if(el?.tagName==='TABLE'&&el.parentElement.classList.contains('scroll'))el=el.parentElement;
  if(el&&!L.scrolled){L.scrolled=true;el.scrollIntoView({block:'nearest',inline:'nearest'})}
- if(st.t==='btn-home'&&innerHeight<=500&&innerWidth>innerHeight)el=$('#homeShortcut');
+ 
  const key=L.li+':'+L.si+':'+L.more+':'+!!el;
  if(key!==hkey){hkey=key;
   h.innerHTML=`<div><div class="hs">Урок ${L.li+1}, шаг ${L.si+1} из ${les.steps.length}</div><p>${st.say}</p>${st.t&&!el?'<p class="lost">Вернитесь к нужному окну.</p>':''}${L.more&&st.hint?`<p class="more">${st.hint}</p>`:''}<div class="ha">${st.next?`<button class="b pri" data-a="nexts">${L.si===les.steps.length-1?'Завершить урок':'Далее'}</button>`:''}${st.hint&&!L.more?'<button class="b" data-a="more">Подсказка</button>':''}<button class="lnk" data-a="stop">Прервать урок</button></div></div>`}
  h.hidden=false;
  const dock=innerWidth<=1100;
- document.documentElement.style.setProperty('--dock',(dock?h.offsetHeight:0)+'px');
+ document.documentElement.style.setProperty('--dock',(dock&&!side?h.offsetHeight:0)+'px');
  if(el&&dock&&key!==L.position){L.position=key;el.scrollIntoView({block:'nearest',inline:'nearest'})}
  const vw=innerWidth,vh=innerHeight,hw=h.offsetWidth,hh=h.offsetHeight,cl=(v,a,b)=>Math.max(a,Math.min(v,b));let x,y;
  if(el){const r=el.getBoundingClientRect();Object.assign(ring.style,{left:r.left-4+'px',top:r.top-4+'px',width:r.width+8+'px',height:r.height+8+'px'});ring.hidden=false;
@@ -955,7 +1025,57 @@ document.addEventListener('keydown',e=>{
   if(d)open('form:'+d.kind+':'+d.id);else if(it)open('form:items:'+it.id);else toast('Ничего не найдено');return}
  if(e.key==='Escape'){if(S.modal&&S.modal.type!=='welcome'){S.modal=null;render()}else if(S.menu||S.dd){S.menu=null;S.dd=null;render()}return}
  if(!e.target.closest('input,select')&&document.querySelector('tr[data-a="row"]')){if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();moveSel(e.key==='ArrowUp'?'up':'down')}else if(e.key==='Enter'&&S.sel)A.row(S.sel)}});
-addEventListener('scroll',sched,true);addEventListener('resize',sched);
+addEventListener('scroll',sched,true);addEventListener('resize',resizeERP);
+function resizeERP(){
+ document.documentElement.style.setProperty("--viewport",innerHeight+"px");
+ if(L){L.position='';L.scrolled=false}
+ sched()
+}
+document.documentElement.style.setProperty("--viewport",innerHeight+"px");
+const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
+let locked=false;
+function screenLabels(){
+ const active=!!full();
+ document.querySelectorAll('[data-screen="full"]').forEach(b=>{
+  const label=active?'Свернуть':'На весь экран';
+  b.title=label;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(active));b.querySelector('span').textContent=label;
+  const path=b.querySelector('path');if(path)path.setAttribute('d',active?'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5':'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5')
+ });
+ document.querySelectorAll('[data-screen="turn"]').forEach(b=>{
+  const label=locked?'Автоповорот':'Горизонтально';
+  b.title=label;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(locked));
+  if(!b.querySelector('svg'))b.textContent=label;
+ });
+}
+function unlockERP(){
+ if(locked){try{screen.orientation.unlock()}catch{}locked=false}
+}
+function modeChanged(){
+ if(!full())unlockERP();
+ screenLabels();resizeERP()
+}
+document.addEventListener('fullscreenchange',modeChanged);
+document.addEventListener('webkitfullscreenchange',modeChanged);
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-screen]');if(!b)return;
+ const turn=b.dataset.screen==='turn',root=document.documentElement;
+ try{
+  if(turn&&locked){unlockERP();screenLabels();return}
+  if(!turn&&full()){
+   unlockERP();await (document.exitFullscreen||document.webkitExitFullscreen).call(document);return
+  }
+  if(!full()){
+   const enter=root.requestFullscreen||root.webkitRequestFullscreen;
+   if(enter)await enter.call(root);
+   else if(!turn){toast('Для полного экрана добавьте сайт на главный экран и откройте с него.');return}
+  }
+  if(turn){
+   try{await screen.orientation.lock('landscape');locked=true}
+   catch{toast('Включите автоповорот и поверните телефон горизонтально.')}
+  }
+ }catch{toast(turn?'Включите автоповорот и поверните телефон.':'Браузер не разрешил полноэкранный режим.')}
+ finally{screenLabels();resizeERP()}
+});
 
 if(!P.seen)S.modal={type:'welcome'};
 render();
