@@ -680,7 +680,7 @@ const LESSONS=[
  {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:'post:prod'},
 
  {t:'btn-dtkt',say:'Нажмите <b>«Проводки»</b>.',on:'movements'},
- {t:'mov-table',say:'Проследите за счётом 20.01. По дебету собрали затраты на шоколад и пасту, по кредиту перенесли их в стоимость 20 кг начинки.',next:1}]},
+ {t:'mov-table',say:'Посмотрите, как меняются затраты на производство. По дебету собрали затраты на шоколад и пасту, по кредиту перенесли их в стоимость 20 кг начинки.',next:1}]},
 {id:'prod',title:'Выпуск конфет',desc:'формование и упаковка',time:'5 мин',recap:['Выпустили 800 конфет для ИП Орлова и разложили их по 80 коробкам. На партию ушло 9,6 кг шоколада и 6,4 кг начинки. На склад передали 16 кг конфет.'],steps:[
  {say:'ИП Орлов заказал 80 коробок конфет «Ореховые» по 200 г. Оформим выпуск партии.',next:1},
  {t:'sec-prod',say:'Откройте <b>«Производство»</b>.',on:'menu:prod',skip:onlyOn('list:prod')},
@@ -694,7 +694,7 @@ const LESSONS=[
  {t:'btn-post',say:'Нажмите <b>«Провести»</b>.',on:'post:prod'},
 
  {t:'btn-dtkt',say:'Нажмите <b>«Проводки»</b>.',on:'movements'},
- {t:'mov-table',say:'Найдите последнюю проводку. По дебету счёта 43 появились 80 коробок конфет. По кредиту 20.01 из затрат цеха ушла их стоимость.',next:1}]},
+ {t:'mov-table',say:'Найдите последнюю проводку. По дебету «Готовой продукции» записали стоимость 80 коробок конфет. По кредиту «Основного производства» списали ту же сумму.',next:1}]},
 {id:'ship',title:'Отгрузка',desc:'реализация по заказу',time:'4 мин',recap:['Отгрузили ИП Орлову 80 коробок конфет на 38 400 ₽. В реализации использовали цену из заказа — 480 ₽ за коробку. Конфеты списали со склада, теперь ждём оплату.'],steps:[
  {t:'sec-sales',say:'Откройте <b>«Продажи»</b>.',on:'menu:sales',skip:onlyOn('list:order')},
  {t:'lnk-list-order',say:'Откройте <b>«Заказы клиентов»</b>.',on:'open:list:order',skip:onlyOn('list:order')},
@@ -717,7 +717,7 @@ const LESSONS=[
  {t:'list-table',say:'Заказ ИП Орлова — «Готов к закрытию».',next:1},
  {t:'sec-reg',say:'Откройте <b>«Регламентированный учёт»</b>.',on:'menu:reg'},
  {t:'lnk-rep-osv',say:'Откройте <b>«Оборотно-сальдовая ведомость»</b>.',on:'open:rep:osv'},
- {t:'rep-table',say:'Орлов заплатил 38 400 ₽. На счёте 51 стало больше денег, а на счёте 62.01 на столько же уменьшился долг клиента.',next:1}]}
+ {t:'rep-table',say:'Орлов заплатил 38 400 ₽. Деньги поступили на расчётный счёт фабрики. Долг клиента уменьшился на ту же сумму.',next:1}]}
 ];
 const assignment={
  order:{partner:3,prio:'Высокий',rows:[[9,50,450]]},
@@ -1006,13 +1006,13 @@ function pRep(r){let h='',x='';const{cost}=calc();
  if(r==='stock'){const grp=t=>{let tv=0;const rs=S.items.filter(i=>i.type===t&&!i.isNew).map(i=>{const q=stockQ(i.id),v=q*cost(i.id);tv+=v;return`<tr><td>${esc(i.name)}</td><td>${esc(i.unit)}</td><td class="n">${fq(q)}</td><td class="n">${money(v)}</td></tr>`}).join('');return`<tr class="tr"><td colspan="3">${WH[t]}</td><td class="n">${money(tv)}</td></tr>`+rs};
   h=`<thead><tr><th>Склад / Номенклатура</th><th>Ед.</th><th>Количество</th><th>Себестоимость, ₽</th></tr></thead><tbody>${grp('Материал')}${grp('Полуфабрикат')}${grp('Продукция')}</tbody>`}
  if(r==='mutual'){const db=debts();let tc=0,ts=0;
-  h=`<thead><tr><th>Контрагент</th><th>Долг клиента (62.01)</th><th>Наш долг (60.01)</th></tr></thead><tbody>${S.partners.filter(p=>db[p.id]).map(p=>{const v=db[p.id];tc+=v.c;ts+=v.s;return`<tr><td>${esc(p.name)}</td><td class="n">${v.c?money(v.c):''}</td><td class="n">${v.s?money(v.s):''}</td></tr>`}).join('')}<tr class="tr"><td>Итого</td><td class="n">${money(tc)}</td><td class="n">${money(ts)}</td></tr></tbody>`}
+  h=`<thead><tr><th>Контрагент</th><th>Долг клиента</th><th>Наш долг поставщику</th></tr></thead><tbody>${S.partners.filter(p=>db[p.id]).map(p=>{const v=db[p.id];tc+=v.c;ts+=v.s;return`<tr><td>${esc(p.name)}</td><td class="n">${v.c?money(v.c):''}</td><td class="n">${v.s?money(v.s):''}</td></tr>`}).join('')}<tr class="tr"><td>Итого</td><td class="n">${money(tc)}</td><td class="n">${money(ts)}</td></tr></tbody>`}
  if(r==='uchrep'){const g={};S.docs.filter(d=>d.posted&&d.kind==='prod').forEach(d=>{const k=d.uch+':'+d.item;g[k]=(g[k]||0)+d.qty});
   h=`<thead><tr><th>Подразделение</th><th>Продукция</th><th>Выпущено</th><th>Себестоимость, ₽</th></tr></thead><tbody>${Object.entries(g).map(([k,q])=>{const[u,i]=k.split(':').map(Number);return`<tr><td>${esc(uchN(u))}</td><td>${esc(item(i).name)}</td><td class="n">${fq(q)} ${esc(item(i).unit)}</td><td class="n">${money(q*cost(i))}</td></tr>`}).join('')}</tbody>`}
  if(r==='osv'){const{en}=calc(),dt={},kt={};en.forEach(e=>{dt[e.dt]=(dt[e.dt]||0)+e.s;kt[e.kt]=(kt[e.kt]||0)+e.s});const T=[0,0,0,0,0,0],cell=v=>`<td class="n">${Math.abs(v)>.004?money(v):''}</td>`;
-  h=`<thead><tr><th rowspan="2">Счёт</th><th rowspan="2">Наименование</th><th colspan="2">Сальдо на начало</th><th colspan="2">Обороты за период</th><th colspan="2">Сальдо на конец</th></tr><tr><th>Дебет</th><th>Кредит</th><th>Дебет</th><th>Кредит</th><th>Дебет</th><th>Кредит</th></tr></thead><tbody>${ACC.map(([a,n])=>{const o=OPEN[a]||0,d=dt[a]||0,k=kt[a]||0,c=o+d-k,v=[Math.max(o,0),Math.max(-o,0),d,k,Math.max(c,0),Math.max(-c,0)];v.forEach((y,i)=>T[i]+=y);return`<tr><td>${a}</td><td>${n}</td>${v.map(cell).join('')}</tr>`}).join('')}<tr class="tr"><td colspan="2">Итого</td>${T.map(cell).join('')}</tr></tbody>`}
+  h=`<thead><tr><th rowspan="2">Название счёта</th><th colspan="2">Сальдо на начало</th><th colspan="2">Обороты за период</th><th colspan="2">Сальдо на конец</th></tr><tr><th>Дебет</th><th>Кредит</th><th>Дебет</th><th>Кредит</th><th>Дебет</th><th>Кредит</th></tr></thead><tbody>${ACC.map(([a,n])=>{const o=OPEN[a]||0,d=dt[a]||0,k=kt[a]||0,c=o+d-k,v=[Math.max(o,0),Math.max(-o,0),d,k,Math.max(c,0),Math.max(-c,0)];v.forEach((y,i)=>T[i]+=y);return`<tr><td>${n}</td>${v.map(cell).join('')}</tr>`}).join('')}<tr class="tr"><td>Итого</td>${T.map(cell).join('')}</tr></tbody>`}
  return fh('rep:'+r)+`<div class="tb"><button class="b pri" data-a="gen">Сформировать</button><span class="per">Период: 01.11.2026 – 31.12.2026</span></div>
- <div class="sheet"><h3>${esc(ORG)}</h3><p>${REP[r]}${r==='need'?' на '+new Date().toLocaleDateString('ru-RU'):' за период 01.11.2026 – 31.12.2026'}</p>${r==='osv'?'<div class="bookNote">Сальдо — остаток на дату. Обороты — суммы всех записей за период. На счёте 51 дебет показывает поступления денег, кредит — списания. На счёте 62.01 по дебету отражаем долг покупателя при отгрузке, по кредиту — его погашение при оплате.</div>':''}${x}<div class="scroll"><table class="rep" data-t="${r==='need'?'need-table':'rep-table'}">${h}</table></div></div>`}
+ <div class="sheet"><h3>${esc(ORG)}</h3><p>${REP[r]}${r==='need'?' на '+new Date().toLocaleDateString('ru-RU'):' за период 01.11.2026 – 31.12.2026'}</p>${r==='osv'?'<div class="bookNote">Сальдо — остаток на дату. Обороты — суммы всех записей за период. В строке «Расчётные счета» дебет показывает поступления денег, кредит — списания. В строке «Расчёты с покупателями» по дебету отражаем долг клиента при отгрузке, по кредиту — его погашение при оплате.</div>':''}${x}<div class="scroll"><table class="rep" data-t="${r==='need'?'need-table':'rep-table'}">${h}</table></div></div>`}
 function page(k){const p=k.split(':');if(k==='home')return pHome();if(p[0]==='list')return pList(p[1]);if(p[0]==='rep')return pRep(p[1]);
  const o=get(p[1],+p[2]);if(!o)return'<p>Объект не найден.</p>';return K[p[1]].doc?pDoc(o):pCat(o,p[1])}
 function menu(){const s=SEC.find(x=>x.id===S.menu);if(!s)return'';
@@ -1022,11 +1022,11 @@ function learn(){const n=LESSONS.filter(l=>P.done[l.id]).length,first=LESSONS.fi
  <div class="bar"><i style="width:${n/LESSONS.length*100}%"></i></div>
  ${L?`<div class="now">Идёт урок «${LESSONS[L.li].title}», шаг ${L.si+1} из ${LESSONS[L.li].steps.length}. <button class="lnk" data-a="stop">Прервать</button></div>`:''}
  <ol class="ll">${LESSONS.map((l,i)=>`<li class="${P.done[l.id]?'ok':''} ${L&&L.li===i?'cur':''}"><span class="n">${P.done[l.id]?'✓':i+1}</span><div><b>${l.title}</b></div><button class="b ${i===first&&!L?'pri':''}" data-a="start" data-v="${i}">${L&&L.li===i?'Заново':P.done[l.id]?'Повторить':'Начать'}</button></li>`).join('')}</ol>
- <details class="gl"><summary>Термины</summary><dl><dt>Ресурсная спецификация</dt><dd>Нормы материалов на единицу продукции.</dd><dt>Этап производства</dt><dd>Списание материалов и выпуск продукции.</dd><dt>Проведение</dt><dd>Документ меняет остатки и формирует проводки.</dd><dt>Дебет (Дт) и кредит (Кт)</dt><dd>Две стороны бухгалтерской записи. Например, при оплате по дебету счёта 51 отражаем поступление денег, по кредиту 62.01 — уменьшение долга клиента.</dd><dt>ОСВ</dt><dd>Остатки и обороты по счетам.</dd></dl></details>
+ <details class="gl"><summary>Термины</summary><dl><dt>Ресурсная спецификация</dt><dd>Нормы материалов на единицу продукции.</dd><dt>Этап производства</dt><dd>Списание материалов и выпуск продукции.</dd><dt>Проведение</dt><dd>Документ меняет остатки и формирует проводки.</dd><dt>Дебет (Дт) и кредит (Кт)</dt><dd>Две стороны бухгалтерской записи. Например, при оплате по дебету расчётного счёта отражаем поступление денег, по кредиту расчётов с покупателями — уменьшение долга клиента.</dd><dt>ОСВ</dt><dd>Остатки и обороты по счетам.</dd></dl></details>
  <div class="lf"><button class="lnk" data-a="reset">Сбросить учебную базу</button></div>`}
 function explainEntries(d,cost,en){
  const names=Object.fromEntries(ACC);
- const side=(label,account,change)=>`<section><b>${label} ${account}</b><small>${names[account]}</small><div>${change}</div></section>`;
+ const side=(label,account,change)=>`<section><b>${label}</b> <small>${names[account]}</small><div>${change}</div></section>`;
  const intro='Проводка показывает два изменения от одной операции. Одну и ту же сумму записывают слева по дебету одного счёта и справа по кредиту другого. Чтобы понять, что выросло или уменьшилось, смотрите на название счёта.';
  const rows=en.map((e,i)=>{
   let left,right,formula='';
@@ -1058,7 +1058,7 @@ function explainEntries(d,cost,en){
   }
   return `<article class="posting"><header><b>${esc(e.t)}</b><strong>${amount}</strong></header>${formula?'<p class="formula">'+esc(formula)+'</p>':''}<div class="sides">${side('Дебет',e.dt,left)}${side('Кредит',e.kt,right)}</div></article>`
  }).join('');
- const note={purchase:'Получили сырьё с отсрочкой платежа. Денег со счёта пока не списывали. Стоимость поставки — '+money(total(d))+' ₽.',prod:'Сначала собираем затраты на счёте 20.01, затем переносим их в стоимость выпуска. Если сложить стоимость материалов и стоимость партии, получится двойной счёт.',sale:'У продажи две суммы. Выручку считаем по цене для клиента, а продукцию списываем со склада по себестоимости.',payin:'Выручку уже отразили при отгрузке. Сейчас учитываем оплату, поэтому второй раз выручка не растёт.'};
+ const note={purchase:'Получили сырьё с отсрочкой платежа. Денег со счёта пока не списывали. Стоимость поставки — '+money(total(d))+' ₽.',prod:'Сначала учитываем затраты на производство, затем переносим их в стоимость выпуска. Если сложить стоимость материалов и стоимость партии, получится двойной счёт.',sale:'У продажи две суммы. Выручку считаем по цене для клиента, а продукцию списываем со склада по себестоимости.',payin:'Выручку уже отразили при отгрузке. Сейчас учитываем оплату, поэтому второй раз выручка не растёт.'};
  return '<p class="bookIntro">'+intro+'</p>'+rows+'<div class="bookNote">'+note[d.kind]+'</div>'
 }
 function modal(){const m=S.modal;if(!m)return'';
