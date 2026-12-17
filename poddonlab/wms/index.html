@@ -17,7 +17,49 @@ svg.parcel{display:block;width:100%;height:auto;max-height:13vh;filter:drop-shad
 .bin small{color:white;background:#112940cf;padding:2px 4px;font:13px Arial,sans-serif}
 .vacant{margin:auto;width:72%;height:26px;border:2px dashed #94aaba;transform:perspective(70px) rotateX(51deg);background:#d7e5ef10}
 @media(max-width:670px){.bays{grid-template-columns:repeat(2,minmax(0,1fr))}.inside{min-height:86px}.bin small{font-size:11px}.inside .parcel{max-height:76px}.beam{font-size:12px}}
-</style><style>@media (orientation:landscape) and (max-height:550px){.layout{grid-template-columns:125px minmax(0,1fr);display:grid}header{padding:4px 10px}header strong{width:auto;font-size:15px}main{padding:7px 12px}.fields{margin:6px 0;grid-template-columns:repeat(3,minmax(0,1fr))}.paper,.lesson{padding:6px;margin:6px 0}h1{font-size:17px;margin:4px 0}nav{display:block}nav button{padding:8px}.tools{margin:6px 0}.inside{min-height:72px}aside{grid-column:1/-1}}</style></head><body><header><strong>WMS &nbsp; Сортировочный центр</strong><a href="game.html?local">Склад</a><a href="game.html">Войти в смену</a><a href="game.html?teacher">Экран преподавателя</a></header><div class="layout"><nav id="nav"></nav><main id="work"></main><aside id="course"></aside></div><dialog id="recap"><h2 id="title"></h2><p id="outcome"></p><button class="primary" id="continue">Продолжить</button></dialog><script>
+</style><style>@media (orientation:landscape) and (max-height:550px){.layout{grid-template-columns:125px minmax(0,1fr);display:grid}header{padding:4px 10px}header strong{width:auto;font-size:15px}main{padding:7px 12px}.fields{margin:6px 0;grid-template-columns:repeat(3,minmax(0,1fr))}.paper,.lesson{padding:6px;margin:6px 0}h1{font-size:17px;margin:4px 0}nav{display:block}nav button{padding:8px}.tools{margin:6px 0}.inside{min-height:72px}aside{grid-column:1/-1}}</style><style>
+.wGuide{background:#fffdf5;border:1px solid #d5cfb6;border-top:4px solid #ffce31;border-radius:3px;padding:13px;color:#292821;font:14px/1.42 Arial,sans-serif;overflow-wrap:anywhere;min-width:0}
+.wGuide b{display:block;color:#70510a;font-size:13px}
+.wGuide p{padding:0;border:none;display:block;margin:6px 0}
+.wGuide progress{display:block;width:100%;height:7px;accent-color:#e3a900;margin:8px 0}
+.wGuide button{display:block;background:transparent;border:none;text-decoration:underline;color:#70510a;padding:4px 0;font:13px Arial;width:auto;margin:4px 0 0;min-height:30px}
+.wGuide[hidden]{display:none}
+.wFocus,.bay.wFocus{position:relative;z-index:1;outline:3px solid #ef8b02;outline-offset:1px;scroll-margin:10px;animation:markField 1.25s ease-in-out 2}
+.wGuide>div{animation:markStep .22s ease-out}
+@keyframes markField{50%{box-shadow:0 0 0 5px #ffae3566;outline-color:#ffb21e}}
+@keyframes markStep{from{opacity:.35;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){.wFocus,.bay.wFocus,.wGuide>div{animation:none}}
+@media(max-height:560px),(max-width:740px){.wGuide{font-size:13px;padding:8px}.wGuide b{font-size:12px}.wGuide progress{margin:4px 0}.wGuide button{min-height:28px}}
+
+#course{min-width:0;padding:10px}
+#course .wGuide{position:sticky;top:6px;z-index:5;max-height:92vh;overflow:auto}
+#course .wGuide button[hidden]{display:none}
+@media(min-width:730px),(orientation:landscape){
+.layout{display:grid;grid-template-columns:clamp(112px,14vw,175px) minmax(0,1fr) clamp(175px,25vw,270px)}
+#course{grid-column:3;grid-row:1;align-self:stretch}
+#course>p{display:block}
+#work{padding:10px;overflow-wrap:anywhere}
+nav{display:block}nav button{white-space:normal;padding:10px 6px}
+}
+@media(orientation:landscape) and (max-width:950px){
+.layout{grid-template-columns:minmax(0,1fr) clamp(158px,28vw,225px);grid-template-rows:auto 1fr}
+#course{grid-column:2;grid-row:1/3;padding:5px}
+nav{grid-column:1;display:flex;flex-wrap:nowrap;overflow-x:auto;padding:0}
+nav small{display:none}nav button{padding:7px 5px;width:auto;min-height:32px;font-size:12px}
+#work{padding:6px 9px;font-size:13px}#work h1{font-size:16px;margin:2px 0 6px}
+#work .fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#work .bays{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#work .beam{flex-wrap:wrap;font-size:11px;padding:3px}
+#work .inside{min-height:59px;padding:2px}#work .parcel{max-height:49px}
+#work .dock{padding:2px 8px}#work .dock svg{width:45px}
+#work .tools{margin:6px 0}
+}
+@media(orientation:portrait) and (max-width:729px){
+.layout{display:flex;flex-direction:column}nav{order:-2}#course{display:contents}#course .wGuide{order:-1;top:0;max-height:30vh}#course>*:not(.wGuide){margin:5px 12px}
+#course .wGuide button{display:inline-block}#course .wGuide p{margin:3px 0}
+.wFocus{scroll-margin-top:31vh}
+}
+</style></head><body><header><strong>WMS &nbsp; Сортировочный центр</strong><a href="game.html?local">Склад</a><a href="game.html">Войти в смену</a><a href="game.html?teacher">Экран преподавателя</a></header><div class="layout"><nav id="nav"></nav><main id="work"></main><aside id="course"></aside></div><dialog id="recap"><h2 id="title"></h2><p id="outcome"></p><button class="primary" id="continue">Продолжить</button></dialog><script>
 const $=id=>document.getElementById(id),types=['Казань','Самара','Пермь'],addr=i=>(i<4?'A':'B')+'-0'+(i%4+1);
 function parcel(b){
  const color=['#1653aa','#047966','#99411c'][b.kind];
@@ -66,14 +108,57 @@ function fields(){
  if(page===3)return grid(['Рейс','Назначение','Ворота'],[['СМ-15','Самара','1'],['КЗ-18','Казань','2'],['ПМ-21','Пермь','3']])+'<p>ПС-1042 / Казань / 1 250 г / 1 место</p><div class="fields"><label>Рейс<select id="flight"><option value="">Выберите рейс</option><option>СМ-15</option><option>КЗ-18</option><option>ПМ-21</option></select></label><label>Количество мест<input inputmode="numeric" id="count"></label></div>';
  return '<p>ПС-1042 / Казань / 1 250 г</p>'+racks()
 }
+
+function pointTo(title,n,total,tip,targets,scroll=true){
+ const box=$('wGuide'),items=targets.filter(Boolean);
+ document.querySelectorAll('.wFocus').forEach(el=>{if(!items.includes(el)){el.classList.remove('wFocus');el.removeAttribute('aria-describedby')}});
+ items.forEach(el=>{el.classList.add('wFocus');el.setAttribute('aria-describedby','wTip')});
+ box.hidden=false;
+ const key=[title,n,tip].join('|');
+ if(box.dataset.key!==key){
+ box.dataset.key=key;
+ box.innerHTML='<div><b></b><progress></progress><p id="wTip"></p><button type="button">Показать на экране</button></div>';
+ box.querySelector('b').textContent=title+' / шаг '+n+' из '+total;
+ const bar=box.querySelector('progress');bar.max=total;bar.value=n;
+ $('wTip').textContent=tip;
+ if(scroll&&items[0]&&!['INPUT','SELECT'].includes(document.activeElement?.tagName))items[0].scrollIntoView({block:'nearest',inline:'nearest'});
+ }
+ const btn=box.querySelector('button');btn.hidden=!items.length;btn.onclick=()=>{const el=items[0];if(!el)return;el.scrollIntoView({block:'center',inline:'nearest'});el.focus({preventScroll:true})};
+}
+
+function guideDoc(){
+ const box=$('wGuide'),doc=$('doc');
+ if(!doc){
+ if(s.step<4)pointTo('Обучение',1,1,'Вернитесь к текущему документу. Нажмите «Продолжить».',[$('work').querySelector('button')],false);
+ else box.hidden=true;
+ return
+ }
+ const submit=doc.querySelector('.primary'),heading='Урок '+(page+1)+' из 4';
+ const show=(i,n,text,...targets)=>pointTo(heading,i,n,text,targets);
+ if(page===0){
+ if($('code').value.trim()!=='1042')return show(1,4,'Найдите номер посылки в накладной. После «ПС-» введите только четыре цифры — 1042.',$('code'));
+ if($('weight').value.replace(/\s/g,'')!=='1250')return show(2,4,'Укажите массу в граммах. Для этой посылки введите 1250.',$('weight'));
+ if($('city').value!=='Казань')return show(3,4,'Выберите город назначения из накладной — Казань.',$('city'));
+ return show(4,4,'Реквизиты совпадают. Нажмите «Провести и закрыть», чтобы принять посылку на склад.',submit)
+ }
+ if(page===1||page===2){
+ if(selected!==null)return show(2,2,(page===1?'Посылка в ячейке ':'Посылка забрана из ячейки ')+addr(selected)+'. Нажмите «Провести и закрыть».',submit);
+ if(page===1)return show(1,2,'Казань обслуживает ряд A. Нажмите одну из двух свободных полок — A-02 или A-04.',$('cell1'),$('cell3'));
+ return show(1,2,'Найдите посылку ПС-1042 в ячейке '+addr(s.slot)+'. Нажмите на неё, чтобы передать посылку на отгрузку.',$('cell'+s.slot))
+ }
+ if($('flight').value!=='КЗ-18')return show(1,3,'Найдите в реестре рейс до Казани и выберите КЗ-18.',$('flight'));
+ if($('count').value.trim()!=='1')return show(2,3,'Отправляем одну посылку. В поле «Количество мест» введите 1.',$('count'));
+ show(3,3,'Нажмите «Провести и закрыть». Расходный ордер спишет посылку со склада.',submit)
+}
+
 function draw(){
  $('nav').innerHTML=names.map((n,i)=>'<button class="'+(i===page?'current':'')+'" onclick="go('+i+')">'+n+'</button>').join('')+'<small>Учебная база</small>';
- $('course').innerHTML='<h2>Путь посылки</h2><progress max="4" value="'+s.step+'"></progress><div>Проведено документов '+s.step+' из 4</div>'+topics.map((x,i)=>'<p class="'+(i<s.step?'posted':'')+'">'+(i+1)+'. '+x+(i<s.step?' ✓':'')+'</p>').join('')+'<button onclick="restart()">Начать заново</button><a style="display:block;margin-top:12px" href="terminal.html">Тренажёр ТСД</a>';
+ $('course').innerHTML='<div class="wGuide" id="wGuide" aria-live="polite" hidden></div><h2>Путь посылки</h2><progress max="4" value="'+s.step+'"></progress><div>Проведено документов '+s.step+' из 4</div>'+topics.map((x,i)=>'<p class="'+(i<s.step?'posted':'')+'">'+(i+1)+'. '+x+(i<s.step?' ✓':'')+'</p>').join('')+'<button onclick="restart()">Начать заново</button><a style="display:block;margin-top:12px" href="terminal.html">Тренажёр ТСД</a>';
  let html='<div class="notice" role="alert" id="err"></div>';
  if(page===4)html+='<h1>Журнал документов</h1>'+grid(['Номер','Операция','Отправление','Состояние'],s.log.map((x,i)=>[ids[i],names[i]+' / '+x,'ПС-1042','Проведён']))+(s.step<4?'<p><button class="primary" onclick="go(s.step)">Продолжить обучение</button></p>':'<p class="posted">Обучение завершено. Посылка отправлена в Казань.</p><div class="row"><a class="primary" href="game.html">Общая смена</a><a href="game.html?local">Работать самостоятельно</a></div>');
  else if(page<s.step)html+='<h1>'+topics[page]+' '+ids[page]+'</h1><p class="posted">Проведён</p>'+grid(['Посылка','Назначение','Масса','Операция'],[['ПС-1042','Казань','1 250 г',s.log[page]]])+'<p>'+results[page].replace('@',addr(s.slot))+'</p><button onclick="go(s.step)">Продолжить</button>';
- else html+='<h1>'+topics[page]+' '+ids[page]+'</h1><div class="lesson"><b>Урок '+(page+1)+' из 4</b><p>'+prompts[page]+'</p></div><form id="doc">'+fields()+'<div class="tools"><button class="primary">Провести и закрыть</button>'+(selected!==null?'<button type="button" onclick="selected=null;draw()">Отменить выбор</button>':'')+'<button type="button" onclick="go(4)">Журнал</button></div></form>';
- $('work').innerHTML=html;if($('doc'))$('doc').onsubmit=e=>{e.preventDefault();post()}
+ else html+='<h1>'+topics[page]+' '+ids[page]+'</h1><form id="doc">'+fields()+'<div class="tools"><button class="primary">Провести и закрыть</button>'+(selected!==null?'<button type="button" onclick="selected=null;draw()">Отменить выбор</button>':'')+'<button type="button" onclick="go(4)">Журнал</button></div></form>';
+ $('work').innerHTML=html;guideDoc();if($('doc'))$('doc').oninput=$('doc').onchange=()=>{$('err').textContent='';guideDoc()};if($('doc'))$('doc').onsubmit=e=>{e.preventDefault();post()}
 }
 function go(i){if(i>s.step&&i!==4)return problem('Сначала завершите операцию «'+names[s.step]+'».');page=i;selected=null;draw()}
 function post(){
