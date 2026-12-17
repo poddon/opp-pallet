@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ОПП WMS — Складская смена</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>WMS — Почтовый терминал</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#212725;background:#f4f4ef;font:16px/1.35 Arial,sans-serif}header,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{background:#ffdf49;padding:9px 2%;border-bottom:1px solid #d6b636}header strong{font-size:19px;margin-right:auto}a{color:#185577}header a{color:inherit}button,input,.button{font:inherit;padding:9px 13px;border:1px solid #a6a99f;border-radius:4px;background:linear-gradient(white,#edeee9);cursor:pointer;color:inherit;text-decoration:none;min-height:43px}input{background:white;min-width:0;width:100%;cursor:text}.primary{background:linear-gradient(#ffeb82,#ffd32b);font-weight:bold;border-color:#bf9d19}button:hover,.button:hover{filter:brightness(.96)}main{margin:auto;max-width:660px;padding:14px}section{padding:16px;background:white;border:1px solid #cdcec5;border-radius:4px;margin-bottom:12px}h1,h2,p{margin:0 0 12px}h1{font-size:23px}h2{font-size:18px}form{display:grid;gap:10px}small,.muted{color:#525e5f}svg{display:block;max-width:100%;height:auto;margin:auto}#board{max-width:1800px;padding:1vw 2%}.rack{display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:#344850;border:4px solid #344850;margin:6px 0 10px}.shelf{min-width:0;border:4px solid #344850;border-bottom:9px solid #e48a27;border-radius:0;display:grid;grid-template-columns:1fr 49%;align-items:center;background:linear-gradient(#d5dfe0,#fff 78%);padding:5px;font-size:clamp(13px,1.18vw,22px);text-align:left;overflow-wrap:anywhere}.shelf b{display:block;font-size:1.55em}.shelf svg{width:100%}.shelf small{font:bold 1em monospace;color:#203a42}.boxes{height:2.1em;background:repeating-linear-gradient(90deg,#ad763b 0 2%,#dca95e 2% 16%,#fae2ad 16% 21%,#dca95e 21% 32%,#946328 32% 33%);margin:4px 8px 4px 0;border-bottom:5px solid #815932}.free{color:#17643e}.dock{display:flex;gap:12px;align-items:center}.dock button{flex:1;display:flex;align-items:center;justify-content:space-evenly;gap:6px}.dock svg{margin:0;width:clamp(95px,10vw,170px)}#board h2{margin:0}.zoom{position:fixed;inset:0;background:#fffffff7;display:grid;place-content:center;text-align:center;padding:12px;z-index:5}.zoom svg{width:min(68vh,90vw)}.zoom b{font-size:22px}.stats{display:flex;justify-content:space-between;font-size:14px;margin-bottom:8px}progress{width:100%;accent-color:#348855;margin-bottom:12px}.error{color:#992e17;background:#fff0eb;padding:10px}.ok{color:#185f38;background:#e6f5e9;padding:10px}.wide{width:100%}video{display:block;width:100%;max-height:42vh;background:#222;margin:6px 0}.line{padding:9px 0;border-bottom:1px solid #ddd}summary{cursor:pointer;padding:10px 0}details form{margin:6px 0}#scanbox{margin-top:8px}
 @media(max-width:850px){.rack{grid-template-columns:repeat(2,1fr)}.dock{flex-wrap:wrap}.dock button{min-width:210px}.shelf{font-size:14px}header{font-size:14px}}
@@ -41,7 +41,25 @@ body.hall{background:#152c38;color:#f6faf8;font-family:Arial,sans-serif}.hall he
 #fork{position:absolute;height:100%;left:5%;top:-4px;transition:left .85s ease-in-out}#fork svg{height:100%;width:auto;filter:drop-shadow(2px 3px 1px #0004)}
 #floor{align-self:start}.inside svg{border:3px solid white;box-shadow:0 3px 7px #0005}.hall header{font-size:14px}
 @media(min-width:901px){.inside svg{max-width:18vh}.bin{max-height:18vh}.cargo{max-width:15vh}.inside{min-height:0}.bay{overflow:hidden}.bin small{margin:2px auto}.beam{padding:3px 6px}}
-</style><header><strong>ОПП WMS</strong><a href="./">Тренажёр</a><nav id="nav"></nav></header><main id="root"></main><script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script><script src="qr.js"></script><script>
+svg.parcel{display:block;width:100%;height:auto;max-height:13vh;filter:drop-shadow(0 4px 3px #0003)}
+.bays{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;background:repeating-linear-gradient(0deg,#788999 0 6px,#536578 6px 9px);padding:5px 7px 0}
+.bay{display:block;text-align:left;color:#fff;position:relative;cursor:pointer;background:linear-gradient(180deg,#172e45,#41596e 78%,#738697 79%,#46586a);border:0;border-bottom:9px solid #ee9125;box-shadow:inset 0 5px 14px #0005,0 3px #965822;padding:0;border-radius:1px;min-width:0}
+.bay:hover,.bay:focus-visible{outline:3px solid #ffd04c;z-index:1;filter:brightness(1.1)}
+.beam{padding:4px 7px;display:flex;align-items:center;justify-content:space-between;font-size:clamp(11px,1vw,17px);background:#10263b;color:#eff8ff}
+.beam b{background:#ffdf77;font:bold 1.08em monospace;color:#1c2936;padding:1px 5px}
+.inside{display:flex;align-items:center;justify-content:space-around;min-height:clamp(95px,16vh,180px);gap:3px;padding:5px}
+.inside>svg{width:44%;max-height:16vh;align-self:center}
+.bin{flex:1;align-self:stretch;display:flex;flex-direction:column;justify-content:end;align-items:center;min-width:0}
+.bin small{color:white;background:#112940cf;padding:2px 4px;font:13px Arial,sans-serif}
+.vacant{margin:auto;width:72%;height:26px;border:2px dashed #94aaba;transform:perspective(70px) rotateX(51deg);background:#d7e5ef10}
+@media(max-width:670px){.bays{grid-template-columns:repeat(2,minmax(0,1fr))}.inside{min-height:86px}.bin small{font-size:11px}.inside .parcel{max-height:76px}.beam{font-size:12px}}
+.hall{background:#102539}.hall header{background:#13385b;border-bottom:3px solid #ffcb4b}.hall #floor{background:linear-gradient(160deg,#f3f6f7,#bccad6);padding:10px;border-radius:4px}.hall #panel>div,.hall #panel>button{background:#1b3954;border-color:#41627a}
+.hall #tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0}.hall #tools button{min-height:32px;padding:4px 10px}
+.hall .inside svg.parcel{border:0;box-shadow:none;width:100%;max-width:100%;max-height:13vh}.hall .inside>svg{max-width:46%}.hall .inside{min-height:clamp(100px,17vh,180px)}.hall .bin{max-height:100%}.hall .bin small{font:13px Arial;padding:2px 6px}
+#map .inside{min-height:96px}#map .parcel{max-height:90px}#map{margin:12px 0}#map .beam{font-size:11px}#map .bin{max-height:none}#map .bin small{font-size:12px}.hall .aisle{background:repeating-linear-gradient(110deg,#3d494e 0 12px,#fdd34c 12px 23px) center bottom/100% 5px no-repeat,linear-gradient(#8194a2,#dce3e7)}
+#sort{margin:12px 0}#sort button{padding:9px 12px}#dockphone{padding:8px 12px;background:#edf2f6;border:1px solid #cad4db;display:flex;align-items:center;gap:10px}#dockphone svg{width:72px}#dockphone button{margin-left:auto}#sort .bay{padding:0}
+@media(max-width:680px){#map .inside{min-height:74px}#map .parcel{max-height:59px}#map .bin small{font-size:11px}}
+</style><header><strong>WMS &nbsp; Почтовый терминал</strong><a href="./">Уроки 1С</a><nav id="nav"></nav></header><main id="root"></main><script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script><script src="qr.js"></script><script>
 const $=id=>document.getElementById(id),root=$('root'),params=new URLSearchParams(location.search),teacher=params.has('teacher');
 let room=params.get('room')||'',state,stream,runId=0;
 const valid=r=>/^\d{4}$/.test(r);
@@ -54,7 +72,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelector('.zoom
 
 function enter(){
  stop();$('nav').innerHTML='<a href="?teacher">Экран преподавателя</a>';
- root.innerHTML='<section><h1>Складская смена</h1><p>Откройте WMS на телефоне. На экране преподавателя найдите номер смены или отсканируйте код входа камерой телефона.</p><form id="enter"><label>Номер смены<input name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="4 цифры" value="'+(valid(room)?room:'')+'"></label><button class="primary">Открыть задания</button></form></section><section><h2>Правила</h2>За каждую операцию начисляется 100 баллов. Ошибка в выборе полки или количестве стоит 20 баллов. При равном счёте выигрывает тот, кто быстрее завершил смену. В конце покажите результат преподавателю.</section>';
+ root.innerHTML='<section><h1>Смена в сортировочном центре</h1><p>Откройте WMS на телефоне. На экране преподавателя найдите номер смены или отсканируйте код входа камерой телефона.</p><form id="enter"><label>Номер смены<input name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="4 цифры" value="'+(valid(room)?room:'')+'"></label><button class="primary">Открыть задания</button></form></section><section></section>';
  $('enter').onsubmit=e=>{e.preventDefault();room=e.target.elements.code.value;connect()}
 }
 function message(t,ok=false){$('msg').innerHTML='<p class="'+(ok?'ok':'error')+'"></p>';$('msg').firstChild.textContent=t}
@@ -89,9 +107,9 @@ async function scanner(){
  return m?[{rawValue:m.data}]:[]
  }}
 }
-const types=['Ореховые','Трюфели','Карамель'],stripes=['#9c3827','#644299','#006b66'];
+const types=['Казань','Самара','Пермь'],local=params.has('local');let snapshot=[],magnify=false;
 const addr=i=>i===8?'Отгрузка':i===9?'Приёмка':(i<4?'A':'B')+'-0'+(i%4+1);
-const fresh=()=>({bins:[{kind:0,no:1},null,null,null,null,{kind:1,no:2},null,null],players:{},counter:0,batch:2,shipped:0,feed:[]});
+const fresh=()=>({bins:[{kind:0,no:1037},null,null,null,null,{kind:1,no:1038},null,null],players:{},counter:0,batch:1041,shipped:0,feed:[]});
 function register(db,key){
  if(!db.players[key]){
  const id=++db.counter;
@@ -107,20 +125,20 @@ function transact(db,key,msg){
  let event,from,to,box;
  if(p.stage===0){
  if(i!==9)return fail('Сначала подтвердите получение груза на приёмке.');
- event='принял '+types[p.kind];
+ p.no=++db.batch;event='принял '+track(p.no)+' / '+types[p.kind];
  }else if(p.stage===1){
  if(i>=8)return fail('Выберите свободную полку.');
  if(db.bins[i])return db.bins.every(Boolean)?{error:'Все полки заняты. Дождитесь отбора.'}:fail('Полка уже занята. Найдите другую.');
- box={kind:p.kind,no:++db.batch};db.bins[i]=box;from=9;to=i;
- event='разместил '+types[p.kind]+' в '+addr(i);
+ box={kind:p.kind,no:p.no};db.bins[i]=box;from=9;to=i;
+ event='разместил '+track(p.no)+' в '+addr(i);
  }else if(p.stage===2){
  const b=db.bins[i];if(!b)return fail('Здесь нет груза. Проверьте адрес.');
- if(b.kind!==p.kind)return fail('Сорт конфет не совпадает с заказом.');
- if(db.bins.some(x=>x&&x.kind===p.kind&&x.no<b.no))return fail('Есть более ранняя партия этого сорта. Сравните номера.');
- box=b;from=i;to=8;db.bins[i]=null;event='забрал '+types[p.kind]+' из '+addr(i);
+ if(b.no!==p.no)return fail('Нужна посылка '+track(p.no)+'. Проверьте номер на полке.');
+
+ box=b;from=i;to=8;db.bins[i]=null;event='забрал '+track(p.no)+' из '+addr(i);
  }else{
  if(i!==8)return fail('Заказ передают у ворот отгрузки.');
- db.shipped+=20;event='отгрузил 20 кор. «'+types[p.kind]+'»';p.rounds++;
+ db.shipped++;event='отправил '+track(p.no)+' / '+types[p.kind];p.rounds++;
  }
  p.stage=(p.stage+1)%4;p.seq++;p.points+=25;
  if(!p.stage)p.kind=(p.kind+1)%3;
@@ -128,10 +146,26 @@ function transact(db,key,msg){
  return {note,from,to,box}
 }
 let db,host,client,conn,token,me,pending=false,ready=false,links=new Map(),session=0,lastSent,timeout;
-const base='opp-wms-live-v3-';
-const crate=b=>'<div class="cargo" style="--stripe:'+stripes[b.kind]+'"><i></i><i></i><i></i><i></i><b>'+types[b.kind]+'</b></div><div class="skid"></div>';
+const base='wms-post-room-v1-';
+function parcel(b){
+ const color=['#1653aa','#047966','#99411c'][b.kind];
+ return `<svg viewBox="0 0 170 120" class="parcel" aria-label="Посылка ${track(b.no)}"><ellipse cx="85" cy="106" rx="79" ry="9" fill="#121e2c" opacity=".32"/><path d="M12 27L55 7l104 13-38 23Z" fill="#efc68d"/><path d="M12 27l109 16v70L12 95Z" fill="#d79e60"/><path d="M121 43l38-23v70l-38 23Z" fill="#96613b"/><path d="M54 33L96 12l18 2-41 22v69l-19-3Z" fill="#f3d09a"/><path d="M12 27l109 16 38-23" stroke="#ad7441" fill="none"/><path d="M12 81l109 17v12L12 93Z" fill="${color}"/><path d="M121 98l38-23v12l-38 23Z" fill="${color}" opacity=".82"/><g transform="translate(24 43) skewY(8)"><rect width="68" height="33" fill="#fffdf3"/><path d="M4 5h21M4 9h15M4 13h22" stroke="#586069" stroke-width="2"/><rect x="33" y="4" width="31" height="11" fill="${color}"/><path d="M5 19v10m3-10v10m5-10v10m2-10v10m3-10v10m6-10v10m2-10v10m4-10v10m4-10v10m2-10v10m6-10v10m4-10v10m4-10v10m3-10v10m5-10v10m3-10v10" stroke="#242626" stroke-width="1.6"/></g><path d="M136 66V47m-4 7 4-7 4 3m8 10V41m-4 7 4-7 4 3" stroke="#543519" stroke-width="2" fill="none"/></svg>`
+}
+function track(n){return 'ПС-'+String(n).padStart(4,'0')}
+function shelf(b,i,qr=''){
+ return `<div class="beam"><b>${addr(i)}</b><span>${b?track(b.no):'Свободно'}</span></div><div class="inside"><div class="bin">${b?parcel(b):'<div class="vacant"></div>'}<small>${b?types[b.kind]:'Место свободно'}</small></div>${qr}</div>`
+}
+function moveBox(box,source,target,place){
+ if(!source||!target||!source.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const a=source.getBoundingClientRect(),b=target.getBoundingClientRect(),fly=document.createElement('div');
+ const x=a.left+a.width/2,y=a.top+a.height/2,dx=b.left+b.width/2-x,dy=b.top+b.height/2-y;
+ fly.style.cssText='position:fixed;z-index:2000;pointer-events:none;width:108px;left:'+(x-54)+'px;top:'+(y-38)+'px';fly.innerHTML=parcel(box);document.body.append(fly);
+ if(place)target.querySelector('.parcel')?.animate([{opacity:0},{opacity:0,offset:.87},{opacity:1}],760);
+ fly.animate([{transform:'scale(.55)'},{transform:'translate('+dx*.45+'px,'+(dy*.45-48)+'px) scale(1.05)'},{transform:'translate('+dx+'px,'+dy+'px) scale(.8)'}],{duration:720,easing:'cubic-bezier(.27,.65,.38,1)'}).onfinish=()=>fly.remove();
+ target.animate([{boxShadow:'inset 0 0 0 4px #50d8a1'},{boxShadow:'inset 0 0 0 0 transparent'}],{duration:700,delay:650})
+}
 function display(i){
- const b=db.bins[i];return '<div class="beam"><b>'+addr(i)+'</b>'+(b?'№ '+b.no+' / 20 кор.':'Свободно')+'</div><div class="inside"><div class="bin">'+(b?crate(b):'<div class="empty">Пусто</div>')+'<small>'+label(i)+'</small></div>'+QR.svg(label(i),170)+'</div>'
+ return shelf(db.bins[i],i,QR.svg(label(i),170))
 }
 function popup(i){
  document.querySelector('.zoom')?.remove();
@@ -142,18 +176,18 @@ function update(event={}){
  const i=event.from===9?event.to:event.from,el=$('loc'+i);
  $('fork').style.left=((i%4)*24+6)+'%';el.innerHTML=display(i);el.classList.remove('ping');void el.offsetWidth;el.classList.add('ping');
  if(document.querySelector('.zoom')?.dataset.place==i)document.querySelector('.zoom').remove();
- const a=$('loc'+event.from).getBoundingClientRect(),b=$('loc'+event.to).getBoundingClientRect();
- const box=document.createElement('div');box.className='fly';box.style.cssText='width:90px;left:'+(a.left+a.width/2-45)+'px;top:'+(a.top+a.height/2-34)+'px';box.innerHTML=crate(event.box);document.body.append(box);
- const dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height/2-a.top-a.height/2;
- if(box.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
- box.animate([{transform:'scale(.7)'},{transform:'translate('+dx/2+'px,'+(dy/2-40)+'px) scale(1.25)'},{transform:'translate('+dx+'px,'+dy+'px) scale(.8)'}],{duration:790,easing:'ease-in-out'});if(i===event.to){const bin=el.querySelector('.bin');bin.animate([{opacity:0},{opacity:0,offset:.8},{opacity:1}],850)}
+ moveBox(event.box,$('loc'+event.from),$('loc'+event.to),i===event.to);for(const c of links.values())if(c.open)c.send({bins:db.bins});
+
+
+
+
+
+
  }
- setTimeout(()=>box.remove(),800)
- }
- $('summary').innerHTML='<span>Свободно <b>'+db.bins.filter(x=>!x).length+' из 8</b></span><span>Отгружено <b>'+db.shipped+' кор.</b></span><span>На связи <b>'+links.size+'</b></span>';
+ $('summary').innerHTML='<span>Свободно <b>'+db.bins.filter(x=>!x).length+' из 8</b></span><span>Отправлено <b>'+db.shipped+' отправл.</b></span><span>На связи <b>'+links.size+'</b></span>';
  $('feed').innerHTML=db.feed.map(x=>'<div>'+x+'</div>').join('')||'Ожидаем первую поставку';
- $('members').innerHTML=Object.values(db.players).sort((a,b)=>b.points-a.points).map(p=>'<div>№ '+p.id+' &nbsp; '+p.points+' б. &nbsp; / '+p.rounds+' зак.</div>').join('')||'Вход по QR-коду';
- if(db.players.demo&&$('demo').checked)$('demoText').textContent=instruction(db.players.demo);
+ $('members').innerHTML=Object.values(db.players).sort((a,b)=>b.points-a.points).map(p=>'<div>№ '+p.id+' &nbsp; '+p.points+' б. &nbsp; / '+p.rounds+' пос.</div>').join('')||'Нет участников';
+
  try{sessionStorage.setItem(base+room,JSON.stringify(db))}catch{}
 }
 function hall(){
@@ -162,16 +196,21 @@ function hall(){
  document.body.classList.add('hall');
  $('nav').innerHTML='<b>Смена '+room+'</b><span id="net">Подключение…</span><button onclick="full()">Во весь экран</button><button onclick="newHall()">Новая смена</button>';
  const row=start=>'<div class="bays">'+db.bins.slice(start,start+4).map((b,k)=>'<button class="bay" id="loc'+(k+start)+'" onclick="tap('+(k+start)+')">'+display(k+start)+'</button>').join('')+'</div>';
- root.innerHTML='<div id="summary"></div><div id="scene"><div id="floor">'+row(0)+'<div class="aisle"><div id="fork"><svg viewBox="0 0 120 48"><path d="M75 5v38h42" stroke="#1b303a" stroke-width="4" fill="none"/><path d="M27 29V4h28l12 25" stroke="#1b303a" stroke-width="4" fill="#b5ecf4"/><path d="M30 27h21v-6H38v-9h-8" fill="#28404c"/><path d="M6 38V21h22l6 8h26l7-9h6v18Z" fill="#ffb310" stroke="#523601" stroke-width="2"/><circle cx="19" cy="38" r="8" fill="#15242a"/><circle cx="60" cy="38" r="9" fill="#15242a"/><path d="M79 40V15h32v25Z" fill="#ae6a34"/><path d="M92 15h6v25h-6Z" fill="#f3c28a"/></svg></div></div>'+row(4)+'<div id="doors">'+[9,8].map(i=>'<button id="loc'+i+'" onclick="tap('+i+')"><b>'+addr(i)+'<span>'+label(i)+'</span></b>'+QR.svg(label(i),142)+'</button>').join('')+'</div></div><aside id="panel"><button onclick="popup(10)"><b>Войти в смену '+room+'</b>'+QR.svg(joinURL(),160)+'Увеличить QR</button><div><h2>Операции</h2><div id="feed"></div></div><div><h2>Рейтинг</h2><div id="members"></div></div></aside></div><div id="tools">Нажмите на полку для увеличения QR. <label><input id="demo" type="checkbox" style="width:auto;min-height:auto" onchange="demoMode()"> Показать работу без телефона</label> <span id="demoText"></span></div>';
+ root.innerHTML='<div id="tools"><button id="mode" onclick="toggleMode()">Увеличить QR</button><span id="guide">Нажмите на свободную полку, чтобы положить посылку. Повторное нажатие отправит её к воротам.</span></div><div id="summary"></div><div id="scene"><div id="floor">'+row(0)+'<div class="aisle"><div id="fork"><svg viewBox="0 0 120 48"><path d="M75 5v38h42" stroke="#1b303a" stroke-width="4" fill="none"/><path d="M27 29V4h28l12 25" stroke="#1b303a" stroke-width="4" fill="#b5ecf4"/><path d="M30 27h21v-6H38v-9h-8" fill="#28404c"/><path d="M6 38V21h22l6 8h26l7-9h6v18Z" fill="#ffb310" stroke="#523601" stroke-width="2"/><circle cx="19" cy="38" r="8" fill="#15242a"/><circle cx="60" cy="38" r="9" fill="#15242a"/><path d="M79 40V15h32v25Z" fill="#ae6a34"/><path d="M92 15h6v25h-6Z" fill="#f3c28a"/></svg></div></div>'+row(4)+'<div id="doors">'+[9,8].map(i=>'<button id="loc'+i+'" onclick="tap('+i+')"><b>'+addr(i)+'<span>'+label(i)+'</span></b>'+QR.svg(label(i),142)+'</button>').join('')+'</div></div><aside id="panel"><button onclick="popup(10)"><b>Войти в смену '+room+'</b>'+QR.svg(joinURL(),160)+'Увеличить QR</button><div><h2>Операции</h2><div id="feed"></div></div><div><h2>Рейтинг</h2><div id="members"></div></div></aside></div>';
  update();startHost()
 }
 function tap(i){
- if(!$('demo').checked)return popup(i);
- const p=register(db,'demo'),event=transact(db,'demo',{seq:p.seq,code:label(i)});update(event);if(event.error)$('demoText').textContent=event.error+' '+instruction(p)
+ if(magnify||i>=8)return popup(i);
+ const prev=db.bins[i];
+ if(prev&&Object.values(db.players).some(p=>p.stage===2&&p.no===prev.no)){$('guide').textContent='Посылка закреплена за учеником.';return}
+ const b=prev||{kind:db.batch%3,no:++db.batch};db.bins[i]=prev?null:b;
+ db.feed.unshift(track(b.no)+(prev?' снята с полки ':' размещена в ')+addr(i));db.feed.length=Math.min(8,db.feed.length);
+ if(prev)db.shipped++;$('guide').textContent=db.feed[0];update({box:b,from:prev?i:9,to:prev?8:i})
+
 }
-function demoMode(){if($('demo').checked){register(db,'demo');update()}else $('demoText').textContent=''}
+function toggleMode(){magnify=!magnify;$('mode').textContent=magnify?'Работа с посылками':'Увеличить QR';$('guide').textContent=magnify?'Нажмите нужную ячейку, чтобы показать её код.':'Нажмите свободную ячейку для размещения.'}
 function newHall(){if(confirm('Завершить текущую смену и открыть новый склад?')){let n=random();while(n===room)n=random();location.href='?teacher&room='+n}}
-function instruction(p){const t='«'+types[p.kind]+'»';return ['Примите 20 коробок '+t+'. Считайте код зоны «Приёмка».','Разместите '+t+' на любой свободной полке. Считайте её код.','Отберите 20 коробок '+t+'. Найдите партию этого сорта с наименьшим номером и считайте код полки.','Сдайте 20 коробок '+t+' на отгрузку. Считайте код ворот «Отгрузка».'][p.stage]}
+function instruction(p){return ['Примите посылку по направлению «'+types[p.kind]+'».','Нажмите на свободную полку для размещения '+track(p.no)+'.','Найдите '+track(p.no)+' на стеллаже и нажмите на неё для отбора.','Передайте '+track(p.no)+' на рейс в город '+types[p.kind]+'.'][p.stage]}
 function startHost(){
  const status=t=>$('net').textContent=t;
  if(!window.Peer){status('Нет связи. Доступен показ без телефона');return}
@@ -186,10 +225,10 @@ function startHost(){
  if(!key){
  if(msg.type!=='hi'||typeof msg.key!=='string'||!/^[a-f0-9]{24}$/.test(msg.key)||db.counter>=120&&!db.players[msg.key])return c.close();
  key=msg.key;const old=links.get(key);links.set(key,c);if(old&&old!==c)old.close();
- const p=register(db,key);c.send({p});update();return
+ const p=register(db,key);c.send({p,bins:db.bins});update();return
  }
  if(links.get(key)!==c||msg.type!=='scan')return;
- const event=transact(db,key,msg);update(event);c.send({p:db.players[key],error:event.error,note:event.note})
+ const event=transact(db,key,msg);update(event);c.send({p:db.players[key],bins:db.bins,event,error:event.error,note:event.note})
  });
  function remove(){if(key&&links.get(key)===c){links.delete(key);update()}}
  c.on('close',remove);c.on('error',remove)
@@ -219,8 +258,10 @@ function connect(){
  conn=client.connect(base+room,{reliable:true});
  conn.on('open',()=>{if(id===session)conn.send({type:'hi',key:token})});
  conn.on('data',r=>{
- if(id!==session||!r||!r.p||!Number.isInteger(r.p.stage)||r.p.stage<0||r.p.stage>3)return;
- clearTimeout(timeout);pending=false;ready=true;me=r.p;phone();
+ if(id!==session||!r)return;
+ if(Array.isArray(r.bins)&&r.bins.length===8&&r.bins.every(x=>x===null||Number.isSafeInteger(x?.no)&&Number.isInteger(x.kind)&&x.kind>=0&&x.kind<3)){snapshot=r.bins;if(!r.p&&me&&$('map'))paint()}
+ if(!r.p||!Number.isInteger(r.p.stage)||r.p.stage<0||r.p.stage>3||!Number.isSafeInteger(r.p.kind)||r.p.kind<0||r.p.kind>2||r.p.stage>0&&!Number.isSafeInteger(r.p.no))return;
+ clearTimeout(timeout);pending=false;ready=true;me=r.p;phone(r.event);
  if(r.error)message(r.error);else if(r.note){message(r.note+' (+25 баллов)',true);navigator.vibrate?.(80)}
  });
  conn.on('close',()=>failure(id));conn.on('error',()=>failure(id))
@@ -228,21 +269,27 @@ function connect(){
 }
 function lobby(){
  release();enter();$('enter').onsubmit=e=>{e.preventDefault();room=e.target.elements.code.value;connect()};
- root.querySelectorAll('section')[1].innerHTML='<h2>Работа в классе</h2><p>Войдите в смену преподавателя. За каждое верное действие вы получаете 25 баллов, за ошибку теряете 10. У всех один склад. Если место заняли, выберите другую полку.</p><a href="practice.html">Одиночная тренировка</a>'
+ root.querySelectorAll('section')[1].innerHTML='<h2>Самостоятельная работа</h2><p>Разместите отправление на стеллаже и соберите его на рейс. Можно нажимать ячейки или работать со сканером.</p><div class="row"><a class="button" href="./">Обучение 1С</a><a class="button" href="?local">Открыть склад</a></div>'
 }
-function phone(){
- stop();root.innerHTML='<div class="stats"><b id="num"></b><span id="pts"></span></div><progress max="4" value="'+me.stage+'"></progress><section><small id="order"></small><h1>'+['Приёмка','Размещение','Отбор по FIFO','Отгрузка'][me.stage]+'</h1><p id="action"></p><div id="msg" role="status"></div><button class="primary wide" id="camera" onclick="camera()">Сканировать QR-код</button><div id="scanbox"></div><details id="manual"><summary>Ввести код вручную</summary><form id="answer"><input required placeholder="W0000-0000" maxlength="14" autocapitalize="characters" autocomplete="off"><button>Подтвердить</button></form></details></section><p id="result"></p>';
- $('num').textContent='Кладовщик № '+me.id;$('pts').textContent=me.points+' баллов';$('order').textContent='Заказ '+(1+me.rounds)+' / шаг '+(me.stage+1)+' из 4';$('action').textContent=instruction(me);$('result').textContent='Отгружено заказов — '+me.rounds+'. Ошибок — '+me.mistakes+'.';
+function paint(){
+ $('map').innerHTML=snapshot.map((b,i)=>'<button class="bay" id="slot'+i+'" onclick="sendCode(label('+i+'))">'+shelf(b,i)+'</button>').join('')
+}
+function phone(event){
+ stop();root.innerHTML='<div class="stats"><b id="num"></b><span id="pts"></span></div><progress max="4" value="'+me.stage+'"></progress><section><small id="order"></small><h1>'+['Приёмка','Размещение','Отбор','Отгрузка'][me.stage]+'</h1><p id="action"></p><div id="msg" role="status"></div><div id="sort"><div class="bays" id="map"></div><div id="dockphone"></div></div><button class="wide" id="camera" onclick="camera()">Сканировать QR-код</button><div id="scanbox"></div><details id="manual"><summary>Ввести код вручную</summary><form id="answer"><input required placeholder="W0000-0000" maxlength="14" autocapitalize="characters" autocomplete="off"><button>Подтвердить</button></form></details></section><p id="result"></p>';
+ $('num').textContent='Оператор № '+me.id;$('pts').textContent=me.points+' баллов';$('order').textContent='Заказ '+(1+me.rounds)+' / шаг '+(me.stage+1)+' из 4';$('action').textContent=instruction(me);$('result').textContent='Отправлено посылок — '+me.rounds+'. Ошибок — '+me.mistakes+'.';
+ paint();const dock=$('dockphone');dock.innerHTML=(me.stage===1||me.stage===3?parcel(me):'')+'<b>'+types[me.kind]+'</b>'+([0,3].includes(me.stage)?'<button class="primary" onclick="sendCode(label('+(me.stage===0?9:8)+'))">'+(me.stage===0?'Принять':'Отправить')+'</button>':'');
+ if(event?.box&&Number.isInteger(event.to)&&Number.isInteger(event.from)){const i=event.from===9?event.to:event.from;if(i>=0&&i<8)moveBox(event.box,event.from===9?dock:$('slot'+i),event.to===8?dock:$('slot'+i),true)}
  $('answer').onsubmit=e=>{e.preventDefault();sendCode(e.target.elements[0].value)}
 }
 function sendCode(value){
+ if(local){const result=transact(db,'own',{seq:me.seq,code:value.trim().toUpperCase()});snapshot=db.bins;phone(result);message(result.error||result.note,!result.error);return}
  stop();if(!ready||pending)return;const id=session;
  if(!conn?.open)return failure(id);
  pending=true;lastSent=value.trim().toUpperCase();message('Проверяем код…',true);
  timeout=setTimeout(()=>failure(id),9000);conn.send({type:'scan',code:lastSent,seq:me.seq})
 }
 function live(){
- if(teacher)hall();else if(valid(room))connect();else lobby()
+ if(teacher)hall();else if(local){room='1111';db=fresh();me=register(db,'own');snapshot=db.bins;$('nav').innerHTML='<a href="game.html">Общая смена</a>';phone()}else if(valid(room))connect();else lobby()
 }
 
 addEventListener('DOMContentLoaded',live);
