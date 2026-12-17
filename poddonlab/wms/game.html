@@ -59,6 +59,36 @@ svg.parcel{display:block;width:100%;height:auto;max-height:13vh;filter:drop-shad
 #map .inside{min-height:96px}#map .parcel{max-height:90px}#map{margin:12px 0}#map .beam{font-size:11px}#map .bin{max-height:none}#map .bin small{font-size:12px}.hall .aisle{background:repeating-linear-gradient(110deg,#3d494e 0 12px,#fdd34c 12px 23px) center bottom/100% 5px no-repeat,linear-gradient(#8194a2,#dce3e7)}
 #sort{margin:12px 0}#sort button{padding:9px 12px}#dockphone{padding:8px 12px;background:#edf2f6;border:1px solid #cad4db;display:flex;align-items:center;gap:10px}#dockphone svg{width:72px}#dockphone button{margin-left:auto}#sort .bay{padding:0}
 @media(max-width:680px){#map .inside{min-height:74px}#map .parcel{max-height:59px}#map .bin small{font-size:11px}}
+</style><style>
+.wGuide{background:#fffdf5;border:1px solid #d5cfb6;border-top:4px solid #ffce31;border-radius:3px;padding:13px;color:#292821;font:14px/1.42 Arial,sans-serif;overflow-wrap:anywhere;min-width:0}
+.wGuide b{display:block;color:#70510a;font-size:13px}
+.wGuide p{padding:0;border:none;display:block;margin:6px 0}
+.wGuide progress{display:block;width:100%;height:7px;accent-color:#e3a900;margin:8px 0}
+.wGuide button{display:block;background:transparent;border:none;text-decoration:underline;color:#70510a;padding:4px 0;font:13px Arial;width:auto;margin:4px 0 0;min-height:30px}
+.wGuide[hidden]{display:none}
+.wFocus,.bay.wFocus{position:relative;z-index:1;outline:3px solid #ef8b02;outline-offset:1px;scroll-margin:10px;animation:markField 1.25s ease-in-out 2}
+.wGuide>div{animation:markStep .22s ease-out}
+@keyframes markField{50%{box-shadow:0 0 0 5px #ffae3566;outline-color:#ffb21e}}
+@keyframes markStep{from{opacity:.35;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){.wFocus,.bay.wFocus,.wGuide>div{animation:none}}
+@media(max-height:560px),(max-width:740px){.wGuide{font-size:13px;padding:8px}.wGuide b{font-size:12px}.wGuide progress{margin:4px 0}.wGuide button{min-height:28px}}
+
+#root.guided{max-width:1120px;padding:12px}
+.training{display:grid;grid-template-columns:minmax(0,1fr) clamp(175px,27vw,275px);gap:12px;align-items:start}
+.training .wGuide{grid-column:2;grid-row:1;position:sticky;top:6px;max-height:92vh;overflow:auto;z-index:5}
+.training section{grid-row:1;grid-column:1;min-width:0}
+.training #wGuide button[hidden]{display:none}
+@media(orientation:portrait) and (max-width:729px){
+.training{display:flex;flex-direction:column;gap:6px}.training section,.training .wGuide{width:100%}.training .wGuide{top:0;max-height:30vh}.training .wFocus{scroll-margin-top:31vh}
+}
+@media(orientation:landscape) and (max-height:560px){
+#root.guided{padding:5px 9px}.training{gap:7px}.training section{padding:6px 9px}.training h1{font-size:16px;display:inline;margin-left:10px}
+.training #map{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px 0}
+.training #map .inside{min-height:53px;padding:2px}.training #map .parcel{max-height:43px}.training #map .beam{flex-wrap:wrap;font-size:10px;padding:2px}
+.training #dockphone{padding:4px 8px;font-size:13px}.training #dockphone svg{width:48px}
+.training #sort{margin:5px 0}.training #msg p{margin:0;padding:4px;font-size:12px}
+#root.guided>progress{display:none}
+}
 </style><header><strong>WMS &nbsp; Почтовый терминал</strong><a href="./">Уроки 1С</a><nav id="nav"></nav></header><main id="root"></main><script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script><script src="qr.js"></script><script>
 const $=id=>document.getElementById(id),root=$('root'),params=new URLSearchParams(location.search),teacher=params.has('teacher');
 let room=params.get('room')||'',state,stream,runId=0;
@@ -234,7 +264,7 @@ function startHost(){
  c.on('close',remove);c.on('error',remove)
  })
 }
-function release(){
+function release(){root.classList.remove('guided');
  session++;stop();clearTimeout(timeout);pending=false;ready=false;
  if(conn)conn.close();if(client)client.destroy();conn=client=null
 }
@@ -271,15 +301,49 @@ function lobby(){
  release();enter();$('enter').onsubmit=e=>{e.preventDefault();room=e.target.elements.code.value;connect()};
  root.querySelectorAll('section')[1].innerHTML='<h2>Самостоятельная работа</h2><p>Разместите отправление на стеллаже и соберите его на рейс. Можно нажимать ячейки или работать со сканером.</p><div class="row"><a class="button" href="./">Обучение 1С</a><a class="button" href="?local">Открыть склад</a></div>'
 }
-function paint(){
- $('map').innerHTML=snapshot.map((b,i)=>'<button class="bay" id="slot'+i+'" onclick="sendCode(label('+i+'))">'+shelf(b,i)+'</button>').join('')
+
+function pointTo(title,n,total,tip,targets,scroll=true){
+ const box=$('wGuide'),items=targets.filter(Boolean);
+ document.querySelectorAll('.wFocus').forEach(el=>{if(!items.includes(el)){el.classList.remove('wFocus');el.removeAttribute('aria-describedby')}});
+ items.forEach(el=>{el.classList.add('wFocus');el.setAttribute('aria-describedby','wTip')});
+ box.hidden=false;
+ const key=[title,n,tip].join('|');
+ if(box.dataset.key!==key){
+ box.dataset.key=key;
+ box.innerHTML='<div><b></b><progress></progress><p id="wTip"></p><button type="button">Показать на экране</button></div>';
+ box.querySelector('b').textContent=title+' / шаг '+n+' из '+total;
+ const bar=box.querySelector('progress');bar.max=total;bar.value=n;
+ $('wTip').textContent=tip;
+ if(scroll&&items[0]&&!['INPUT','SELECT'].includes(document.activeElement?.tagName))items[0].scrollIntoView({block:'nearest',inline:'nearest'});
+ }
+ const btn=box.querySelector('button');btn.hidden=!items.length;btn.onclick=()=>{const el=items[0];if(!el)return;el.scrollIntoView({block:'center',inline:'nearest'});el.focus({preventScroll:true})};
+}
+
+function guidePhone(scroll=false){
+ if(!$('wGuide')||!me)return;
+ const step=me.stage;
+ let targets=[],tip=instruction(me);
+ if(step===0||step===3){
+ targets=[$('dockphone').querySelector('button')];
+ tip+=step===0?' Нажмите «Принять».':' Нажмите «Отправить».'
+ }else if(step===1){
+ targets=snapshot.map((b,i)=>!b?$('slot'+i):null).filter(Boolean);
+ tip=targets.length?tip+' Свободные места выделены оранжевым.':'Все полки заняты. Дождитесь отбора, свободная ячейка подсветится сама.'
+ }else{
+ const i=snapshot.findIndex(b=>b&&b.no===me.no);
+ if(i>=0){targets=[$('slot'+i)];tip='Заберите '+track(me.no)+' из ячейки '+addr(i)+'. Нажмите на полку.'}
+ }
+ pointTo('Заказ '+(1+me.rounds),step+1,4,tip,targets,scroll)
+}
+function paint(refresh=true){
+ $('map').innerHTML=snapshot.map((b,i)=>'<button class="bay" id="slot'+i+'" onclick="sendCode(label('+i+'))">'+shelf(b,i)+'</button>').join('');if(refresh)guidePhone()
 }
 function phone(event){
- stop();root.innerHTML='<div class="stats"><b id="num"></b><span id="pts"></span></div><progress max="4" value="'+me.stage+'"></progress><section><small id="order"></small><h1>'+['Приёмка','Размещение','Отбор','Отгрузка'][me.stage]+'</h1><p id="action"></p><div id="msg" role="status"></div><div id="sort"><div class="bays" id="map"></div><div id="dockphone"></div></div><button class="wide" id="camera" onclick="camera()">Сканировать QR-код</button><div id="scanbox"></div><details id="manual"><summary>Ввести код вручную</summary><form id="answer"><input required placeholder="W0000-0000" maxlength="14" autocapitalize="characters" autocomplete="off"><button>Подтвердить</button></form></details></section><p id="result"></p>';
- $('num').textContent='Оператор № '+me.id;$('pts').textContent=me.points+' баллов';$('order').textContent='Заказ '+(1+me.rounds)+' / шаг '+(me.stage+1)+' из 4';$('action').textContent=instruction(me);$('result').textContent='Отправлено посылок — '+me.rounds+'. Ошибок — '+me.mistakes+'.';
- paint();const dock=$('dockphone');dock.innerHTML=(me.stage===1||me.stage===3?parcel(me):'')+'<b>'+types[me.kind]+'</b>'+([0,3].includes(me.stage)?'<button class="primary" onclick="sendCode(label('+(me.stage===0?9:8)+'))">'+(me.stage===0?'Принять':'Отправить')+'</button>':'');
+ stop();root.classList.add('guided');root.innerHTML='<div class="stats"><b id="num"></b><span id="pts"></span></div><progress max="4" value="'+me.stage+'"></progress><div class="training"><div id="wGuide" class="wGuide" role="status"></div><section><small id="order"></small><h1>'+['Приёмка','Размещение','Отбор','Отгрузка'][me.stage]+'</h1><div id="msg" role="status"></div><div id="sort"><div class="bays" id="map"></div><div id="dockphone"></div></div><button class="wide" id="camera" onclick="camera()">Сканировать QR-код</button><div id="scanbox"></div><details id="manual"><summary>Ввести код вручную</summary><form id="answer"><input required placeholder="W0000-0000" maxlength="14" autocapitalize="characters" autocomplete="off"><button>Подтвердить</button></form></details></section></div><p id="result"></p>';
+ $('num').textContent='Оператор № '+me.id;$('pts').textContent=me.points+' баллов';$('order').textContent='Заказ '+(1+me.rounds)+' / шаг '+(me.stage+1)+' из 4';$('result').textContent='Отправлено посылок — '+me.rounds+'. Ошибок — '+me.mistakes+'.';
+ paint(false);const dock=$('dockphone');dock.innerHTML=(me.stage===1||me.stage===3?parcel(me):'')+'<b>'+types[me.kind]+'</b>'+([0,3].includes(me.stage)?'<button class="primary" onclick="sendCode(label('+(me.stage===0?9:8)+'))">'+(me.stage===0?'Принять':'Отправить')+'</button>':'');
  if(event?.box&&Number.isInteger(event.to)&&Number.isInteger(event.from)){const i=event.from===9?event.to:event.from;if(i>=0&&i<8)moveBox(event.box,event.from===9?dock:$('slot'+i),event.to===8?dock:$('slot'+i),true)}
- $('answer').onsubmit=e=>{e.preventDefault();sendCode(e.target.elements[0].value)}
+ guidePhone(true);$('answer').onsubmit=e=>{e.preventDefault();sendCode(e.target.elements[0].value)}
 }
 function sendCode(value){
  if(local){const result=transact(db,'own',{seq:me.seq,code:value.trim().toUpperCase()});snapshot=db.bins;phone(result);message(result.error||result.note,!result.error);return}
