@@ -7,7 +7,7 @@
 <title>Автозавод MES — тренажёр</title>
 
 
-<style>
+<script src="../training-screen.js" defer></script><style>
 
 :root{color-scheme:light;--bg:#eef0ee;--card:#fff;--ink:#1f2328;--mute:#69707a;--line:#dde1e4;--top:#1e2935;--acc:#f08a24;--accd:#c26a0f;--ok:#2e9e5b;--warn:#d99a00;--bad:#d64545;--idle:#8a9099;--info:#2f6fd6;--nav:72px}
 *{box-sizing:border-box;min-width:0}
@@ -473,11 +473,7 @@ function lockRecap(){
  }
  recapTimer=setInterval(refresh,200);refresh()
 }
-document.addEventListener('click',async e=>{
- if(!e.isTrusted||!matchMedia('(pointer:coarse) and (max-width: 1024px)').matches)return;
- try{await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch{}
- try{await screen.orientation.lock('landscape')}catch{}
-},{capture:true,once:true});
+
 $('#sheet').addEventListener('scroll',schedSheet,true);
 function schedSheet(){sched()}
 function render(){
