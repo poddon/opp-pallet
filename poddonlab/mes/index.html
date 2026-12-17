@@ -280,10 +280,10 @@ function toast(t,c){const el=$('#toast');el.textContent=t;el.className='toast '+
 
 /* ---------- уроки ---------- */
 const LESSONS=[
-{id:'login',title:'Вход в MES',desc:'роль и сменный план',recap:["Вы вошли как оператор и открыли сменные задания. План поступил из ERP."],steps:[
+{id:'login',title:'Вход в MES',desc:'роль и сменный план',recap:["Вы вошли как оператор и открыли сменные задания. В сменном плане указаны модель и количество машин."],steps:[
  {say:'<b>MES</b> — система цеха: что в работе, сколько выпущено, сколько брака.',next:1},
  {t:'operator',say:'Выберите роль <b>«Оператор участка 10»</b>.',on:'role:op'},
- {t:'jobs',say:'Сменные задания приходят из 1С:ERP.',next:1},
+ {t:'jobs',say:'Сверьте заказ, модель и план выпуска в списке заданий.',next:1},
  {t:'job-ЗД-0101',say:'Откройте <b>ЗД-0101</b>.',on:'open:ЗД-0101'},
  {t:'job-head',say:'По заказу АВ-000004 нужно собрать 80 седанов М-24.',next:1}]},
 {id:'kit',title:'Линия и комплектующие',desc:'выбор линии и подбор материалов',recap:["Вы подтвердили участок и подобрали кузова, двигатели и колёса. Теперь можно запускать линию."],steps:[
@@ -326,7 +326,7 @@ function next(){L.si++;L.more=false;skipAhead();if(L.si>=LESSONS[L.li].steps.len
 function startLesson(li){
  const job=J('ЗД-0101');
  if(li===1&&!['new','place','kit','ready'].includes(job.stage)||li===2&&!['ready','run','stop','defect','done'].includes(job.stage)||li===3&&!['sgp','closed'].includes(job.stage)){
- toast(job.stage==='closed'||li===1||li===2&&job.stage==='sgp'?'Для повтора начните смену заново в разделе «Обучение».':li===2?'Сначала завершите подбор материалов.':'Сначала передайте выпуск в ERP.','err');return
+ toast(job.stage==='closed'||li===1||li===2&&job.stage==='sgp'?'Для повтора начните смену заново в разделе «Обучение».':li===2?'Сначала завершите подбор материалов.':'Сначала оформите отчёт о выпуске.','err');return
  }UI.dlg=null;UI.sheet=null;L={li,si:0};if(li===0||li===4)S.view='role';
  if(LESSONS[li].id!=='login'&&!S.role){S.role='op';log('Вход: оператор участка 10')}
  if(['kit','run','sgp'].includes(LESSONS[li].id)){S.job='ЗД-0101';S.view='job'}
@@ -410,7 +410,7 @@ function vJob(){const j=cj();if(!j)return vJobs();const s=SN[j.stage],idx=ORDER.
  else if(j.stage==='new')body=`<div class="card"><button class="btn pri" data-a="start" data-t="btn-start">Начать задание</button></div>`;
  else if(j.stage==='place')body=`<div class="card" data-t="place"><h3>Назначить рабочее место</h3>${option('UCH-03')}${option('UCH-10')}</div>`;
  if(['kit','ready'].includes(j.stage))body=`<div class="card" data-t="kit-list"><h3>Подбор материалов</h3><p>Норма на заказ и запас с резервом 3 % на брак.</p>${SPEC.map(([m,n])=>`<div class="material" data-t="material-${m}"><b>${ITEMS[m][0]}</b> — ${fmt(n*j.plan)} ${ITEMS[m][1]}<br>С резервом — ${fmt(required(n,j.plan))} ${ITEMS[m][1]}${j.kit[m]?'<div style="color:#176935">Подобрано — '+j.kit[m]+'</div>':Object.keys(stock).filter(k=>stock[k].item===m).map(option).join('')}</div>`).join('')}</div>`+
-  (j.stage==='kit'?'':`<button class="btn go" data-a="run" data-t="btn-run">Пуск участка, Седан М-24</button>`);
+  (j.stage==='kit'?'':`<button class="btn go" data-a="run" data-t="btn-run">Пуск участка</button>`);
  if(['run','stop','defect','done'].includes(j.stage)){const st=j.stage==='run'?['Работает','s-ok']:j.stage==='done'?['План выполнен','s-ok']:j.stage==='stop'?['Простой','s-bad']:['Контроль качества','s-bad'];
   body=`<div class="card" data-t="run-panel"><div class="lamp ${st[1]}" style="background:none"><span class="dot"></span>${st[0]}</div><div class="big"><b>${j.good}</b><span>/ ${j.plan}</span></div><p style="text-align:center;margin:0 0 10px;color:var(--mute)">годных, брак ${j.bad}</p><div class="bar"><i style="width:${Math.min(100,j.good/j.plan*100)}%"></i></div>
   <dl class="kv" style="margin-top:12px"><dt>Программа</dt><dd>Седан М-24</dd><dt>Цикл (норма / факт)</dt><dd>${CYCLE} / ${ACT} мин</dd><dt>Простои</dt><dd>${j.downs.reduce((s,d)=>s+d.min,0)} мин</dd></dl></div>`;
@@ -420,10 +420,10 @@ function vJob(){const j=cj();if(!j)return vJobs();const s=SN[j.stage],idx=ORDER.
   if(j.stage==='done')body+=`<button class="btn pri" data-a="erp" data-t="btn-done">Оформить выпуск</button>`}
  if(['sgp','closed'].includes(j.stage)){body=`<div class="card erp" data-t="erp-note"><b>Отчёт о выпуске ${j.id}</b><p>Собрано ${j.good} автомобилей. Отбраковано ${j.bad}.</p></div>`+
   (j.stage==='sgp'?`<div class="card" data-t="storage"><h3>Передать на склад ${j.good} шт.</h3>${option('SGP-B07')}${option('SGP-B12')}</div>`
-  :`<div class="card" data-t="job-sum"><b>Задание закрыто</b><dl class="kv" style="margin-top:8px"><dt>Годных</dt><dd>${j.good} шт.</dd><dt>Брак</dt><dd>${j.bad} шт.</dd><dt>Простои</dt><dd>${j.downs.reduce((s,d)=>s+d.min,0)} мин</dd><dt>Зона СГП</dt><dd>${(j.cell||'').replace('SGP-','')}</dd></dl></div>`)}
+  :`<div class="card" data-t="job-sum"><b>Задание закрыто</b><dl class="kv" style="margin-top:8px"><dt>Годных</dt><dd>${j.good} шт.</dd><dt>Брак</dt><dd>${j.bad} шт.</dd><dt>Простои</dt><dd>${j.downs.reduce((s,d)=>s+d.min,0)} мин</dd><dt>Площадка</dt><dd>${(j.cell||'').replace('SGP-','')}</dd></dl></div>`)}
  return`<button class="lnk" data-a="go" data-v="jobs" style="margin:0 2px 8px">← Все задания</button>
  <div class="card" data-t="job-head"><div class="job"><div class="t"><b>${j.id}</b><span class="chip ${s[1]}"><span class="dot"></span>${s[0]}</span></div></div><div style="font-size:18px;font-weight:700;margin:2px 0 8px">${esc(j.item)}</div>
- <dl class="kv"><dt>План</dt><dd>${j.plan} шт.</dd><dt>Заказ ERP</dt><dd>${j.order}</dd><dt>Клиент</dt><dd>${esc(j.client)}</dd><dt>Участок</dt><dd>${j.uch===10?'Участок 10':'Сварка кузова'}</dd></dl></div>
+ <dl class="kv"><dt>План</dt><dd>${j.plan} шт.</dd><dt>Заказ клиента</dt><dd>${j.order}</dd><dt>Клиент</dt><dd>${esc(j.client)}</dd><dt>Участок</dt><dd>${j.uch===10?'Участок 10':'Сварка кузова'}</dd></dl></div>
  ${j.hist||j.stage==='queue'?'':`<div class="steps">${step.map((x,i)=>`<span class="${i<cur||j.stage==='closed'?'done':i===cur?'cur':''}">${x[0]}</span>`).join('')}</div>`}${body}`}
 function vSt(){const j=J('ЗД-0101'),st10=j.stage==='run'?['s-ok','Работает']:['stop','defect'].includes(j.stage)?['s-bad',j.stage==='stop'?'Простой':'Контроль']:['ready','kit','place'].includes(j.stage)?['s-warn','Подготовка']:['','Ожидание'];
  return`<h1 class="h">Участки завода</h1><div data-t="st-list">${STATIONS.map(s=>{const a=s.id===10;const cls=a?st10[0]:'s-'+s.s,stt=a?st10[1]:s.st,m=a?`${j.good} / ${j.plan} шт.`:s.m;
