@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffdf49">
-<title>ОПП MES — тренажёр</title>
+<title>Фабрика MES — тренажёр</title>
 
 
 <style>
@@ -62,7 +62,7 @@ button,input{font:inherit;color:inherit}
 </style>
 <div class="wrap">
 <div class="app" id="app">
- <header class="top"><div><b>ОПП <i>MES</i></b><small>Управление производством</small></div><div class="who" id="who"></div></header>
+ <header class="top"><div><b>Фабрика <i>MES</i></b><small>Управление производством</small></div><div class="who" id="who"></div></header>
  <main class="main" id="main"></main>
 
 <style>
@@ -89,8 +89,8 @@ button,input{font:inherit;color:inherit}
 .opts{display:grid;gap:8px;margin:10px 0}
 .opt{display:flex;align-items:center;gap:10px;min-height:48px;border:2px solid var(--line);border-radius:12px;background:#fff;padding:8px 12px;text-align:left;cursor:pointer}
 .opt.on{border-color:var(--acc);background:#fff4e6}
-.photo{height:120px;border-radius:10px;background:repeating-linear-gradient(90deg,#d9b27c 0 22px,#c99a5f 22px 24px);position:relative;margin:8px 0}
-.photo::after{content:"";position:absolute;width:34px;height:34px;border:3px solid var(--bad);border-radius:50%;left:var(--x,60%);top:var(--y,40%)}
+.photo{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px;background:#d3b38b;border:5px solid #794126;max-width:330px;margin:10px auto}.photo i{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 20%,#b8784e,#592711 55%,#32180d 80%)}.photo i.fault{outline:3px solid #d22;background:#f2deb9}.photo i.crack{outline:3px solid #d22;background:linear-gradient(120deg,#623117 46%,#f0bf88 47% 54%,#542410 55%)}
+
 .st{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:0;cursor:pointer}
 .st .n{font-weight:700;font-size:15px;line-height:1.25}.st p{margin:3px 0 6px;color:var(--mute);font-size:13px}
 .st .m{margin-left:auto;text-align:right;font-weight:700;white-space:nowrap;font-size:15px}
@@ -232,41 +232,47 @@ const stock={
 
 
 
- 'UCH-10':{g:'Участки',n:'Участок 10. Роботизированная сборка европоддонов',d:'KUKA KR 120 R3100-2, кондуктор, 3 захвата'},
- 'UCH-03':{g:'Участки',n:'Линия распиловки, строгания и раскроя',d:'Выпуск заготовок: доски и шашки'},
- 'KAS-0412':{g:'Кассеты',n:'Кассета: доска 1200×145×22',item:4,q:400},
- 'KAS-0413':{g:'Кассеты',n:'Кассета: доска 1200×100×22',item:5,q:400},
- 'KAS-0414':{g:'Кассеты',n:'Кассета: доска 800×145×22',item:6,q:300},
- 'KAS-0415':{g:'Кассеты',n:'Кассета: шашка 145×145×78',item:7,q:300},
- 'KAS-0416':{g:'Кассеты',n:'Кассета: шашка 145×100×78',item:8,q:600},
- 'KAS-0418':{g:'Кассеты',n:'Кассета: шашка 145×100×78',item:8,q:200,block:'Заблокирована ОТК: влажность 26 %, выше допуска для сборки'},
- 'GV-01':{g:'Кассеты',n:'Бункер гвоздей 4,0×70',item:3,q:12800},
- 'SGP-B12':{g:'Склад готовой продукции',n:'Ячейка B12',d:'Свободна, вместимость 100 поддонов'},
- 'SGP-B07':{g:'Склад готовой продукции',n:'Ячейка B07',d:'Занята: 96 поддонов',busy:1}
+ 'UCH-10':{n:'Линия конфет «Ореховые»',d:'Формование, охлаждение и фасовка'},
+ 'UCH-03':{n:'Приготовление начинки',d:'Смешивание ореховой пасты'},
+ 'ШК-412':{item:1,q:12},'НЧ-415':{item:7,q:8},'НЧ-418':{item:7,q:10,block:'Партия начинки заблокирована до проверки качества'},'УП-012':{item:3,q:100},
+
+
+
+
+
+
+
+
+ 'SGP-B12':{g:'Склад готовой продукции',n:'Ячейка B12',d:'Свободна, вместимость 100 коробок'},
+ 'SGP-B07':{g:'Склад готовой продукции',n:'Ячейка B07',d:'Занята: 96 коробок',busy:1}
 };
-const ITEMS={3:['Гвоздь винтовой 4,0×70','шт'],4:['Доска 1200×145×22','шт'],5:['Доска 1200×100×22','шт'],6:['Доска 800×145×22','шт'],7:['Шашка 145×145×78','шт'],8:['Шашка 145×100×78','шт']};
-const SPEC=[[4,4],[5,4],[6,3],[7,3],[8,6],[3,24]];
+const ITEMS={1:['Молочный шоколад','кг'],7:['Ореховая начинка','кг'],3:['Коробка с вкладышем на 10 конфет','шт.']};
+const SPEC=[[1,0.12],[7,0.08],[3,1]],required=(n,q)=>n*(q+Math.ceil(q*.03)),fmt=n=>n.toLocaleString('ru-RU');
 const CYCLE=3.5,ACT=3.7,DOWN=12;
 const STATIONS=[
- {id:1,n:'Участок расштабелирования пиломатериала',eq:'Конвейер и робот',s:'ok',st:'Работает',m:'загрузка 78 %'},
- {id:2,n:'Сушильная камера',eq:'Камера сушки',s:'info',st:'Сушка',m:'осталось 41 ч'},
- {id:3,n:'Линия распиловки, строгания и раскроя',eq:'Пилы, строгание, сканер дефектов',s:'ok',st:'Работает',m:'шашка 145×100: 412 / 1 920'},
- {id:4,n:'Участок 2. Сортировка досок',eq:'KUKA на линейном треке',s:'warn',st:'Наладка',m:'смена захвата'},
- {id:5,n:'Укладка заготовок в кассеты',eq:'KUKA KR50 R2500',s:'ok',st:'Работает',m:'кассет за смену 14'},
- {id:6,n:'Линия снятия фасок и маркировки',eq:'Фаскосниматель, печать',s:'idle',st:'Ожидание',m:'нет заготовок'},
- {id:10,n:'Участок 10. Роботизированная сборка европоддонов',eq:'KUKA KR 120 R3100-2, SBORKA_EUR',s:'',st:'',m:''},
- {id:8,n:'Склад готовой продукции',eq:'Перегрузчик, люлька, ячейки',s:'ok',st:'Приём',m:'занято 46 из 120 ячеек'}
+ {id:1,n:'Приёмка сырья',eq:'Весы',s:'ok',st:'Приём',m:'2 партии'},
+ {id:2,n:'Подготовка шоколада',eq:'Темперирующая машина',s:'ok',st:'В работе',m:'12 кг'},
+ {id:3,n:'Приготовление начинки',eq:'Смеситель',s:'ok',st:'Готово',m:'8 кг'},
+ {id:10,n:'Формование и фасовка конфет',eq:'Дозатор и упаковочная линия',s:'',st:'',m:''},
+ {id:8,n:'Склад готовой продукции',eq:'Стеллажи',s:'ok',st:'Приём',m:'46 из 120 ячеек занято'}
+
+
+
+
+
+
+
 ];
 function seed(){return{role:null,view:'login',job:null,clock:480,log:[],nlog:0,
  jobs:[
-  {id:'ЗД-0101',order:'ОП00-000004',client:'ИП Гордеев Н. П.',item:'Поддон EUR 1200×800',uch:10,plan:80,stage:'new',good:0,bad:0,made:0,kit:{},downs:[],defects:[],erp:null,cell:null},
-  {id:'ЗД-0102',order:'ОП00-000003',client:'ООО «СтройБаза»',item:'Поддон EUR 1200×800',uch:10,plan:250,stage:'queue',good:0,bad:0,made:0,kit:{},downs:[],defects:[]},
-  {id:'ЗД-0098',order:'—',client:'Пополнение кассет',item:'Шашка 145×145×78',uch:3,plan:300,stage:'closed',good:300,bad:0,made:300,kit:{},downs:[],defects:[],hist:1}
+  {id:'ЗД-0101',order:'ОП00-000004',client:'ИП Орлов Н. П.',item:'Конфеты «Ореховые», 200 г',uch:10,plan:80,stage:'new',good:0,bad:0,made:0,kit:{},downs:[],defects:[],erp:null,cell:null},
+  {id:'ЗД-0102',order:'ОП00-000003',client:'ООО «Чайный дом»',item:'Конфеты «Ореховые», 200 г',uch:10,plan:300,stage:'queue',good:0,bad:0,made:0,kit:{},downs:[],defects:[]},
+  {id:'ЗД-0098',order:'—',client:'Для основного производства',item:'Ореховая начинка',uch:3,plan:8,stage:'closed',good:8,bad:0,made:8,kit:{},downs:[],defects:[],hist:1}
  ]}}
-let S=ls.get('opp-mes-v1')||seed();let P=ls.get('opp-mes-prog-v1')||{done:{},seen:false};
+let S=ls.get('candy-mes-v1')||seed();let P=ls.get('candy-mes-progress-v1')||{done:{},seen:false};
 let UI={sheet:null,dlg:null,reason:null,timer:null};
 let L=null,LOG=[],hkey='',toastT=0;
-const save=()=>{ls.set('opp-mes-v1',S);ls.set('opp-mes-prog-v1',P)};
+const save=()=>{ls.set('candy-mes-v1',S);ls.set('candy-mes-progress-v1',P)};
 const J=id=>S.jobs.find(j=>j.id===id),cj=()=>J(S.job);
 const hhmm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0');
 function log(t,c){S.log.unshift({t:hhmm(S.clock),x:t,c:c||''});S.log=S.log.slice(0,80)}
@@ -279,17 +285,17 @@ const LESSONS=[
  {t:'operator',say:'Выберите роль <b>«Оператор участка 10»</b>.',on:'role:op'},
  {t:'jobs',say:'Сменные задания приходят из 1С:ERP.',next:1},
  {t:'job-ЗД-0101',say:'Откройте <b>ЗД-0101</b>.',on:'open:ЗД-0101'},
- {t:'job-head',say:'80 европоддонов по заказу ОП00-000004.',next:1}]},
-{id:'kit',title:'Рабочее место и кассеты',desc:'выбор линии и подбор материалов',recap:["Вы подтвердили участок и проверили кассеты по спецификации. Теперь можно запускать сборку."],steps:[
+ {t:'job-head',say:'80 коробок конфет «Ореховые» по 200 г по заказу ОП00-000004.',next:1}]},
+{id:'kit',title:'Линия и сырьё',desc:'выбор линии и подбор материалов',recap:["Вы подтвердили участок и подобрали шоколад, начинку и упаковку. Теперь можно запускать линию."],steps:[
  {t:'btn-start',say:'Нажмите <b>«Начать задание»</b>.',on:'stage:place',skip:()=>stageAfter('new')},
- {t:'place',say:'Для заказа нужна сборка европоддонов. Выберите участок, который выполняет эту операцию.',on:'stage:kit',skip:()=>stageAfter('place')},
+ {t:'place',say:'Для заказа нужна линия формования и фасовки конфет. Выберите участок, который выполняет эту операцию.',on:'stage:kit',skip:()=>stageAfter('place')},
  {t:'kit-list',say:'Подберите по одной партии для каждой позиции. Проверьте запас с учётом резерва 3 %. Партии, заблокированные ОТК, использовать нельзя.',on:'stage:ready',skip:()=>stageAfter('kit')},
- {t:'btn-run',say:'Комплект собран. Сверьте его с планом на 80 поддонов.',next:1}]},
+ {t:'btn-run',say:'Комплект собран. Сверьте его с планом на 80 коробок.',next:1}]},
 
 
 
 
-{id:'run',title:'Работа участка 10',desc:'простой, брак',recap:["Вы указали причину простоя и проверили брак. В отчёте годные поддоны учтены отдельно."],steps:[
+{id:'run',title:'Работа участка 10',desc:'простой, брак',recap:["Вы указали причину простоя и проверили брак. В отчёте годные коробки конфет учтены отдельно."],steps:[
  {t:'btn-run',say:'Нажмите <b>«Пуск участка»</b>.',on:'stage:run',skip:()=>stageAfter('ready')},
  {t:'run-panel',say:'Участок работает, время ускорено.',on:'stage:stop'},
  {t:'stop-panel',say:'Простой. Выберите причину и нажмите <b>«Квитировать»</b>.',on:'ack'},
@@ -301,13 +307,13 @@ const LESSONS=[
  {t:'btn-done',say:'Нажмите <b>«Передать выпуск в 1С:ERP»</b>.',on:'stage:sgp'},
  {t:'erp-note',say:'В ERP ушёл этап производства.',next:1}]},
 {id:'sgp',title:'Сдача на склад',desc:'ячейка СГП',recap:["Вы подтвердили ячейку на складе готовой продукции и сдали партию."],steps:[
- {t:'storage',say:'Выберите свободную ячейку, в которую поместится вся партия из 80 поддонов.',on:'stage:closed',skip:()=>stageAfter('sgp')},
+ {t:'storage',say:'Выберите свободную ячейку, в которую поместится вся партия из 80 коробок.',on:'stage:closed',skip:()=>stageAfter('sgp')},
 
  {t:'job-sum',say:'Задание закрыто.',next:1}]},
 {id:'master',title:'Мастер смены: OEE',desc:'участки, простои',recap:["Вы проверили работу участка. На общую эффективность оборудования (OEE) влияют простои, скорость выпуска и доля годных изделий."],steps:[
  {t:'nav-role',say:'Откройте раздел «Роль» и выберите мастера смены.',on:'role:ms'},
  {t:'nav-st',say:'Откройте <b>«Участки»</b>.',on:'open:st',skip:()=>S.view==='st'},
- {t:'st-list',say:'Состояние всех участков ОПП.',next:1},
+ {t:'st-list',say:'Состояние всех участков фабрики.',next:1},
  {t:'st-10',say:'Откройте <b>участок 10</b>.',on:'open:st10'},
  {t:'oee',say:'OEE = доступность × производительность × качество.',next:1},
  {t:'down-list',say:'Простои и брак с причинами.',next:1}]}
@@ -333,23 +339,23 @@ function choose(code){
  const j=cj(),t=stock[code];if(!j||!t||S.view!=='job')return;
  const error=m=>{log(m,'e');toast(m,'err');save()};
  if(j.stage==='place'){
- if(code!=='UCH-10')return error('На этом участке выпускают заготовки. Выберите участок сборки.');
+ if(code!=='UCH-10')return error('Здесь готовят начинку. Выберите линию фасовки конфет.');
  log('Задание назначено на участок 10');setStage(j,'kit')
  }else if(j.stage==='kit'){
  const need=SPEC.find(([id])=>id===t.item);if(!need||j.kit[t.item])return;
  if(t.block)return error(t.block);
- if(t.q<Math.ceil(need[1]*j.plan*1.03))return error('Недостаточно материала с учётом резерва');
+ if(t.q<required(need[1],j.plan))return error('Недостаточно материала с учётом резерва');
  j.kit[t.item]=code;log('Подобрано: '+ITEMS[t.item][0]+' — '+code);
  if(SPEC.every(([id])=>j.kit[id]))setStage(j,'ready')
  }else if(j.stage==='sgp'){
  if(t.busy||code!=='SGP-B12')return error('Ячейка занята. Выберите свободную.');
- j.cell=code;S.clock+=6;log('Передано на склад: '+j.good+' шт., '+t.n);setStage(j,'closed')
+ j.cell=code;S.clock+=6;log('Передано на склад: '+j.good+' кор., '+t.n);setStage(j,'closed')
  }else return;
  save();render()
 }
 function option(code){
  const t=stock[code];
- return `<button class="btn pick" data-a="choose" data-v="${code}">${t.item?code+' — '+t.q+' шт.'+(t.block?' (блокировка ОТК)':''):t.n+' — '+t.d}</button>`
+ return `<button class="btn pick" data-a="choose" data-v="${code}">${t.item?code+' — '+fmt(t.q)+' '+ITEMS[t.item][1]+(t.block?' (блокировка ОТК)':''):t.n+' — '+t.d}</button>`
 }
 
 
@@ -377,16 +383,16 @@ function option(code){
 
 function tick(){const j=cj()||J('ЗД-0101');if(j.stage!=='run'){clearInterval(UI.timer);UI.timer=null;return}
  j.made++;j.good++;S.clock+=ACT;
- if(j.made===24){j.good--;j.made--;S.clock-=ACT;j.downs.push({at:hhmm(S.clock),min:DOWN,r:null});log('Участок 10 остановлен: сработала защита','e');setStage(j,'stop')}
- else if(j.made===37||j.made===61){j.good--;j.defects.push({no:j.made,d:j.made===37?'Непробитый гвоздь: точка 7 настила':'Трещина доски 1200×145 в настиле',x:j.made===37?'62%':'30%',y:j.made===37?'35%':'55%',r:null});log('Камера контроля: поддон № '+j.made+' — подозрение на дефект','e');setStage(j,'defect')}
+ if(j.made===24){j.good--;j.made--;S.clock-=ACT;j.downs.push({at:hhmm(S.clock),min:DOWN,r:null});log('Замятие упаковки на линии 10: замятие упаковки','e');setStage(j,'stop')}
+ else if(j.made===37||j.made===61){j.good--;j.defects.push({no:j.made,d:j.made===37?'В коробке не хватает одной конфеты':'Трещина на шоколадном корпусе',x:j.made===37?'62%':'30%',y:j.made===37?'35%':'55%',r:null});log('Камера контроля: коробка № '+j.made+' — подозрение на дефект','e');setStage(j,'defect')}
  else if(j.good>=j.plan){log('План выполнен: годных '+j.good+', брак '+j.bad);setStage(j,'done')}
  if(j.stage!=='run'){clearInterval(UI.timer);UI.timer=null}
  save();render()}
 function run(){const j=cj();if(UI.timer)clearInterval(UI.timer);UI.timer=setInterval(tick,550)}
 function toErp(j){j.erp={num:'ЭП из MES',at:hhmm(S.clock)};let made=false;
- const db=ls.get('opp-erp-db-v2');
- if(db&&Array.isArray(db.docs)){const id=db.nid++;db.docs.push({id,kind:'prod',num:'',date:new Date().toLocaleDateString('ru-RU')+' '+new Date().toLocaleTimeString('ru-RU'),uch:7,item:9,qty:j.good,order:16,rows:[],posted:false,isNew:false,comment:'Создан из MES по заданию '+j.id+': годных '+j.good+', брак '+j.bad});ls.set('opp-erp-db-v2',db);made=true}
- j.erp.made=made;log('Передано в 1С:ERP: этап производства, '+j.good+' шт'+(made?' (черновик в ERP-тренажёре)':''),'p')}
+ const db=ls.get('candy-erp-db-v1');
+ if(db&&Array.isArray(db.docs)&&!db.docs.some(x=>x.kind==="prod"&&x.order===16&&x.item===9)){const id=db.nid++;db.docs.push({id,kind:'prod',num:'',date:new Date().toLocaleDateString('ru-RU')+' '+new Date().toLocaleTimeString('ru-RU'),uch:7,item:9,qty:j.good,order:16,rows:[],posted:false,isNew:false,comment:'Создан из MES по заданию '+j.id+': годных '+j.good+', брак '+j.bad});ls.set('candy-erp-db-v1',db);made=true}
+ j.erp.made=made;log('Передано в 1С:ERP: этап производства, '+j.good+' кор'+(made?' (черновик в ERP-тренажёре)':''),'p')}
 function oee(){const j=J('ЗД-0101'),run=j.made*ACT,down=j.downs.reduce((s,d)=>s+d.min,0);
  if(!j.made)return null;const A=run/(run+down),Pf=j.made*CYCLE/run,Q=j.good/j.made;return{A,P:Pf,Q,O:A*Pf*Q,run,down}}
 
@@ -394,39 +400,39 @@ function oee(){const j=J('ЗД-0101'),run=j.made*ACT,down=j.downs.reduce((s,d)=>
 function vLogin(){return `<div class="card login"><h1 class="h">Выбор роли</h1><button class="btn pri" data-a="role" data-v="op" data-t="operator">Оператор участка 10</button><button class="btn pick" data-a="role" data-v="ms" data-t="master">Мастер смены</button></div>`}
 
 const SN={new:['Новое','s-info'],queue:['В очереди',''],place:['Рабочее место','s-warn'],kit:['Комплектация','s-warn'],ready:['Готово к пуску','s-warn'],run:['Выполняется','s-ok'],stop:['Простой','s-bad'],defect:['Контроль качества','s-bad'],done:['План выполнен','s-ok'],sgp:['Сдача на склад','s-warn'],closed:['Закрыто','']};
-function vJobs(){return`<h1 class="h">Сменные задания</h1><p class="sub">Участок 10</p><div class="register" data-t="jobs"><div class="registerHead"><span>Номер</span><span>Состояние</span><span>Продукция и план</span><span>Заказ и участок</span><span>Прогресс</span></div>${S.jobs.map(j=>{const s=SN[j.stage];return`<button class="card job" data-a="job" data-v="${j.id}" data-t="job-${j.id}"><div class="t"><b>${j.id}</b><span class="chip ${s[1]}"><span class="dot"></span>${s[0]}</span></div><div>${esc(j.item)}, <b>${j.plan} шт</b></div><p>${j.order!=='—'?'Заказ '+j.order+', ':''}${esc(j.client)}, ${j.uch===10?'Участок 10':'Линия раскроя'}</p><div class="bar"><i style="width:${Math.min(100,j.good/j.plan*100)}%"></i></div></button>`}).join('')}</div>`}
+function vJobs(){return`<h1 class="h">Сменные задания</h1><p class="sub">Участок 10</p><div class="register" data-t="jobs"><div class="registerHead"><span>Номер</span><span>Состояние</span><span>Продукция и план</span><span>Заказ и участок</span><span>Прогресс</span></div>${S.jobs.map(j=>{const s=SN[j.stage];return`<button class="card job" data-a="job" data-v="${j.id}" data-t="job-${j.id}"><div class="t"><b>${j.id}</b><span class="chip ${s[1]}"><span class="dot"></span>${s[0]}</span></div><div>${esc(j.item)}, <b>${j.plan} ${j.hist?'кг':'кор.'}</b></div><p>${j.order!=='—'?'Заказ '+j.order+', ':''}${esc(j.client)}, ${j.uch===10?'Участок 10':'Приготовление начинки'}</p><div class="bar"><i style="width:${Math.min(100,j.good/j.plan*100)}%"></i></div></button>`}).join('')}</div>`}
 function vJob(){const j=cj();if(!j)return vJobs();const s=SN[j.stage],idx=ORDER.indexOf(j.stage),stg=i=>idx>i?'done':'';
- const step=[ ['Место',1],['Кассеты',2],['Сборка',7],['Склад',9] ];
+ const step=[ ['Место',1],['Сырьё',2],['Фасовка',7],['Склад',9] ];
  const cur=idx<=1?0:idx===2||idx===3?1:idx<=7?2:3;
  let body='';
- if(j.hist)body=`<div class="card">Выполнено: ${j.good} шт.</div>`;
+ if(j.hist)body=`<div class="card">Выполнено: ${j.good} ${j.hist?'кг':'кор.'}</div>`;
  else if(j.stage==='queue')body=`<div class="card">Начнётся после ЗД-0101.</div>`;
  else if(j.stage==='new')body=`<div class="card"><button class="btn pri" data-a="start" data-t="btn-start">Начать задание</button></div>`;
  else if(j.stage==='place')body=`<div class="card" data-t="place"><h3>Назначить рабочее место</h3>${option('UCH-03')}${option('UCH-10')}</div>`;
- if(['kit','ready'].includes(j.stage))body=`<div class="card" data-t="kit-list"><h3>Подбор материалов</h3><p>Потребность указана с резервом 3 %.</p>${SPEC.map(([m,n])=>`<div class="material" data-t="material-${m}"><b>${ITEMS[m][0]}</b> — ${Math.ceil(n*j.plan*1.03)} шт.${j.kit[m]?'<div style="color:#176935">Подобрано — '+j.kit[m]+'</div>':Object.keys(stock).filter(k=>stock[k].item===m).map(option).join('')}</div>`).join('')}</div>`+
-  (j.stage==='kit'?'':`<button class="btn go" data-a="run" data-t="btn-run">Пуск участка, SBORKA_EUR</button>`);
+ if(['kit','ready'].includes(j.stage))body=`<div class="card" data-t="kit-list"><h3>Подбор материалов</h3><p>Норма на заказ и запас с резервом 3 % на брак.</p>${SPEC.map(([m,n])=>`<div class="material" data-t="material-${m}"><b>${ITEMS[m][0]}</b> — ${fmt(n*j.plan)} ${ITEMS[m][1]}<br>С резервом — ${fmt(required(n,j.plan))} ${ITEMS[m][1]}${j.kit[m]?'<div style="color:#176935">Подобрано — '+j.kit[m]+'</div>':Object.keys(stock).filter(k=>stock[k].item===m).map(option).join('')}</div>`).join('')}</div>`+
+  (j.stage==='kit'?'':`<button class="btn go" data-a="run" data-t="btn-run">Пуск участка, Ореховые 200 г</button>`);
  if(['run','stop','defect','done'].includes(j.stage)){const st=j.stage==='run'?['Работает','s-ok']:j.stage==='done'?['План выполнен','s-ok']:j.stage==='stop'?['Простой','s-bad']:['Контроль качества','s-bad'];
   body=`<div class="card" data-t="run-panel"><div class="lamp ${st[1]}" style="background:none"><span class="dot"></span>${st[0]}</div><div class="big"><b>${j.good}</b><span>/ ${j.plan}</span></div><p style="text-align:center;margin:0 0 10px;color:var(--mute)">годных, брак ${j.bad}</p><div class="bar"><i style="width:${Math.min(100,j.good/j.plan*100)}%"></i></div>
-  <dl class="kv" style="margin-top:12px"><dt>Программа</dt><dd>SBORKA_EUR</dd><dt>Цикл (норма / факт)</dt><dd>${CYCLE} / ${ACT} мин</dd><dt>Простои</dt><dd>${j.downs.reduce((s,d)=>s+d.min,0)} мин</dd></dl></div>`;
-  if(j.stage==='stop'){const r=UI.reason;body+=`<div class="card alert" data-t="stop-panel"><h3>Участок 10 остановлен</h3><p style="margin:0">Причина:</p><div class="opts">${['Сработала световая завеса (человек в зоне)','Нет заготовок в кассете','Смена захвата / наладка','Авария робота'].map((x,i)=>`<button class="opt ${r===i?'on':''}" data-a="reason" data-v="${i}"><span class="dot" style="background:${r===i?'var(--acc)':'#c6ccd2'}"></span>${x}</button>`).join('')}</div><button class="btn stop" data-a="ack" ${r==null?'disabled':''}>Квитировать и продолжить</button></div>`}
-  if(j.stage==='defect'){const d=j.defects[j.defects.length-1];body+=`<div class="card alert warn" data-t="defect-panel"><h3>Камера контроля: поддон № ${d.no}</h3><div class="photo" style="--x:${d.x};--y:${d.y}" role="img" aria-label="Снимок настила с отметкой дефекта"></div><p style="margin:0 0 10px"><b>${d.d}</b></p><div class="row2"><button class="btn stop" data-a="defect" data-v="bad">Брак</button><button class="btn" data-a="defect" data-v="ok">Годный</button></div></div>`}
+  <dl class="kv" style="margin-top:12px"><dt>Программа</dt><dd>Ореховые 200 г</dd><dt>Цикл (норма / факт)</dt><dd>${CYCLE} / ${ACT} мин</dd><dt>Простои</dt><dd>${j.downs.reduce((s,d)=>s+d.min,0)} мин</dd></dl></div>`;
+  if(j.stage==='stop'){const r=UI.reason;body+=`<div class="card alert" data-t="stop-panel"><h3>Замятие упаковки на линии 10</h3><p style="margin:0">Причина:</p><div class="opts">${['Замятие упаковки','Закончились коробки','Переналадка дозатора','Сбой упаковочной машины'].map((x,i)=>`<button class="opt ${r===i?'on':''}" data-a="reason" data-v="${i}"><span class="dot" style="background:${r===i?'var(--acc)':'#c6ccd2'}"></span>${x}</button>`).join('')}</div><button class="btn stop" data-a="ack" ${r==null?'disabled':''}>Квитировать и продолжить</button></div>`}
+  if(j.stage==='defect'){const d=j.defects[j.defects.length-1];body+=`<div class="card alert warn" data-t="defect-panel"><h3>Камера контроля: коробка № ${d.no}</h3><div class="photo" role="img" aria-label="Коробка конфет с отмеченным дефектом">${Array.from({length:10},(_,i)=>`<i class="${i===3?(d.no===37?'fault':'crack'):''}"></i>`).join("")}</div><p style="margin:0 0 10px"><b>${d.d}</b></p><div class="row2"><button class="btn stop" data-a="defect" data-v="bad">Брак</button><button class="btn" data-a="defect" data-v="ok">Годная</button></div></div>`}
   if(j.stage==='run')body+=``;
   if(j.stage==='done')body+=`<button class="btn pri" data-a="erp" data-t="btn-done">Передать выпуск в 1С:ERP</button>`}
- if(['sgp','closed'].includes(j.stage)){body=`<div class="card erp" data-t="erp-note"><b>Передано в 1С:ERP</b><p style="margin:6px 0 0;font-size:15px">Этап производства: ${j.good} шт, брак ${j.bad}. <a class="lnk" href="../" target="_blank" rel="noopener">Открыть ERP</a></p></div>`+
-  (j.stage==='sgp'?`<div class="card" data-t="storage"><h3>Передать на склад ${j.good} шт.</h3>${option('SGP-B07')}${option('SGP-B12')}</div>`
-  :`<div class="card" data-t="job-sum"><b>Задание закрыто</b><dl class="kv" style="margin-top:8px"><dt>Годных</dt><dd>${j.good} шт</dd><dt>Брак</dt><dd>${j.bad} шт</dd><dt>Простои</dt><dd>${j.downs.reduce((s,d)=>s+d.min,0)} мин</dd><dt>Ячейка СГП</dt><dd>${(j.cell||'').replace('SGP-','')}</dd></dl></div>`)}
+ if(['sgp','closed'].includes(j.stage)){body=`<div class="card erp" data-t="erp-note"><b>Передано в 1С:ERP</b><p style="margin:6px 0 0;font-size:15px">Этап производства: ${j.good} кор., брак ${j.bad}. <a class="lnk" href="../" target="_blank" rel="noopener">Открыть ERP</a></p></div>`+
+  (j.stage==='sgp'?`<div class="card" data-t="storage"><h3>Передать на склад ${j.good} кор.</h3>${option('SGP-B07')}${option('SGP-B12')}</div>`
+  :`<div class="card" data-t="job-sum"><b>Задание закрыто</b><dl class="kv" style="margin-top:8px"><dt>Годных</dt><dd>${j.good} кор.</dd><dt>Брак</dt><dd>${j.bad} кор.</dd><dt>Простои</dt><dd>${j.downs.reduce((s,d)=>s+d.min,0)} мин</dd><dt>Ячейка СГП</dt><dd>${(j.cell||'').replace('SGP-','')}</dd></dl></div>`)}
  return`<button class="lnk" data-a="go" data-v="jobs" style="margin:0 2px 8px">← Все задания</button>
  <div class="card" data-t="job-head"><div class="job"><div class="t"><b>${j.id}</b><span class="chip ${s[1]}"><span class="dot"></span>${s[0]}</span></div></div><div style="font-size:18px;font-weight:700;margin:2px 0 8px">${esc(j.item)}</div>
- <dl class="kv"><dt>План</dt><dd>${j.plan} шт</dd><dt>Заказ ERP</dt><dd>${j.order}</dd><dt>Клиент</dt><dd>${esc(j.client)}</dd><dt>Участок</dt><dd>${j.uch===10?'Участок 10':'Линия раскроя'}</dd></dl></div>
+ <dl class="kv"><dt>План</dt><dd>${j.plan} ${j.hist?'кг':'кор.'}</dd><dt>Заказ ERP</dt><dd>${j.order}</dd><dt>Клиент</dt><dd>${esc(j.client)}</dd><dt>Участок</dt><dd>${j.uch===10?'Участок 10':'Приготовление начинки'}</dd></dl></div>
  ${j.hist||j.stage==='queue'?'':`<div class="steps">${step.map((x,i)=>`<span class="${i<cur||j.stage==='closed'?'done':i===cur?'cur':''}">${x[0]}</span>`).join('')}</div>`}${body}`}
 function vSt(){const j=J('ЗД-0101'),st10=j.stage==='run'?['s-ok','Работает']:['stop','defect'].includes(j.stage)?['s-bad',j.stage==='stop'?'Простой':'Контроль']:['ready','kit','place'].includes(j.stage)?['s-warn','Подготовка']:['','Ожидание'];
- return`<h1 class="h">Участки ОПП</h1><div data-t="st-list">${STATIONS.map(s=>{const a=s.id===10;const cls=a?st10[0]:'s-'+s.s,stt=a?st10[1]:s.st,m=a?`${j.good} / ${j.plan} шт`:s.m;
+ return`<h1 class="h">Участки фабрики</h1><div data-t="st-list">${STATIONS.map(s=>{const a=s.id===10;const cls=a?st10[0]:'s-'+s.s,stt=a?st10[1]:s.st,m=a?`${j.good} / ${j.plan} кор.`:s.m;
  return`<button class="card st" ${a?'data-a="st10" data-t="st-10"':'data-a="toast" data-v="'+esc(s.n)+': '+esc(s.eq)+'"'}><div style="flex:1"><div class="n">${esc(s.n)}</div><p>${esc(s.eq)}</p><span class="chip ${cls}"><span class="dot"></span>${stt}</span></div><div class="m">${esc(m)}</div></button>`}).join('')}</div>`}
 function vSt10(){const o=oee(),j=J('ЗД-0101');
  const g=(n,v,hint)=>`<div class="gauge"><div><span>${n}</span><b>${v==null?'—':pct(v)}</b></div><div class="bar"><i style="width:${v==null?0:v*100}%"></i></div><small style="color:var(--mute);font-size:13px">${hint}</small></div>`;
- return`<button class="lnk" data-a="go" data-v="st" style="margin:0 2px 8px">← Все участки</button><h1 class="h">Участок 10</h1><p class="sub">KUKA KR 120 R3100-2, кондуктор, 3 захвата, AMR-10</p>
+ return`<button class="lnk" data-a="go" data-v="st" style="margin:0 2px 8px">← Все участки</button><h1 class="h">Участок 10</h1><p class="sub">Формование, охлаждение и фасовка по 10 конфет</p>
  <div class="card" data-t="oee"><div style="text-align:center;color:var(--mute)">OEE по заданию ЗД-0101</div><div class="oee">${o?pct(o.O):'—'}</div>${g('Доступность',o&&o.A,'время работы ÷ (работа + простои)')}${g('Производительность',o&&o.P,'норма цикла 3,5 мин ÷ факт 3,7 мин')}${g('Качество',o&&o.Q,'годные ÷ все выпущенные')}</div>
- <div class="card" data-t="down-list"><b>Простои</b>${j.downs.length?`<ul class="log">${j.downs.map(d=>`<li><time>${d.at}</time><span>${d.min} мин, ${esc(d.r||'причина не указана')}</span></li>`).join('')}</ul>`:'<p style="color:var(--mute);margin:6px 0">Простоев нет</p>'}<b style="display:block;margin-top:12px">Брак</b>${j.defects.length?`<ul class="log">${j.defects.map(d=>`<li><time>№ ${d.no}</time><span>${esc(d.d)}, <b>${d.r==='bad'?'брак':d.r==='ok'?'признан годным':'на решении'}</b></span></li>`).join('')}</ul>`:'<p style="color:var(--mute);margin:6px 0">Брака нет</p>'}</div>`}
+ <div class="card" data-t="down-list"><b>Простои</b>${j.downs.length?`<ul class="log">${j.downs.map(d=>`<li><time>${d.at}</time><span>${d.min} мин, ${esc(d.r||'причина не указана')}</span></li>`).join('')}</ul>`:'<p style="color:var(--mute);margin:6px 0">Простоев нет</p>'}<b style="display:block;margin-top:12px">Брак</b>${j.defects.length?`<ul class="log">${j.defects.map(d=>`<li><time>№ ${d.no}</time><span>${esc(d.d)}, <b>${d.r==='bad'?'брак':d.r==='ok'?'признана годной':'на решении'}</b></span></li>`).join('')}</ul>`:'<p style="color:var(--mute);margin:6px 0">Брака нет</p>'}</div>`}
 function vLog(){return`<h1 class="h">Журнал смены</h1><div class="card">${S.log.length?`<ul class="log">${S.log.map(l=>`<li><time>${l.t}</time><span class="${l.c}">${esc(l.x)}</span></li>`).join('')}</ul>`:'<p style="margin:0;color:var(--mute)">Пусто</p>'}</div>`}
 function vLearn(){const n=LESSONS.filter(l=>P.done[l.id]).length,first=LESSONS.findIndex(l=>!P.done[l.id]);
  return`<h1 class="h">Обучение</h1><p class="sub">${n} из ${LESSONS.length}</p><div class="card">${LESSONS.map((l,i)=>`<div class="lesson ${P.done[l.id]?'ok':''}"><span class="n">${P.done[l.id]?'✓':i+1}</span><div><b>${l.title}</b><small>${l.desc}</small></div><button class="sbtn ${i===first&&!L?'pri':''}" data-a="lesson" data-v="${i}">${P.done[l.id]?'Повторить':'Начать'}</button></div>`).join('')}</div>
@@ -444,7 +450,7 @@ function view(){if(S.view==='role'||(!S.role&&S.view!=='learn'))return vLogin();
 
 
 function dlg(){const d=UI.dlg;if(!d)return'';
- if(d.t==='welcome')return`<div class="dlg"><div class="card"><h2>ОПП MES</h2><p style="text-align:center">Откройте сменное задание, запустите сборку и передайте готовые поддоны на склад.</p><div style="display:grid;gap:8px;margin-top:12px"><button class="btn pri" data-a="wstart">Начать первый урок</button><button class="btn" data-a="wclose">Открыть без обучения</button></div></div></div>`;
+ if(d.t==='welcome')return`<div class="dlg"><div class="card"><h2>Фабрика MES</h2><p style="text-align:center">Откройте сменное задание, запустите линию конфет и передайте готовые коробки конфет на склад.</p><div style="display:grid;gap:8px;margin-top:12px"><button class="btn pri" data-a="wstart">Начать первый урок</button><button class="btn" data-a="wclose">Открыть без обучения</button></div></div></div>`;
  if(d.t==='done'){const l=LESSONS[d.li],nx=LESSONS[d.li+1];return`<div class="dlg"><div class="card"><h2>Итоги урока «${l.title}»</h2><p>${l.recap.join(" ")}</p><div id="remaining"></div><div style="display:grid;gap:8px">${nx?`<button class="btn pri" data-a="lesson" data-v="${d.li+1}">Дальше: ${nx.title}</button>`:''}<button class="btn" data-a="dclose">${nx?'Позже':'Закрыть'}</button></div></div></div>`}
 
  if(d.t==='reset')return`<div class="dlg"><div class="card" style="font-family:system-ui,sans-serif"><h2 style="font-size:20px">Начать смену заново?</h2><div class="row2"><button class="btn stop" data-a="resetok">Сбросить</button><button class="btn" data-a="dclose">Отмена</button></div></div></div>`;
@@ -511,10 +517,10 @@ const A={
 
 
 
- run:()=>{const j=cj();log('Пуск участка 10: программа SBORKA_EUR');setStage(j,'run');run();render();save()},
+ run:()=>{const j=cj();log('Пуск участка 10: программа Ореховые 200 г');setStage(j,'run');run();render();save()},
  reason:v=>{UI.reason=+v;render()},
- ack:()=>{const j=cj(),d=j.downs[j.downs.length-1],r=['Световая завеса: человек в зоне','Нет заготовок в кассете','Смена захвата / наладка','Авария робота'][UI.reason];d.r=r;S.clock+=DOWN;log('Простой '+DOWN+' мин: '+r+', квитировано');UI.reason=null;j.made++;j.good++;S.clock+=ACT;setStage(j,'run');fire('ack');run();render();save()},
- defect:v=>{if(L?.li===2&&v!=='bad')return toast('По заданию этот поддон нужно отнести к браку','err');const j=cj(),d=j.defects[j.defects.length-1];d.r=v;if(v==='bad'){j.bad++;log('Поддон № '+d.no+': брак — '+d.d,'e')}else{j.good++;log('Поддон № '+d.no+' признан годным')}fire('defect:'+v);if(j.good>=j.plan){setStage(j,'done')}else{setStage(j,'run');run()}render();save()},
+ ack:()=>{if(UI.reason!==0)return toast('Проверьте сообщение о замятии упаковки','err');const j=cj(),d=j.downs[j.downs.length-1],r=['Замятие упаковки','Закончились коробки','Переналадка дозатора','Сбой упаковочной машины'][UI.reason];d.r=r;S.clock+=DOWN;log('Простой '+DOWN+' мин: '+r+', квитировано');UI.reason=null;j.made++;j.good++;S.clock+=ACT;setStage(j,'run');fire('ack');run();render();save()},
+ defect:v=>{if(L?.li===2&&v!=='bad')return toast('По заданию эту коробку нужно отнести к браку','err');const j=cj(),d=j.defects[j.defects.length-1];d.r=v;if(v==='bad'){j.bad++;log('Коробка № '+d.no+': брак — '+d.d,'e')}else{j.good++;log('Коробка № '+d.no+' признана годной')}fire('defect:'+v);if(j.good>=j.plan){setStage(j,'done')}else{setStage(j,'run');run()}render();save()},
  erp:()=>{const j=cj();toErp(j);setStage(j,'sgp');render();save()},
  st10:()=>{S.view='st10';render();fire('open:st10')},
  toast:v=>toast(v),
