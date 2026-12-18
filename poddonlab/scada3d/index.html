@@ -22,7 +22,39 @@ button{font:inherit;color:inherit}
 @media (max-width:860px){body{grid-template-columns:100%;grid-template-rows:52vh minmax(0,1fr)}}
 
 </style>
-</head>
+<style>
+.ov.certOverlay,.dlg.certOverlay{position:fixed;inset:0;display:grid;grid-template: minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:0;z-index:10000;background:#061322d9}
+#recap.cert,#scadaFinish.cert,.certOverlay .cert{box-sizing:border-box;width:94vw;max-width:1320px;height:91vh;height:91dvh;max-height:94%;padding:0;margin:auto;overflow:auto;background:#102234;color:#f5f9fe;border:1px solid #42586c;border-radius:14px;box-shadow:0 12px 55px #0005;font:normal 16px/1.4 Arial,sans-serif;text-align:left}
+#recap.cert::backdrop,#scadaFinish.cert::backdrop{background:#061322d9}
+.cert .award{min-height:100%;display:grid;grid-template-columns:34% 1fr;box-sizing:border-box}
+.cert .seal,.cert .meaning{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:clamp(10px,2.4vmin,26px);padding:clamp(16px,4vw,70px);box-sizing:border-box;min-width:0}
+.cert .seal{background:linear-gradient(135deg,#203f58,#122c44);border-top:6px solid var(--tone)}
+.cert .seal svg{width:clamp(44px,9vmin,96px);height:auto;color:var(--tone);margin:0}
+.cert .seal b{font:700 clamp(38px,6.6vw,92px)/1 Arial;letter-spacing:-.04em;color:white}
+.cert .seal span{color:var(--tone);font-weight:bold;font-size:clamp(15px,2.5vmin,25px)}
+.cert .meaning h2{color:white;font:700 clamp(23px,4vmin,46px)/1.12 Arial;margin:0;text-align:left}
+.cert .meaning p{color:#d5e2ef;font:400 clamp(15px,2.25vmin,24px)/1.38 Arial;margin:0;max-width:52em;text-align:left}
+.cert .meaning .phrase{color:var(--tone);font:700 clamp(19px,3.3vmin,36px)/1.14 Arial;display:block;margin:0}
+.cert .meaning .success{color:var(--tone);font-weight:bold}
+.cert .meaning footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px;color:#d5e2ef}
+.cert .meaning button{cursor:pointer;background:var(--tone);border:0;border-radius:5px;padding:10px 19px;font:bold 15px Arial;color:#102234;min-height:38px;white-space:normal;width:auto;margin:0}
+.cert .meaning button:disabled{background:#314b62;color:#e3edf6;opacity:1;cursor:default}
+@media(max-width:640px) and (orientation:portrait){
+.cert .award{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+.cert .seal{flex-direction:row;align-items:center;padding:16px;justify-content:start;flex-wrap:wrap}
+.cert .seal b{font-size:32px}.cert .seal svg{width:32px}
+.cert .meaning{padding:20px;gap:16px}
+}
+@media(orientation:landscape) and (max-height:540px){
+.cert .award{grid-template-columns:28% 1fr}
+.cert .seal,.cert .meaning{gap:7px;padding:10px 16px}
+.cert .meaning h2{font-size:clamp(17px,5vh,23px)}
+.cert .meaning p,.cert .meaning footer{font-size:clamp(12px,3.5vh,16px);line-height:1.24}
+.cert .seal b{font-size:5.7vw}.cert .seal span{font-size:13px}
+.cert .meaning .phrase{font-size:clamp(15px,4.6vh,21px)}
+.cert .meaning button{font-size:13px;padding:6px 12px;min-height:32px}
+}
+</style></head>
 <body>
 <style>
 .view{position:relative;min-height:0;overflow:hidden;background:#c9ced3}
@@ -187,32 +219,7 @@ button{font:inherit;color:inherit}
  window.addEventListener('resize',label);label();
 })();
 </script>
-<style>
-#scadaFinish{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:94vw;height:92vh;height:92dvh;max-width:none;max-height:none;overflow:auto;padding:0;border:1px solid #536478;border-top:6px solid #40d397;border-radius:10px;background:#152536;color:#fff;text-align:center;box-shadow:0 12px 52px #0007}
-#scadaFinish::backdrop{background:rgba(7,15,24,.82)}
-#scadaFinish .finishInner{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(10px,2.4vmin,30px);padding:clamp(14px,4vmin,50px)}
-#scadaFinish .perfect{color:#74edbd;font-size:clamp(18px,3.8vmin,42px);font-weight:750;font-variant-numeric:tabular-nums}
-#scadaFinish h1{font-size:clamp(26px,7vmin,85px);line-height:1.08;margin:0}
-#scadaFinish p{font-size:clamp(16px,3.1vmin,34px);line-height:1.35;max-width:45em;margin:0;color:#e3edf6}
-#scadaFinish strong{display:block;color:#ffdd77;font-size:clamp(22px,4.8vmin,58px);line-height:1.16;max-width:28em}
-#scadaFinish button{background:#263c52;color:white;border:1px solid #8398aa;border-radius:5px;padding:9px 22px;cursor:pointer;font-size:clamp(14px,2.1vmin,20px)}
-@media(orientation:landscape) and (max-height:480px){
- #scadaFinish .finishInner{gap:7px;padding:9px 16px}
- #scadaFinish p{font-size:clamp(14px,3.9vh,18px)}
- #scadaFinish strong{font-size:clamp(18px,5.5vh,26px)}
- #scadaFinish button{padding:7px 18px}
-}
-</style>
-<dialog id="scadaFinish" aria-labelledby="finishTitle" aria-describedby="finishText finishTask finishPhrase">
- <div class="finishInner">
-  <div class="perfect">500/500 баллов</div>
-  <h1 id="finishTitle">Поздравляем!</h1>
-  <p id="finishText">Вы прошли обучение SCADA. Теперь вы знаете её основные функции и задачи.</p>
-  <p id="finishTask">Для окончания обучения поднимите руку и скажите преподавателю:</p>
-  <strong id="finishPhrase" lang="en">«Supervisory Control and Data Acquisition»</strong>
-  <button type="button" onclick="this.closest('dialog').close()">Закрыть</button>
- </div>
-</dialog>
+<dialog class="cert" id="scadaFinish" aria-labelledby="finishTitle" aria-describedby="finishText finishTask finishPhrase"><div class="award" style="--tone:#64efc0"><div class="seal"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h40v29H4z M17 43h14M24 36v7M9 23h7l4-9 7 15 4-9h8"/></svg><b>SCADA</b><span>500/500 баллов</span></div><div class="meaning"><p class="success" id="finishTitle">Поздравляем! Вы прошли обучение SCADA.</p><h2>Диспетчерское управление и сбор данных</h2><p id="finishText">SCADA собирает показания датчиков и показывает состояние оборудования. Оператор видит причину остановки и может управлять участком с экрана.</p><p id="finishTask">Для окончания обучения поднимите руку и скажите преподавателю:</p><div class="phrase" id="finishPhrase" lang="en">«Supervisory Control and Data Acquisition»</div><footer><button type="button" onclick="this.closest('dialog').close()">Закрыть</button></footer></div></div></dialog>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -276,27 +283,43 @@ reg('curtain','Световая завеса',curtain);
 
 /* робот KUKA KR 120 R3100-2 — модель из CAD (KR_120_R3100-2_V02.stp, проект PalletVR), оси A1–A6 */
 const KIN={sh:.35,h2:.645,L1:1.35,a4:.115,L4:1.40,fl:.215};KIN.L2=Math.hypot(KIN.L4,KIN.a4);KIN.d=Math.atan2(KIN.a4,KIN.L4);
-const PIV={A2:[0,.645,.35],A3:[0,1.995,.35],A5:[0,2.11,1.75],A6:[0,2.11,1.95]};
+// Одна система отсчёта для кинематики, корпуса и фланца.
+const PIV={A2:[0,KIN.h2,KIN.sh],A3:[0,KIN.h2+KIN.L1,KIN.sh]};
+PIV.A5=[0,PIV.A3[1]+KIN.a4,PIV.A3[2]+KIN.L4];
+PIV.A6=[0,PIV.A5[1],PIV.A5[2]+KIN.fl-.015];
 const GRP={'Станина':'base','Карусель':'j1','Балансир':'g2','Рука':'g3','Центральная рука':'g5'};
 const R={};R.root=new THREE.Group();scene.add(R.root);
 R.base=new THREE.Group();R.base.rotation.y=Math.PI/2;R.root.add(R.base);
 R.j1=new THREE.Group();R.root.add(R.j1);R.w1=new THREE.Group();R.w1.rotation.y=Math.PI/2;R.j1.add(R.w1);
 R.g2=new THREE.Group();R.g2.position.fromArray(PIV.A2);R.w1.add(R.g2);
 R.g3=new THREE.Group();R.g3.position.set(0,PIV.A3[1]-PIV.A2[1],PIV.A3[2]-PIV.A2[2]);R.g2.add(R.g3);
-R.g5=new THREE.Group();R.g5.position.set(0,PIV.A5[1]-PIV.A3[1],PIV.A5[2]-PIV.A3[2]);R.g3.add(R.g5);
+R.wristSeat=new THREE.Group();R.wristSeat.position.set(0,KIN.a4,KIN.L4);R.g3.add(R.wristSeat);
+R.g5=new THREE.Group();R.wristSeat.add(R.g5);
 R.g6=new THREE.Group();R.g6.position.set(0,0,PIV.A6[2]-PIV.A5[2]);R.g5.add(R.g6);
 R.mount=new THREE.Group();R.mount.position.set(0,0,.015);R.mount.rotation.y=-Math.PI/2;R.g6.add(R.mount);
 const KR=await (async()=>{try{const [man,buf]=await Promise.all([fetch('model/kr120.json').then(r=>r.json()),fetch('model/kr120.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>fetch('model/kr120.b64.txt').then(r=>r.text()).then(t=>Uint8Array.from(atob(t.trim()),c=>c.charCodeAt(0)).buffer))]);return{man,buf}}catch(e){return null}})();
-const OFF={base:[0,0,0],j1:[0,0,0],g2:PIV.A2,g3:PIV.A3,g5:PIV.A5,g6:PIV.A6};
+const OFF={base:[0,0,0],j1:[0,0,0],g2:PIV.A2,g3:PIV.A3,seat:PIV.A5,g5:PIV.A5,g6:PIV.A6};
 const TM={};
 if(KR){for(const p of KR.man.parts){const q=new Int16Array(KR.buf,p.vo,p.vn*3),pos=new Float32Array(p.vn*3);
- let g=p.group.startsWith('tool:')?p.group:(GRP[p.group]||'j1');if(p.id==='FlangeA6')g='g6';if(p.id==='WristA4')g='g3';if(p.id==='WristA5')g='g5';const o=OFF[g]||[0,0,0];
+ let g=p.group.startsWith('tool:')?p.group:(GRP[p.group]||'j1');if(p.id==='FlangeA6')g='g6';if(p.id==='WristA4')g='seat';if(p.id==='WristA5')g='g5';const o=OFF[g]||[0,0,0];
  for(let k=0;k<p.vn;k++){pos[k*3]=q[k*3]*KR.man.scale-o[0];pos[k*3+1]=q[k*3+1]*KR.man.scale-o[1];pos[k*3+2]=q[k*3+2]*KR.man.scale-o[2]}
  const idx=new Uint16Array(KR.buf,p.io,p.in);const c=new THREE.Color().setRGB(...p.color,THREE.SRGBColorSpace);const orange=p.color[0]>.8&&p.color[1]<.5;
  let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setIndex(new THREE.BufferAttribute(idx,1));geo=toCreasedNormals(geo,Math.PI/5);
  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:orange?.42:.5,metalness:orange?.05:.3}));m.castShadow=m.receiveShadow=true;m.userData.part=p.id;
- if(g.startsWith('tool:')){const k=g.slice(5);(TM[k]=TM[k]||new THREE.Group()).add(m)}else({base:R.base,j1:R.w1,g2:R.g2,g3:R.g3,g5:R.g5,g6:R.g6})[g].add(m)}}
-else{cyl(.45,.5,.6,MAT.kuka,0,.3,0,R.base);box(1.35,.3,.3,MAT.kuka,0,.67,0,R.g2);box(.3,.26,1.4,MAT.kuka,0,.1,.7,R.g3)}
+ if(g.startsWith('tool:')){const k=g.slice(5);(TM[k]=TM[k]||new THREE.Group()).add(m)}else({base:R.base,j1:R.w1,g2:R.g2,g3:R.g3,seat:R.wristSeat,g5:R.g5,g6:R.g6})[g].add(m)}}
+else{cyl(.45,.5,.6,MAT.kuka,0,.3,0,R.base);box(1.35,.3,.3,MAT.kuka,0,.67,0,R.g2);box(.3,.26,1.4,MAT.kuka,0,KIN.a4,.7,R.g3);
+ box(.145,.16,.29,MAT.kuka,0,0,.05,R.g5);cyl(.072,.072,.045,MAT.steel,0,0,-.0075,R.g6).rotation.x=Math.PI/2}
+ // Кольца стыка A4/A5 центрированы по общей оси X. Корпус остаётся на предплечье.
+function wristHub(group,x,r,width,material){
+ const part=cyl(r,r,width,material,x,0,0,group,48);part.rotation.z=Math.PI/2
+}
+wristHub(R.wristSeat,-.045,.043,.125,MAT.steel);
+wristHub(R.wristSeat,-.0955,.046,.014,MAT.dark);
+wristHub(R.wristSeat,.003,.1045,.008,MAT.dark);
+wristHub(R.g5,.011,.105,.008,MAT.kuka);
+wristHub(R.g5,.124,.052,.006,MAT.dark);
+wristHub(R.g5,.128,.039,.004,MAT.steel);
+wristHub(R.g5,.131,.015,.003,MAT.dark);
 reg('robot','Робот KUKA KR 120 R3100-2',R.root);
 /* захваты */
 /* захваты участка (АИРП): модели и рабочие точки из models.json проекта PalletVR */
