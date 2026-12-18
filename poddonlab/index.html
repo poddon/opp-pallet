@@ -23,7 +23,39 @@ button,input,select{font:inherit;color:inherit}
 </style>
 <meta name="theme-color" content="#ffdf49">
 <meta name="apple-mobile-web-app-capable" content="yes">
-</head>
+<style>
+.ov.certOverlay,.dlg.certOverlay{position:fixed;inset:0;display:grid;grid-template: minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:0;z-index:10000;background:#061322d9}
+#recap.cert,#scadaFinish.cert,.certOverlay .cert{box-sizing:border-box;width:94vw;max-width:1320px;height:91vh;height:91dvh;max-height:94%;padding:0;margin:auto;overflow:auto;background:#102234;color:#f5f9fe;border:1px solid #42586c;border-radius:14px;box-shadow:0 12px 55px #0005;font:normal 16px/1.4 Arial,sans-serif;text-align:left}
+#recap.cert::backdrop,#scadaFinish.cert::backdrop{background:#061322d9}
+.cert .award{min-height:100%;display:grid;grid-template-columns:34% 1fr;box-sizing:border-box}
+.cert .seal,.cert .meaning{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:clamp(10px,2.4vmin,26px);padding:clamp(16px,4vw,70px);box-sizing:border-box;min-width:0}
+.cert .seal{background:linear-gradient(135deg,#203f58,#122c44);border-top:6px solid var(--tone)}
+.cert .seal svg{width:clamp(44px,9vmin,96px);height:auto;color:var(--tone);margin:0}
+.cert .seal b{font:700 clamp(38px,6.6vw,92px)/1 Arial;letter-spacing:-.04em;color:white}
+.cert .seal span{color:var(--tone);font-weight:bold;font-size:clamp(15px,2.5vmin,25px)}
+.cert .meaning h2{color:white;font:700 clamp(23px,4vmin,46px)/1.12 Arial;margin:0;text-align:left}
+.cert .meaning p{color:#d5e2ef;font:400 clamp(15px,2.25vmin,24px)/1.38 Arial;margin:0;max-width:52em;text-align:left}
+.cert .meaning .phrase{color:var(--tone);font:700 clamp(19px,3.3vmin,36px)/1.14 Arial;display:block;margin:0}
+.cert .meaning .success{color:var(--tone);font-weight:bold}
+.cert .meaning footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px;color:#d5e2ef}
+.cert .meaning button{cursor:pointer;background:var(--tone);border:0;border-radius:5px;padding:10px 19px;font:bold 15px Arial;color:#102234;min-height:38px;white-space:normal;width:auto;margin:0}
+.cert .meaning button:disabled{background:#314b62;color:#e3edf6;opacity:1;cursor:default}
+@media(max-width:640px) and (orientation:portrait){
+.cert .award{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+.cert .seal{flex-direction:row;align-items:center;padding:16px;justify-content:start;flex-wrap:wrap}
+.cert .seal b{font-size:32px}.cert .seal svg{width:32px}
+.cert .meaning{padding:20px;gap:16px}
+}
+@media(orientation:landscape) and (max-height:540px){
+.cert .award{grid-template-columns:28% 1fr}
+.cert .seal,.cert .meaning{gap:7px;padding:10px 16px}
+.cert .meaning h2{font-size:clamp(17px,5vh,23px)}
+.cert .meaning p,.cert .meaning footer{font-size:clamp(12px,3.5vh,16px);line-height:1.24}
+.cert .seal b{font-size:5.7vw}.cert .seal span{font-size:13px}
+.cert .meaning .phrase{font-size:clamp(15px,4.6vh,21px)}
+.cert .meaning button{font-size:13px;padding:6px 12px;min-height:32px}
+}
+</style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
  
@@ -1102,7 +1134,7 @@ function explainEntries(d,cost,en){
 }
 function modal(){const m=S.modal;if(!m)return'';
  if(m.type==='welcome')return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>Производство конфет</h2><p>В первом уроке найдём заказ клиента и проверим состав заказа.</p><div class="ha"><button class="b pri" data-a="wstart">Начать первый урок</button><button class="b" data-a="wclose">Открыть базу</button></div></div></div></div></div>`;
- if(m.type==='done'){const l=LESSONS[m.li],nx=LESSONS[m.li+1],lock=recapLocked()?'disabled':'';return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>${l.title}</h2><p>${l.recap[0]}</p>${lock?'<div id="recapTime" role="timer" style="font-size:13px;color:#614f12;background:#fff6ce;padding:8px 10px;font-variant-numeric:tabular-nums"></div>':''}
+ if(m.type==='done'){if(LESSONS.every((lesson,i)=>i===m.li||P.done[lesson.id])){const lock=recapLocked()?'disabled':'';return `<div class="ov certOverlay"><div class="cert" role="dialog" aria-modal="true" aria-labelledby="finishTitle"><div class="award" style="--tone:#ffdc66"><div class="seal"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5h19l9 9v29H11z M29 5v10h10M17 23h16M17 30h16M17 37h9"/></svg><b>ERP</b><span>7 уроков</span></div><div class="meaning"><p class="success" id="finishTitle">Поздравляем! Вы прошли обучение ERP.</p><h2>Система планирования ресурсов предприятия</h2><div class="phrase" lang="en">Enterprise Resource Planning</div><p id="finishText">Объединяет продажи, закупки, производство и финансы. По заказу клиента видно, что нужно купить, сколько выпустить и поступила ли оплата.</p><p id="finishTask">Вы отразили выпуск конфет и отгрузку. На счёт поступило 38 400 ₽ от ИП Орлова. В оборотно-сальдовой ведомости вы проверили, что заказ оплачен полностью.</p><footer>${lock?'<span id="recapTime" role="timer"></span>':''}<button ${lock} data-a="mclose">Закрыть</button></footer></div></div></div></div>`}const l=LESSONS[m.li],nx=LESSONS[m.li+1],lock=recapLocked()?'disabled':'';return`<div class="ov"><div class="dlg"><div class="db cute"><div><h2>${l.title}</h2><p>${l.recap[0]}</p>${lock?'<div id="recapTime" role="timer" style="font-size:13px;color:#614f12;background:#fff6ce;padding:8px 10px;font-variant-numeric:tabular-nums"></div>':''}
   <div class="ha">${nx?`<button class="b pri" ${lock} data-a="start" data-v="${m.li+1}">Следующий: ${nx.title}</button>`:''}<button class="b" ${lock} data-a="mclose">${nx?'Позже':'Закрыть'}</button></div></div></div></div></div>`}
  if(m.type==='reset')return`<div class="ov"><div class="dlg"><div class="dh">Сброс учебной базы<button class="x" data-a="mclose" aria-label="Закрыть">×</button></div><div class="db"><p>Созданные документы будут удалены.</p><div class="ha"><button class="b pri" data-a="resetok">Сбросить</button><button class="b" data-a="mclose">Отмена</button></div></div></div></div>`;
  if(m.type==='mov'){
