@@ -333,8 +333,11 @@ reg('kant','Кантователь',kant);
 const PED=.4,BFR=M(0x2661bf,{roughness:.45,metalness:.3}),TOPM=M(0xb8bcc0,{roughness:.6,metalness:.3}),WHITE=M(0xeef0f2,{roughness:.4,metalness:.4});
 function cartBody(g,sx,sz){box(sx,.04,sz,TOPM,0,PED-.02,0,g);[-1,1].forEach(k=>box(sx,.07,.05,BFR,0,PED-.075,k*(sz/2-.03),g));
  [-1,1].forEach(a=>[-1,1].forEach(b=>{const x=a*(sx/2-.04),z=b*(sz/2-.04);box(.06,PED-.04,.06,BFR,x,(PED-.04)/2,z,g);box(.12,.016,.12,MAT.dark,x,.008,z,g)}))}
+// Два комплекта на тару: по 4 длинных доски каждого размера и 3 поперечные на поддон.
+const boardSets=2, longStack=4*boardSets, crossStack=3*boardSets;
+const guideHeight=.022*Math.max(longStack,crossStack)+.024;
 const tB=new THREE.Group();scene.add(tB);tB.position.set(-2.3,0,1.2);cartBody(tB,1.5,1.2);
-[-.42,-.15,.15,.42].forEach(z=>[-.45,.45].forEach(x=>box(.03,.48,.03,WHITE,x,PED+.24,z,tB)));
+[-.42,-.15,.15,.42].forEach(z=>[-.45,.45].forEach(x=>box(.03,guideHeight,.03,WHITE,x,PED+guideHeight/2,z,tB)));
 {const p=plate('ТАРА ДЛЯ ДОСОК','1200×145 · 1200×100 · 800×145',.45,.13);p.position.set(.45,PED-.075,.607);tB.add(p)}
 const tK=new THREE.Group();scene.add(tK);tK.position.set(-2.15,0,-1.05);cartBody(tK,1.5,2.6);
 [-.62,-.435,-.09,.09,.435,.62].forEach(x=>{box(.012,.04,1.08,ALU,x,PED+.02,.64,tK);box(.012,.04,1.1,ALU,x,PED+.02,-.67,tK)});
@@ -342,14 +345,14 @@ const tK=new THREE.Group();scene.add(tK);tK.position.set(-2.15,0,-1.05);cartBody
 for(const z of [.085,-.107])box(1.3,.04,.012,MAT.yellow,0,PED+.02,z,tK);
 {const p=plate('КАССЕТЫ ШАШЕК 78 мм','145×145 · 145×100',.5,.14);p.position.set(0,PED-.14,1.308);tK.add(p)}
 /* запасы: c1 — доски 1200 (145 и 100), c2 — доски 800×145, c3 — шашки */
-const CARTS=[{id:'c1',n:'Доски 1200×145/100',cap:48,g:tB},{id:'c2',n:'Доски 800×145',cap:24,g:tB},{id:'c3',n:'Шашки 145×145/100',cap:45,g:tK}];
+const CARTS=[{id:'c1',n:'Доски 1200×145/100',cap:2*longStack,g:tB},{id:'c2',n:'Доски 800×145',cap:crossStack,g:tB},{id:'c3',n:'Шашки 145×145/100',cap:45,g:tK}];
 CARTS.forEach(c=>{c.vis=new THREE.Group();c.g.add(c.vis)});
 const WOODM=[MAT.wood,MAT.wood2,M(0xd1ab78,{roughness:.85})];
 const ST={s145:[],s100:[],s800:[],r145:[],r100:[]};
 const P145=.15,P100=.105,Z145=.1635,Z100=-.163;
 function cartVis(c){c.vis.clear();
- if(c.id==='c1'){ST.s145=[];ST.s100=[];for(let i=0;i<24;i++){ST.s145.push(box(1.2,.022,.145,WOODM[i%3],0,PED+.011+i*.022,.3,c.vis));ST.s100.push(box(1.2,.022,.1,WOODM[(i+1)%3],0,PED+.011+i*.022,0,c.vis))}}
- if(c.id==='c2'){ST.s800=[];for(let i=0;i<24;i++)ST.s800.push(box(.8,.022,.145,WOODM[i%3],.1,PED+.011+i*.022,-.3,c.vis))}
+ if(c.id==='c1'){ST.s145=[];ST.s100=[];for(let i=0;i<longStack;i++){ST.s145.push(box(1.2,.022,.145,WOODM[i%3],0,PED+.011+i*.022,.3,c.vis));ST.s100.push(box(1.2,.022,.1,WOODM[(i+1)%3],0,PED+.011+i*.022,0,c.vis))}}
+ if(c.id==='c2'){ST.s800=[];for(let i=0;i<crossStack;i++)ST.s800.push(box(.8,.022,.145,WOODM[i%3],.1,PED+.011+i*.022,-.3,c.vis))}
  if(c.id==='c3'){ST.r145=[];ST.r100=[];
   for(let r=0;r<5;r++)ST.r145.push(BX.map((x,i)=>{const m=box(.145,.078,.145,WOODM[(r+i)%3],x,PED+.039,Z145+r*P145,c.vis);m.userData.tz=m.position.z;return m}));
   for(let r=0;r<10;r++)ST.r100.push(BX.map((x,i)=>{const m=box(.145,.078,.1,WOODM[(r+i)%3],x,PED+.039,Z100-r*P100,c.vis);m.userData.tz=m.position.z;return m}))}
