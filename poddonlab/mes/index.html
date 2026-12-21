@@ -464,14 +464,21 @@ function next(){
  if(L.si>=LESSONS[L.li].steps.length)return finishLesson();
  hkey='';sched()
 }
+function firstPending(){
+ const index=LESSONS.findIndex(l=>!P.done[l.id]);
+ return index<0?LESSONS.length:index;
+}
 function startLesson(li){
+ const pending=firstPending();
+ if(li>pending)return toast('Сначала пройдите урок '+(pending+1)+' «'+LESSONS[pending].title+'»','err');
  const job=J('ЗД-0101');
  if(li===1&&!['new','place','kit','ready'].includes(job.stage)||li===2&&!['ready','run','stop','defect','done'].includes(job.stage)||li===3&&!['sgp','closed'].includes(job.stage)){
+ if(UI.dlg){UI.dlg=null;S.view='learn';render()}
  toast(job.stage==='closed'||li===1||li===2&&job.stage==='sgp'?'Для повтора начните смену заново в разделе «Обучение».':li===2?'Сначала завершите подбор материалов.':'Сначала оформите отчёт о выпуске.','err');return
  }UI.dlg=null;UI.sheet=null;L={li,si:0};if(li===0||li===4)S.view='role';
  if(LESSONS[li].id!=='login'&&!S.role){S.role='op';log('Вход: оператор участка 10')}
  if(['kit','run','sgp'].includes(LESSONS[li].id)){S.job='ЗД-0101';S.view='job'}
- if(li===2)L.si=({run:1,stop:2,defect:job.made===37?4:6,done:8})[job.stage]||0;
+ if(li===2)L.si=({run:job.made>=61?7:job.made>=37?5:job.made>=24?3:1,stop:2,defect:job.made===37?4:6,done:8})[job.stage]||0;
  skipAhead();if(L.si>=LESSONS[li].steps.length)return finishLesson();render()}
 
 /* ---------- логика MES ---------- */
@@ -594,8 +601,8 @@ function vSt10(){const o=oee(),j=J('ЗД-0101');
  <div class="card" data-t="oee"><div style="text-align:center;color:var(--mute)">OEE по заданию ЗД-0101</div><div class="oee">${o?pct(o.O):'—'}</div>${g('Доступность',o&&o.A,'время работы ÷ (работа + простои)')}${g('Производительность',o&&o.P,'норма цикла 3,5 мин ÷ факт 3,7 мин')}${g('Качество',o&&o.Q,'годные ÷ все выпущенные')}</div>
  <div class="card" data-t="down-list"><b>Простои</b>${j.downs.length?`<ul class="log">${j.downs.map(d=>`<li><time>${d.at}</time><span>${d.min} мин, ${esc(d.r||'причина не указана')}</span></li>`).join('')}</ul>`:'<p style="color:var(--mute);margin:6px 0">Простоев нет</p>'}<b style="display:block;margin-top:12px">Брак</b>${j.defects.length?`<ul class="log">${j.defects.map(d=>`<li><time>№ ${d.no}</time><span>${esc(d.d)}, <b>${d.r==='bad'?'брак':d.r==='ok'?'признан годным':'на решении'}</b></span></li>`).join('')}</ul>`:'<p style="color:var(--mute);margin:6px 0">Брака нет</p>'}</div>`}
 function vLog(){return`<h1 class="h">Журнал смены</h1><div class="card">${S.log.length?`<ul class="log">${S.log.map(l=>`<li><time>${l.t}</time><span class="${l.c}">${esc(l.x)}</span></li>`).join('')}</ul>`:'<p style="margin:0;color:var(--mute)">Пусто</p>'}</div>`}
-function vLearn(){const n=LESSONS.filter(l=>P.done[l.id]).length,first=LESSONS.findIndex(l=>!P.done[l.id]);
- return`<h1 class="h">Обучение</h1><p class="sub">${n} из ${LESSONS.length}</p><div class="card">${LESSONS.map((l,i)=>`<div class="lesson ${P.done[l.id]?'ok':''}"><span class="n">${P.done[l.id]?'✓':i+1}</span><div><b>${l.title}</b><small>${l.desc}</small></div><button class="sbtn ${i===first&&!L?'pri':''}" data-a="lesson" data-v="${i}">${P.done[l.id]?'Повторить':'Начать'}</button></div>`).join('')}</div>
+function vLearn(){const n=LESSONS.filter(l=>P.done[l.id]).length,first=firstPending();
+ return`<h1 class="h">Обучение</h1><p class="sub">${n} из ${LESSONS.length}</p><div class="card">${LESSONS.map((l,i)=>`<div class="lesson ${P.done[l.id]?'ok':''}"><span class="n">${P.done[l.id]?'✓':i+1}</span><div><b>${l.title}</b><small>${l.desc}</small></div><button class="sbtn ${i===first&&!L?'pri':''}" data-a="lesson" data-v="${i}" ${i>first?'disabled style="opacity:.55"':''}>${i>first?'Закрыто':P.done[l.id]?'Повторить':'Начать'}</button></div>`).join('')}</div>
  <div class="card qrbox"><b>Открыть на телефоне</b><div style="margin:8px 0">${QR.svg(BASE,200)}</div><p style="margin:0;font-size:14px"><a class="lnk" href="../scada3d/" target="_blank" rel="noopener">SCADA</a><a class="lnk" href="../wms/" target="_blank" rel="noopener">WMS</a><a class="lnk" href="../" target="_blank" rel="noopener">ERP-тренажёр</a></p></div>
  <button class="btn" data-a="reset">Начать смену заново</button>`}
 function view(){if(S.view==='role'||(!S.role&&S.view!=='learn'))return vLogin();return({jobs:vJobs,job:vJob,st:vSt,st10:vSt10,log:vLog,learn:vLearn})[S.view]?.()||vJobs()}
@@ -704,16 +711,29 @@ const A={
  reset:()=>{UI.dlg={t:'reset'};render()},
  resetok:()=>{clearInterval(UI.timer);UI.timer=null;S=seed();UI.dlg=null;L=null;save();render();toast('Смена начата заново','ok')}
 };
-app.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&A[a.dataset.a]){A[a.dataset.a](a.dataset.v,a,e)}});
+app.addEventListener('click',e=>{
+ const a=e.target.closest('[data-a]');
+ if(!a||a.disabled||!A[a.dataset.a])return;
+ const action=a.dataset.a;
+ if(L){
+  const operation={start:'btn-start',run:'btn-run',reason:'stop-panel',ack:'stop-panel',defect:'defect-panel',erp:'btn-done',choose:{place:'place',kit:'kit-list',sgp:'storage'}[cj()?.stage]}[action];
+  const step=LESSONS[L.li].steps[L.si];
+  if(operation&&(step.t!==operation||step.next))return toast('Сначала завершите текущий шаг урока','err');
+ }
+ A[action](a.dataset.v,a,e)
+});
 
 
 
 
 $('#side').innerHTML=`<h2>Откройте на телефоне</h2><div class="qr">${QR.svg(BASE,220)}</div><p><a href="../scada3d/" target="_blank" rel="noopener">SCADA</a><a href="../wms/" target="_blank" rel="noopener">WMS</a><a href="../" target="_blank" rel="noopener">ERP</a></p>`;
 function entryLesson(){
+ return Math.min(firstPending(),stageLesson());
+}
+function stageLesson(){
  const stage=J('ЗД-0101').stage;
  if(stage==='new')return P.done.login?1:0;
- if(['place','kit','ready'].includes(stage))return 1;
+ if(['place','kit'].includes(stage))return 1;
  if(stage==='sgp')return 3;
  if(stage==='closed')return P.done.sgp?4:3;
  return 2;
