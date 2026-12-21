@@ -420,8 +420,7 @@ const LESSONS=[
 {id:'kit',title:'Линия и комплектующие',desc:'выбор линии и подбор материалов',recap:["Вы подтвердили участок и подобрали кузова, двигатели и колёса. Теперь можно запускать линию."],steps:[
  {t:'btn-start',say:'Нажмите <b>«Начать задание»</b>.',on:'stage:place',skip:()=>stageAfter('new')},
  {t:'place',say:'Для заказа нужна линия окончательной сборки. Выберите участок, который выполняет эту операцию.',on:'stage:kit',skip:()=>stageAfter('place')},
- {t:'kit-list',say:'Подберите по одной партии для каждой позиции. Проверьте запас с учётом резерва 3 %. Партии, заблокированные ОТК, использовать нельзя.',on:'stage:ready',skip:()=>stageAfter('kit')},
- {t:'btn-run',say:'Комплект собран. Сверьте его с планом на 80 автомобилей.',next:1}]},
+ {t:'kit-list',say:'Подберите по одной партии для каждой позиции. Проверьте запас с учётом резерва 3 %. Партии, заблокированные ОТК, использовать нельзя.',on:'stage:ready',skip:()=>stageAfter('kit')}]},
 
 
 
@@ -453,7 +452,18 @@ const ORDER=['new','place','kit','ready','run','stop','defect','done','sgp','clo
 const stageAfter=s=>{const j=J('ЗД-0101');return ORDER.indexOf(j.stage)>ORDER.indexOf(s)};
 function fire(e,v){LOG.push(e);if(!L)return;const st=LESSONS[L.li].steps[L.si];if(st&&st.on&&(typeof st.on==='string'?st.on===e:st.on(e,v)))next()}
 function skipAhead(){const ss=LESSONS[L.li].steps;while(L.si<ss.length&&ss[L.si].skip&&ss[L.si].skip())L.si++}
-function next(){L.si++;L.more=false;skipAhead();if(L.si>=LESSONS[L.li].steps.length){const li=L.li;P.done[LESSONS[li].id]=true;L=null;UI.dlg={t:'done',li};save();render();return}hkey='';sched()}
+function finishLesson(){
+ const li=L.li;
+ P.done[LESSONS[li].id]=true;
+ L=null;
+ UI.dlg={t:'done',li};
+ save();render()
+}
+function next(){
+ L.si++;L.more=false;skipAhead();
+ if(L.si>=LESSONS[L.li].steps.length)return finishLesson();
+ hkey='';sched()
+}
 function startLesson(li){
  const job=J('ЗД-0101');
  if(li===1&&!['new','place','kit','ready'].includes(job.stage)||li===2&&!['ready','run','stop','defect','done'].includes(job.stage)||li===3&&!['sgp','closed'].includes(job.stage)){
@@ -462,7 +472,7 @@ function startLesson(li){
  if(LESSONS[li].id!=='login'&&!S.role){S.role='op';log('Вход: оператор участка 10')}
  if(['kit','run','sgp'].includes(LESSONS[li].id)){S.job='ЗД-0101';S.view='job'}
  if(li===2)L.si=({run:1,stop:2,defect:job.made===37?4:6,done:8})[job.stage]||0;
- skipAhead();render()}
+ skipAhead();if(L.si>=LESSONS[li].steps.length)return finishLesson();render()}
 
 /* ---------- логика MES ---------- */
 function setStage(j,s){j.stage=s;fire('stage:'+s)}
