@@ -350,6 +350,11 @@ html,body{overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media(orientation:landscape) and (max-height:340px){.main>.h{display:inline-block;margin:0 10px 6px 0}.main>.h+.sub{display:inline;font-size:12px}}
 #stopAlert{background:#a62220;color:white;font:bold 16px/1.3 Arial,sans-serif;padding:9px 12px;text-align:center}
 @media(max-height:500px),(max-width:600px){#stopAlert{font-size:14px;padding:5px 8px}}
+.oeeTitle{text-align:center;line-height:1.35}
+.oeeTitle mark{background:#ffdf49;color:#29230c;padding:1px 5px;border-radius:3px}
+.oeeTitle small{display:block;color:#57564b;font-size:13px}
+[data-t="oee"].lessonFocus{background:#fffbed}
+[data-t="oee"].lessonFocus .oee{background:#ffdf49;color:#29230c;width:fit-content;margin:6px auto;padding:4px 12px;border-radius:5px}
 </style><script src="qr.js"></script>
 <script>
 {
@@ -440,12 +445,12 @@ const LESSONS=[
  {t:'storage',say:'Выберите свободную зону, в которую поместится вся партия из 80 автомобилей.',on:'stage:closed',skip:()=>stageAfter('sgp')},
 
  {t:'job-sum',say:'Задание закрыто.',next:1}]},
-{id:'master',title:'Мастер смены: OEE',desc:'участки, простои',recap:["Вы проверили работу участка. На общую эффективность оборудования (OEE) влияют простои, скорость выпуска и доля годных изделий."],steps:[
+{id:'master',title:'Мастер смены. Эффективность оборудования',desc:'Расчёт OEE и разбор простоев',recap:["Вы проверили работу участка. На общую эффективность оборудования (OEE) влияют простои, скорость выпуска и доля годных изделий."],steps:[
  {t:'nav-role',say:'Откройте раздел «Роль» и выберите мастера смены.',on:'role:ms'},
  {t:'nav-st',say:'Откройте <b>«Участки»</b>.',on:'open:st',skip:()=>S.view==='st'},
  {t:'st-list',say:'Состояние всех участков завода.',next:1},
  {t:'st-10',say:'Откройте <b>участок 10</b>.',on:'open:st10'},
- {t:'oee',say:'OEE = доступность × производительность × качество.',next:1},
+ {t:'oee',say:'<b>OEE</b> показывает, какую долю от возможного выпуска составили годные автомобили. Перемножьте доступность, производительность и качество.',next:1},
  {t:'down-list',say:'Простои и брак с причинами.',next:1}]}
 ];
 const ORDER=['new','place','kit','ready','run','stop','defect','done','sgp','closed'];
@@ -598,7 +603,7 @@ function vSt(){const j=J('ЗД-0101'),st10=j.stage==='run'?['s-ok','Работа
 function vSt10(){const o=oee(),j=J('ЗД-0101');
  const g=(n,v,hint)=>`<div class="gauge"><div><span>${n}</span><b>${v==null?'—':pct(v)}</b></div><div class="bar"><i style="width:${v==null?0:v*100}%"></i></div><small style="color:var(--mute);font-size:13px">${hint}</small></div>`;
  return`<button class="lnk" data-a="go" data-v="st" style="margin:0 2px 8px">← Все участки</button><h1 class="h">Участок 10</h1><p class="sub">Сборочный конвейер, стенд контроля и пост диагностики</p>
- <div class="card" data-t="oee"><div style="text-align:center;color:var(--mute)">OEE по заданию ЗД-0101</div><div class="oee">${o?pct(o.O):'—'}</div>${g('Доступность',o&&o.A,'время работы ÷ (работа + простои)')}${g('Производительность',o&&o.P,'норма цикла 3,5 мин ÷ факт 3,7 мин')}${g('Качество',o&&o.Q,'годные ÷ все выпущенные')}</div>
+ <div class="card" data-t="oee"><div class="oeeTitle"><b><mark>OEE</mark> Общая эффективность оборудования</b><small lang="en">Overall Equipment Effectiveness</small><small>Задание ЗД-0101</small></div><div class="oee">${o?pct(o.O):'—'}</div>${g('Доступность',o&&o.A,'время работы ÷ (работа + простои)')}${g('Производительность',o&&o.P,'норма цикла 3,5 мин ÷ факт 3,7 мин')}${g('Качество',o&&o.Q,'годные ÷ все выпущенные')}</div>
  <div class="card" data-t="down-list"><b>Простои</b>${j.downs.length?`<ul class="log">${j.downs.map(d=>`<li><time>${d.at}</time><span>${d.min} мин, ${esc(d.r||'причина не указана')}</span></li>`).join('')}</ul>`:'<p style="color:var(--mute);margin:6px 0">Простоев нет</p>'}<b style="display:block;margin-top:12px">Брак</b>${j.defects.length?`<ul class="log">${j.defects.map(d=>`<li><time>№ ${d.no}</time><span>${esc(d.d)}, <b>${d.r==='bad'?'брак':d.r==='ok'?'признан годным':'на решении'}</b></span></li>`).join('')}</ul>`:'<p style="color:var(--mute);margin:6px 0">Брака нет</p>'}</div>`}
 function vLog(){return`<h1 class="h">Журнал смены</h1><div class="card">${S.log.length?`<ul class="log">${S.log.map(l=>`<li><time>${l.t}</time><span class="${l.c}">${esc(l.x)}</span></li>`).join('')}</ul>`:'<p style="margin:0;color:var(--mute)">Пусто</p>'}</div>`}
 function vLearn(){const n=LESSONS.filter(l=>P.done[l.id]).length,first=firstPending();
