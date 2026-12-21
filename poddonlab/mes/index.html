@@ -400,7 +400,7 @@ function seed(){return{role:null,view:'login',job:null,clock:480,log:[],nlog:0,
   {id:'ЗД-0102',order:'АВ-000003',client:'ООО «Городское такси»',item:'Седан М-24',uch:10,plan:300,stage:'queue',good:0,bad:0,made:0,kit:{},downs:[],defects:[]},
   {id:'ЗД-0098',order:'—',client:'Для основного производства',item:'Сварной кузов',uch:3,plan:8,stage:'closed',good:8,bad:0,made:8,kit:{},downs:[],defects:[],hist:1}
  ]}}
-let S=ls.get('auto-mes-v1')||seed();let P=ls.get('auto-mes-progress-v1')||{done:{},seen:false};
+let S=ls.get('auto-mes-v1')||seed();let P=ls.get('auto-mes-progress-v1')||{done:{}};
 let UI={sheet:null,dlg:null,reason:null,timer:null};
 let L=null,LOG=[],hkey='',toastT=0;
 const save=()=>{ls.set('auto-mes-v1',S);ls.set('auto-mes-progress-v1',P)};
@@ -600,7 +600,7 @@ function view(){if(S.view==='role'||(!S.role&&S.view!=='learn'))return vLogin();
 
 
 function dlg(){const d=UI.dlg;if(!d)return'';
- if(d.t==='welcome')return`<div class="dlg"><div class="card"><h2>Автозавод MES</h2><p style="text-align:center">Откройте сменное задание, запустите сборочную линию и передайте готовые автомобили на склад.</p><div style="display:grid;gap:8px;margin-top:12px"><button class="btn pri" data-a="wstart">Начать первый урок</button><button class="btn" data-a="wclose">Открыть без обучения</button></div></div></div>`;
+ if(d.t==='welcome')return`<div class="dlg"><div class="card"><h2>Обучение работе в MES</h2><p style="text-align:center">Откройте сменное задание, запустите сборочную линию и передайте готовые автомобили на склад.</p><div style="display:grid;gap:8px;margin-top:12px"><button class="btn pri" data-a="wstart">${entryLesson()===0?'Начать обучение':'Продолжить обучение'}</button><button class="btn" data-a="wclose">Открыть без обучения</button></div></div></div>`;
  if(d.t==='done'){if(LESSONS.every((lesson,i)=>i===d.li||P.done[lesson.id])){return `<div class="dlg certOverlay"><div class="cert" role="dialog" aria-modal="true" aria-labelledby="finishTitle"><div class="award" style="--tone:#ffbe71"><div class="seal"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 42V21l12-8v8l12-8v8h5V6h7l2 36H5M12 30h4m6 0h4m6 0h4"/></svg><b>MES</b><span>5 уроков</span></div><div class="meaning"><p class="success" id="finishTitle">Поздравляем! Вы прошли обучение MES.</p><h2>Система управления производственными операциями</h2><div class="phrase" lang="en">Manufacturing Execution System</div><p id="finishText">Связывает сменное задание с работой цеха. Показывает, сколько машин собрано, почему остановилась линия и какие дефекты обнаружены.</p><p id="finishTask">Вы проверили выпуск седанов М-24 и разобрали причины потерь. На эффективность оборудования (OEE) влияют простои, скорость работы и доля годных машин.</p><footer><span id="remaining" role="timer"></span><button data-a="dclose">Закрыть</button></footer></div></div></div></div>`}const l=LESSONS[d.li],nx=LESSONS[d.li+1];return`<div class="dlg"><div class="card"><h2>Итоги урока «${l.title}»</h2><p>${l.recap.join(" ")}</p><div id="remaining"></div><div style="display:grid;gap:8px">${nx?`<button class="btn pri" data-a="lesson" data-v="${d.li+1}">Дальше: ${nx.title}</button>`:''}<button class="btn" data-a="dclose">${nx?'Позже':'Закрыть'}</button></div></div></div>`}
 
  if(d.t==='reset')return`<div class="dlg"><div class="card" style="font-family:system-ui,sans-serif"><h2 style="font-size:20px">Начать смену заново?</h2><div class="row2"><button class="btn stop" data-a="resetok">Сбросить</button><button class="btn" data-a="dclose">Отмена</button></div></div></div>`;
@@ -688,8 +688,8 @@ const A={
  lesson:v=>startLesson(+v),
  nexts:()=>next(),
  stop:()=>{L=null;render()},
- wstart:()=>{P.seen=true;save();startLesson(0)},
- wclose:()=>{P.seen=true;UI.dlg=null;save();render()},
+ wstart:()=>{startLesson(entryLesson());resumeLine()},
+ wclose:()=>{UI.dlg=null;render();resumeLine()},
  dclose:()=>{UI.dlg=null;render()},
  reset:()=>{UI.dlg={t:'reset'};render()},
  resetok:()=>{clearInterval(UI.timer);UI.timer=null;S=seed();UI.dlg=null;L=null;save();render();toast('Смена начата заново','ok')}
@@ -700,8 +700,16 @@ app.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&A[a.
 
 
 $('#side').innerHTML=`<h2>Откройте на телефоне</h2><div class="qr">${QR.svg(BASE,220)}</div><p><a href="../scada3d/" target="_blank" rel="noopener">SCADA</a><a href="../wms/" target="_blank" rel="noopener">WMS</a><a href="../" target="_blank" rel="noopener">ERP</a></p>`;
-if(cj()&&cj().stage==='run')run();
-if(!P.seen)UI.dlg={t:'welcome'};
+function entryLesson(){
+ const stage=J('ЗД-0101').stage;
+ if(stage==='new')return P.done.login?1:0;
+ if(['place','kit','ready'].includes(stage))return 1;
+ if(stage==='sgp')return 3;
+ if(stage==='closed')return P.done.sgp?4:3;
+ return 2;
+}
+function resumeLine(){if(J('ЗД-0101').stage==='run')run()}
+UI.dlg={t:'welcome'};
 render();
 }
 </script>
