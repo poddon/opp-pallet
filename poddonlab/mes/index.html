@@ -350,6 +350,7 @@ html,body{overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media(orientation:landscape) and (max-height:340px){.main>.h{display:inline-block;margin:0 10px 6px 0}.main>.h+.sub{display:inline;font-size:12px}}
 #stopAlert{background:#a62220;color:white;font:bold 16px/1.3 Arial,sans-serif;padding:9px 12px;text-align:center}
 @media(max-height:500px),(max-width:600px){#stopAlert{font-size:14px;padding:5px 8px}}
+button[data-lesson-lock]{opacity:.48;cursor:default}
 </style><script src="qr.js"></script>
 <script>
 {
@@ -461,7 +462,7 @@ function startLesson(li){
  }UI.dlg=null;UI.sheet=null;L={li,si:0};if(li===0||li===4)S.view='role';
  if(LESSONS[li].id!=='login'&&!S.role){S.role='op';log('Вход: оператор участка 10')}
  if(['kit','run','sgp'].includes(LESSONS[li].id)){S.job='ЗД-0101';S.view='job'}
- if(li===2)L.si=({run:1,stop:2,defect:job.made===37?4:6,done:8})[job.stage]||0;
+ if(li===2)L.si=({run:job.made>=61?7:job.made>=37?5:job.made>=24?3:1,stop:2,defect:job.made===37?4:6,done:8})[job.stage]||0;
  skipAhead();render()}
 
 /* ---------- логика MES ---------- */
@@ -655,14 +656,42 @@ $('#dlg').innerHTML=dlg();lockRecap();
 
 /* ---------- подсказки ---------- */
 let raf=0;const sched=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(hint)};
-const lessonCard=$('#hint');function hint(){const ring=$('#ring'),h=lessonCard;ring.hidden=true;app.querySelector('.lessonFocus')?.classList.remove('lessonFocus');
+const lessonCard=$('#hint');
+function lessonTarget(st){
+ if(st.t==='kit-list')return 'material-'+SPEC.find(([m])=>!cj()?.kit[m])?.[0];
+ if(st.t==='nav-role'&&S.view==='role')return 'master';
+ return st.t;
+}
+function allowedInLesson(button){
+ if(UI.dlg)return !!button.closest('#dlg');
+ if(!L)return true;
+ const st=LESSONS[L.li].steps[L.si],action=button.dataset.a;
+ if(lessonCard.contains(button))return action==='stop'||(action==='nexts'&&!!st.next);
+ if(st.next||st.t==='run-panel')return false;
+ if(action==='defect'&&button.dataset.v!=='bad')return false;
+ return !!button.closest('[data-t="'+lessonTarget(st)+'"]');
+}
+function syncControls(){
+ app.querySelectorAll('button[data-a]').forEach(button=>{
+  if(button.hasAttribute('data-lesson-lock')){
+   button.disabled=false;
+   button.removeAttribute('data-lesson-lock');
+  }
+  if(!button.disabled&&!allowedInLesson(button)){
+   button.disabled=true;
+   button.setAttribute('data-lesson-lock','');
+  }
+ });
+}
+function hint(){drawHint();syncControls()}
+function drawHint(){const ring=$('#ring'),h=lessonCard;ring.hidden=true;app.querySelector('.lessonFocus')?.classList.remove('lessonFocus');
  if(!L||UI.dlg){ring.hidden=h.hidden=true;delete h.dataset.anchor;hkey='';return}
  const les=LESSONS[L.li],st=les.steps[L.si];
- let t=st.t;if(t==='kit-list')t='material-'+SPEC.find(([m])=>!cj()?.kit[m])?.[0];if(t==='nav-role'&&S.view==='role')t='master';
+ const t=lessonTarget(st);
  let el=t?app.querySelector(`[data-t="${t}"]`):null;if(el&&!el.getClientRects().length)el=null;
  const key=L.li+':'+L.si+':'+L.more+':'+!!el+':'+!!UI.sheet;
  h.hidden=false;if(key!==hkey||!h.isConnected){hkey=key;
-  h.innerHTML=`<div><div class="hs">Урок ${L.li+1} / шаг ${L.si+1} из ${les.steps.length}</div><progress value="${L.si+1}" max="${les.steps.length}"></progress><p>${st.say}</p>${t&&!el?'<p class="lost">Нужное место сейчас не на экране — вернитесь к заданию или нажмите кнопку в меню разделов.</p>':''}<div class="ha">${st.next?`<button class="sbtn pri" data-a="nexts">${L.si===les.steps.length-1?'Завершить урок':'Далее'}</button>`:''}<button class="lnk" data-a="stop" style="font-size:13px;color:var(--mute)">Прервать урок</button></div></div>`}
+  h.innerHTML=`<div><div class="hs">Урок ${L.li+1} / шаг ${L.si+1} из ${les.steps.length}</div><progress value="${L.si+1}" max="${les.steps.length}"></progress><p>${st.say}</p>${t&&!el?'<p class="lost">Следуйте подсказке текущего шага.</p>':''}<div class="ha">${st.next?`<button class="sbtn pri" data-a="nexts">${L.si===les.steps.length-1?'Завершить урок':'Далее'}</button>`:''}<button class="lnk" data-a="stop" style="font-size:13px;color:var(--mute)">Прервать урок</button></div></div>`}
  const main=$('#main');if(el)el.classList.add('lessonFocus');
  const anchor=L.li+':'+L.si+':'+t;if(h.dataset.anchor!==anchor){h.dataset.anchor=anchor;h.scrollTop=0;if(el&&main.contains(el))el.scrollIntoView({block:el.offsetHeight>main.clientHeight?'start':'nearest',inline:'nearest'})}}
 
@@ -694,7 +723,7 @@ const A={
  reset:()=>{UI.dlg={t:'reset'};render()},
  resetok:()=>{clearInterval(UI.timer);UI.timer=null;S=seed();UI.dlg=null;L=null;save();render();toast('Смена начата заново','ok')}
 };
-app.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&A[a.dataset.a]){A[a.dataset.a](a.dataset.v,a,e)}});
+app.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&!a.disabled&&allowedInLesson(a)&&A[a.dataset.a]){A[a.dataset.a](a.dataset.v,a,e)}});
 
 
 
