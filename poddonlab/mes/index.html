@@ -95,7 +95,7 @@ button,input{font:inherit;color:inherit}
 <div class="wrap">
 <div class="app" id="app">
  <div style="grid-area:head"><header class="top"><div><b>Автозавод <i>MES</i></b><small>Управление производством</small></div><div class="who" id="who"></div></header>
- <div id="wheelAlert" role="alert" hidden>Линия 10 остановлена. На пост сборки не поступают колёса.</div></div>
+ <div id="stopAlert" role="alert" hidden></div></div>
  <main class="main" id="main"></main>
 
 <style>
@@ -348,8 +348,8 @@ html,body{overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .main .card{padding:5px}.main h3{margin:1px 0}
 }
 @media(orientation:landscape) and (max-height:340px){.main>.h{display:inline-block;margin:0 10px 6px 0}.main>.h+.sub{display:inline;font-size:12px}}
-#wheelAlert{background:#a62220;color:white;font:bold 16px/1.3 Arial,sans-serif;padding:9px 12px;text-align:center}
-@media(max-height:500px),(max-width:600px){#wheelAlert{font-size:14px;padding:5px 8px}}
+#stopAlert{background:#a62220;color:white;font:bold 16px/1.3 Arial,sans-serif;padding:9px 12px;text-align:center}
+@media(max-height:500px),(max-width:600px){#stopAlert{font-size:14px;padding:5px 8px}}
 </style><script src="qr.js"></script>
 <script>
 {
@@ -429,7 +429,7 @@ const LESSONS=[
 {id:'run',title:'Работа участка 10',desc:'простой, брак',recap:["Вы указали причину простоя и проверили брак. В отчёте годные автомобили учтены отдельно."],steps:[
  {t:'btn-run',say:'Нажмите <b>«Пуск участка»</b>.',on:'stage:run',skip:()=>stageAfter('ready')},
  {t:'run-panel',say:'Участок работает, время ускорено.',on:'stage:stop'},
- {t:'stop-panel',say:'Колёса не поступают на сборку. Выберите причину простоя и нажмите <b>«Квитировать»</b>.',on:'ack'},
+ {t:'stop-panel',get say(){return stopInfo(J('ЗД-0101')).message+' Выберите причину простоя и нажмите <b>«Квитировать и продолжить»</b>.'},on:'ack'},
  {t:'run-panel',say:'Работаем дальше.',on:'stage:defect'},
  {t:'defect-panel',say:'Дефект. Нажмите <b>«Брак»</b>.',on:'defect:bad'},
  {t:'run-panel',say:'Работаем дальше.',on:'stage:defect'},
@@ -512,9 +512,28 @@ function option(code){
 
 
 
+const stops=[
+ {label:'Нет подачи колёс',message:'На пост сборки не поступают колёса.'},
+ {label:'Нет двигателей',message:'На посту установки закончились двигатели.'},
+ {label:'Смена оснастки',message:'На сборочном посту меняют оснастку.'},
+ {label:'Ошибка затяжки',message:'Гайковёрт не достиг заданного момента затяжки.'}
+];
+let rotation=ls.get('auto-mes-stops-v1')||{left:[],last:S.jobs.some(j=>j.downs.length)?0:null};
+function nextStop(){
+ const pool=rotation.left.length?rotation.left:stops.map((_,i)=>i);
+ const choices=pool.filter(i=>i!==rotation.last);
+ const cause=choices[Math.floor(Math.random()*choices.length)];
+ rotation={left:pool.filter(i=>i!==cause),last:cause};
+ ls.set('auto-mes-stops-v1',rotation);
+ return cause;
+}
+function stopInfo(job){
+ const d=job.downs[job.downs.length-1];
+ return stops[d?.cause]||stops[0];
+}
 function tick(){const j=cj()||J('ЗД-0101');if(j.stage!=='run'){clearInterval(UI.timer);UI.timer=null;return}
  j.made++;j.good++;S.clock+=ACT;
- if(j.made===24){j.good--;j.made--;S.clock-=ACT;j.downs.push({at:hhmm(S.clock),min:DOWN,r:null});log('Линия 10 остановлена. Нет подачи колёс','e');setStage(j,'stop')}
+ if(j.made===24){j.good--;j.made--;S.clock-=ACT;UI.reason=null;j.downs.push({at:hhmm(S.clock),min:DOWN,r:null,cause:nextStop()});log('Линия 10 остановлена. '+stopInfo(j).message,'e');setStage(j,'stop')}
  else if(j.made===37||j.made===61){j.good--;j.defects.push({no:j.made,d:j.made===37?'Не горит задний фонарь':'Царапина на передней двери',x:j.made===37?'62%':'30%',y:j.made===37?'35%':'55%',r:null});log('Камера контроля: автомобиль № '+j.made+' — подозрение на дефект','e');setStage(j,'defect')}
  else if(j.good>=j.plan){log('План выполнен: годных '+j.good+', брак '+j.bad);setStage(j,'done')}
  if(j.stage!=='run'){clearInterval(UI.timer);UI.timer=null}
@@ -545,7 +564,7 @@ function vJob(){const j=cj();if(!j)return vJobs();const s=SN[j.stage],idx=ORDER.
  if(['run','stop','defect','done'].includes(j.stage)){const st=j.stage==='run'?['Работает','s-ok']:j.stage==='done'?['План выполнен','s-ok']:j.stage==='stop'?['Простой','s-bad']:['Контроль качества','s-bad'];
   body=`<div class="card" data-t="run-panel"><div class="lamp ${st[1]}" style="background:none"><span class="dot"></span>${st[0]}</div><div class="big"><b>${j.good}</b><span>/ ${j.plan}</span></div><p style="text-align:center;margin:0 0 10px;color:var(--mute)">годных, брак ${j.bad}</p><div class="bar"><i style="width:${Math.min(100,j.good/j.plan*100)}%"></i></div>
   <dl class="kv" style="margin-top:12px"><dt>Программа</dt><dd>Седан М-24</dd><dt>Цикл (норма / факт)</dt><dd>${CYCLE} / ${ACT} мин</dd><dt>Простои</dt><dd>${j.downs.reduce((s,d)=>s+d.min,0)} мин</dd></dl></div>`;
-  if(j.stage==='stop'){const r=UI.reason;body+=`<div class="card alert" data-t="stop-panel"><h3>Укажите причину простоя</h3><div class="opts">${['Нет подачи колёс','Нет двигателей','Смена оснастки','Ошибка затяжки'].map((x,i)=>`<button class="opt ${r===i?'on':''}" data-a="reason" data-v="${i}"><span class="dot" style="background:${r===i?'var(--acc)':'#c6ccd2'}"></span>${x}</button>`).join('')}</div><button class="btn stop" data-a="ack" ${r==null?'disabled':''}>Квитировать и продолжить</button></div>`}
+  if(j.stage==='stop'){const r=UI.reason;body+=`<div class="card alert" data-t="stop-panel"><h3>Укажите причину простоя</h3><div class="opts">${stops.map(({label:x},i)=>`<button class="opt ${r===i?'on':''}" data-a="reason" data-v="${i}"><span class="dot" style="background:${r===i?'var(--acc)':'#c6ccd2'}"></span>${x}</button>`).join('')}</div><button class="btn stop" data-a="ack" ${r==null?'disabled':''}>Квитировать и продолжить</button></div>`}
   if(j.stage==='defect'){const d=j.defects[j.defects.length-1];body+=`<div class="card alert warn" data-t="defect-panel"><h3>Камера контроля: автомобиль № ${d.no}</h3><svg class="photo" viewBox="0 0 360 142" role="img" aria-label="${d.d}"><rect width="360" height="142" fill="#d2dbe1"/><ellipse cx="180" cy="118" rx="162" ry="8" fill="#263544" opacity=".22"/><path d="M22 104V75L39 61 95 55 140 21H225L273 56 332 68 340 103Z" fill="#206899" stroke="#17384b" stroke-width="3"/><path d="M107 54L144 26H174V54ZM182 26H222L260 54H182Z" fill="#cfe8ee"/><path d="M102 57V99H251V58M178 57V99M155 66H169M233 66H246" stroke="#123b56" fill="none" stroke-width="2"/><path d="M24 76H49V86H24" fill="${d.no===37?'#481717':'#fa3939'}"/><path d="M308 72L334 76V84H315Z" fill="white"/>${[75,285].map(x=>`<circle cx="${x}" cy="101" r="24" fill="#202c35"/><circle cx="${x}" cy="101" r="13" fill="#a9bac5"/>`).join('')}${d.no===61?'<path d="M187 88l21-13 13 3 12-6" fill="none" stroke="#fff" stroke-width="3"/>':''}<circle cx="${d.no===37?37:210}" cy="80" r="${d.no===37?18:27}" fill="none" stroke="#e02e28" stroke-width="3"/></svg><p style="margin:0 0 10px"><b>${d.d}</b></p><div class="row2"><button class="btn stop" data-a="defect" data-v="bad">Брак</button><button class="btn" data-a="defect" data-v="ok">Годный</button></div></div>`}
   if(j.stage==='run')body+=``;
   if(j.stage==='done')body+=`<button class="btn pri" data-a="erp" data-t="btn-done">Оформить выпуск</button>`}
@@ -608,7 +627,12 @@ function lockRecap(){
 $('#sheet').addEventListener('scroll',schedSheet,true);
 function schedSheet(){sched()}
 function render(){
- $('#wheelAlert').hidden=J('ЗД-0101')?.stage!=='stop';
+ const banner=$('#stopAlert'),lineJob=J('ЗД-0101');
+ banner.hidden=lineJob.stage!=='stop';
+ if(!banner.hidden){
+  const msg='Линия 10 остановлена. '+stopInfo(lineJob).message;
+  if(banner.textContent!==msg)banner.textContent=msg;
+ }
  $('#who').innerHTML=S.role?`${S.role==='op'?'Оператор, участок 10':'Мастер смены'}<span class="clock">Смена 1, ${hhmm(S.clock)}</span>`:'<span class="clock">не выполнен вход</span>';
  const pane=$('#main');pane.innerHTML=view();
  const stage=S.view==='job'?cj()?.stage:'';
@@ -653,7 +677,10 @@ const A={
 
  run:()=>{const j=cj();log('Пуск участка 10: программа Седан М-24');setStage(j,'run');run();render();save()},
  reason:v=>{UI.reason=+v;render()},
- ack:()=>{if(UI.reason!==0)return toast('Линия остановилась из-за отсутствия подачи колёс','err');const j=cj(),d=j.downs[j.downs.length-1],r=['Нет подачи колёс','Нет двигателей','Смена оснастки','Ошибка затяжки'][UI.reason];d.r=r;S.clock+=DOWN;log('Простой '+DOWN+' мин: '+r+', квитировано');UI.reason=null;j.made++;j.good++;S.clock+=ACT;setStage(j,'run');fire('ack');run();render();save()},
+ ack:()=>{const j=cj();if(j?.stage!=='stop')return;
+  const d=j.downs[j.downs.length-1],info=stopInfo(j);
+  if(stops[UI.reason]!==info)return toast('Неверная причина. '+info.message,'err');
+  const r=info.label;d.r=r;S.clock+=DOWN;log('Простой '+DOWN+' мин: '+r+', квитировано');UI.reason=null;j.made++;j.good++;S.clock+=ACT;setStage(j,'run');fire('ack');run();render();save()},
  defect:v=>{if(L?.li===2&&v!=='bad')return toast('По заданию этот автомобиль нужно отнести к браку','err');const j=cj(),d=j.defects[j.defects.length-1];d.r=v;if(v==='bad'){j.bad++;log('Автомобиль № '+d.no+': брак — '+d.d,'e')}else{j.good++;log('Автомобиль № '+d.no+' признан годным')}fire('defect:'+v);if(j.good>=j.plan){setStage(j,'done')}else{setStage(j,'run');run()}render();save()},
  erp:()=>{const j=cj();toErp(j);setStage(j,'sgp');render();save()},
  st10:()=>{S.view='st10';render();fire('open:st10')},
