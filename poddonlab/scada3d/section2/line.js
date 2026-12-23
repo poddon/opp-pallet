@@ -1,6 +1,7 @@
 // Coordinates follow the Unity cell (metres, Y up). Only the viewer mirrors Z.
 export const home=[-3.98,2.52,2.8], pick=[-2.65,2.30,2.555];
 export const rack=[null,[8.75,1.2,5.27],[8.75,1.2,4.17]];
+export const travelTime=18, boardInterval=1.35;
 export const feedPath=[[2.05,-5.13],[2.17,-4.99],[2.10,-4.86],[1.93,-4.72],[1.77,-4.60],
  [1.77,-2.52],[1.25,-2],[1.83,-1.76],[2.05,-1.60],[2.16,-1.40],[2.15,-1.20],[2.05,-1.04],
  [1.38,-.34],[1.99,-.06],[2.21,.1],[2.31,.30],[2.31,1.955],[2.289,2.555]];
@@ -115,10 +116,12 @@ export class Line {
  feedStep(dt){
   if(this.pickReady)return;
   if(!this.inLine&&this.input===0){if(!this.carry&&this.tool===1)this.alarm('supply');return}
-  this.feed+=dt;
+  const start=this.batch===0?3.4:0;
+  this.feed+=dt*(this.feed>=start&&!this.inLine ? .5 : 1);
   const lift=this.batch===0?5:1.6;
   if(!this.inLine&&this.feed>=lift){this.input-=5;this.inLine=5}
-  if(this.inLine&&this.feed>=lift+4.4+(5-this.inLine)*.42)this.pickReady=true;
+  const arrival=lift+travelTime+(5-this.inLine)*boardInterval;
+  if(this.inLine&&this.feed>=arrival){this.feed=arrival;this.pickReady=true}
  }
  tick(dt){
   if(!this.running||this.blocked)return;

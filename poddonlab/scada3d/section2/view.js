@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {OrbitControls} from '../lib/OrbitControls.js';
-import {makeRobot} from './robot.js';
-import {clamp,lerp,feedPath,rack} from './line.js';
+import {makeRobot} from './robot.js?v=3';
+import {clamp,lerp,travelTime,boardInterval,feedPath,rack} from './line.js?v=3';
 
 const vec=([x,y,z])=>new T.Vector3(x,y,-z);
 const positions=(mesh,p)=>mesh.position.copy(vec(p));
@@ -22,11 +22,9 @@ async function model(name,parent){
    const x=xyz[i],y=xyz[i+1],z=xyz[i+2];
    if(x< -6.6||x>3.1||z< -2.72||z>9.6)continue;
    const r=rgb[i],g=rgb[i+1],b=rgb[i+2];
-   if(r>160&&g>140&&b<95)rgb.set([246,123,3],i);
-   else if(r===g&&g===b&&r>17&&r<159){
-    if(r>118&&y>1.08)continue;
-    rgb.set(r<50?[3,14,30]:[2,39,109],i);
-   }
+   const gray=Math.round(.25*r+.6*g+.15*b);
+   const steel=gray>185?160:gray<8?gray:Math.round(gray*.79);
+   rgb.set([steel,steel,steel],i);
   }
  }
  const ix=new Uint32Array(buf.slice(8+9*n));
@@ -77,7 +75,7 @@ export async function makeView(canvas,onPick){
  tasks.push(model('Carriage_1',cart).then(loaded),model('Tool_1',vac).then(o=>{
   o.position.set(0,.44,.5);loaded();
  }));
- const [robot]=await Promise.all([makeRobot(cart,cyl,{kuka:orange,steel:metal,dark}),...tasks]);
+ const [robot]=await Promise.all([makeRobot(cart,cyl,{kuka:white,steel:metal,dark}),...tasks]);
  robot.root.position.set(-3.98,1.036,-4.72);
  cart.traverse(o=>o.castShadow=false);
  cyl(.34,.34,.346,white,-3.98,.863,-4.72,cart,36);
@@ -121,7 +119,7 @@ export async function makeView(canvas,onPick){
  const beacon=new T.MeshBasicMaterial({color:0xffbe28});
  const lamp=cyl(.088,.088,.32,beacon,6.6,1.68,2.85,scene);
  const feeder=group(),lift=group();
- for(const x of [-5,-3.4,-1.9,-.3])box([.145,.09,.86],[x,-.045,0],yellow,lift);
+ for(const x of [-5,-3.4,-1.9,-.3])box([.145,.09,.86],[x,-.045,0],metal,lift);
  box([5.1,.12,.12],[-2.65,-.1,-.38],metal,lift);
  box([1.55,.93,2.5],[0,.72,-.2],blue,feeder);
  box([1.52,.52,.42],[0,1.28,-1.15],white,feeder);
@@ -194,9 +192,9 @@ export async function makeView(canvas,onPick){
     bar(0,[-5.35+k*.9,y+level*.047-.0125,z],.04,.025,5*(w+.005));
   }
   for(let j=0;j<s.inLine;j++){
-   const a=t-1.6-(5-s.inLine+j)*.42;
-   const [Y,Z]=path(a/4.4);
-   bar(j%2,[-2.65,Y+.26*(1-clamp(a/.3)),Z+Math.min(0,a/.42)*(w+.005)],6,.022,w);
+   const a=t-1.6-(5-s.inLine+j)*boardInterval;
+   const [Y,Z]=path(a/travelTime);
+   bar(j%2,[-2.65,Y+.26*(1-clamp(a/.3)),Z+Math.min(0,a/boardInterval)*(w+.005)],6,.022,w);
   }
   for(const b of bars)b.instanceMatrix.needsUpdate=true;
  }
@@ -230,7 +228,7 @@ export async function makeView(canvas,onPick){
   }
   render.render(scene,camera);
  }
- let cam='all',anim,dirty=true,last='',following=false;
+ let cam='auto',anim,dirty=true,last='',following=false;
  // Each fly-through pans between two subjects and arcs around the moving focus.
  const flights={
   orbit:[36,t=>[[0,1,0],23,16,2*Math.PI*t+.8]],
@@ -245,7 +243,30 @@ export async function makeView(canvas,onPick){
   stack:[[12.2,7.2,-1.7],[5.3,1.1,4.6]],
   robot:[[4.5,3.8,5.3],[0,2.1,3.9]]
  };
+ // Automatic framing follows the workpiece, then gives priority to the gripper.
+ function automatic(s){
+  const [x,y,z]=s.tcp;
+  if(s.faults.curtain)return cams.all;
+  if(s.faults.supply)return cams.feed;
+  if(!s.active)return cams.all;
+  if(s.tool!==1||s.strips||x>7.5||s.faults.strips){
+   return [[13,7.3,1.3],[.42*x+3.75,1.6,.48*z+2.55]];
+  }
+  if(s.carry||x>-.5||s.pickReady||s.phase==='Вакуумный захват'){
+   const mid=.5*(x+s.e1-3.98);
+   return [[mid+6.6,6.1,9.3],[mid,1.9,z*.6+1.6]];
+  }
+  const elapsed=s.feed-(s.batch?1.6:5);
+  const front=s.inLine?path((elapsed-(5-s.inLine)*boardInterval)/travelTime)[1]:
+   (s.batch?-6.5:-11.1+4.6*clamp(s.feed/3.4));
+  const approach=clamp((front+.8)/3.35);
+  return [[6.2,6.4,front-3.2+9*approach],[-2.65,1.65+.54*approach,front+.7]];
+ }
  function target(k,s,now){
+  if(k==='auto'){
+   const [p,q]=automatic(s).map(vec);
+   return [p.sub(q).multiplyScalar(Math.max(1,1.14/camera.aspect)).add(q),q];
+  }
   if(flights[k]){
    const [duration,pose]=flights[k];
    const [center,r,h,a]=pose(Math.max(0,now-flightStart)/(1000*duration));
@@ -275,7 +296,7 @@ export async function makeView(canvas,onPick){
  function resize(){
   const {clientWidth:w,clientHeight:h}=canvas;
   camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();render.setSize(w,h,false);backdrop.setSize(canvas.width,canvas.height);refresh=true;
-  if(cam==='all')change('all',true);dirty=true;
+  if(cam==='all'||cam==='auto')change(cam,true);dirty=true;
  }
  new ResizeObserver(resize).observe(canvas);resize();
  controls.addEventListener('change',()=>{dirty=true;refresh=true});
@@ -294,7 +315,9 @@ export async function makeView(canvas,onPick){
   const name=Math.abs(x-(current.e1-3.98))<1.6&&z< -2.35&&z> -6?'robot':x>1&&z< -1.7?'stack':'feed';
   change(name);onPick(name);
  });
+ let prev=0;
  function draw(s,now){
+  const dt=Math.min(.14,Math.max(0,(now-prev)/1000));prev=now;
   current=s;
   const key=[...s.tcp,s.tool,s.width,s.feed,s.input,s.total,s.left,s.inLine,s.strips,s.running,s.barriers,s.blocked,s.turn,s.carry].join(',');
   if(last!==key){
@@ -316,6 +339,12 @@ export async function makeView(canvas,onPick){
   }else if(flights[cam]){
    const [p,q]=target(cam,s,now);
    camera.position.copy(p);controls.target.copy(q);
+  }else if(cam==='auto'){
+   const [p,q]=target(cam,s,now);
+   const ease=1-Math.exp(-3.1*dt);
+   if(camera.position.distanceToSquared(p)>.000001||controls.target.distanceToSquared(q)>.000001){
+    camera.position.lerp(p,ease);controls.target.lerp(q,ease);
+   }
   }else if(following){
    const shift=s.e1-3.98-controls.target.x;
    camera.position.x+=shift;controls.target.x+=shift;

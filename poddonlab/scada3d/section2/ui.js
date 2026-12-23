@@ -1,10 +1,10 @@
-import {Line,faults,home,lerp} from './line.js';
-import {makeView} from './view.js?v=2';
+import {Line,faults,home,lerp} from './line.js?v=3';
+import {makeView} from './view.js?v=3';
 
 const $=q=>document.querySelector(q);
 const panel=$('#sb');
 const view=await makeView($('#cv'),name=>openTab(name==='robot'?'rb':'cart'));
-let s=new Line(),tab='ov',speed=4,step=0,sub=0,check=null,started=0,notice='';
+let s=new Line(),tab='ov',speed=2,step=0,sub=0,check=null,started=0,notice='';
 const titles={ov:'Обзор',al:'Аварии',cart:'Технология',rb:'Робот'};
 const guide=[
  ['ЩСР · ввод питания','Открыть шкаф','Включить QF1','Закрыть шкаф'],
@@ -63,7 +63,7 @@ function nextStep(){
  if(sub>=guide[step-1].length-1||step===15){
   s.record('Шаг '+step+' · '+guide[step-1][0]);
   step++;sub=0;
-  if(step===16){step=0;started=Date.now();s.start();s.record('Запуск пройден · 15 из 15');view.change('all')}
+  if(step===16){step=0;started=Date.now();s.start();s.record('Запуск пройден · 15 из 15');view.change('auto')}
   else if(cams[step])view.change(cams[step]);
  }
  openTab('ov');

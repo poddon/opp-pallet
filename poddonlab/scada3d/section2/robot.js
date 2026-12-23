@@ -24,7 +24,8 @@ for(const p of KR.man.parts){
  if(p.group.startsWith("tool:")) continue;const q=new Int16Array(KR.buf,p.vo,p.vn*3),pos=new Float32Array(p.vn*3);
  let g=(GRP[p.group]||'j1');if(p.id==='FlangeA6')g='g6';if(p.id==='WristA4')g='seat';if(p.id==='WristA5')g='g5';const o=OFF[g]||[0,0,0];
  for(let k=0;k<p.vn;k++){pos[k*3]=q[k*3]*KR.man.scale-o[0];pos[k*3+1]=q[k*3+1]*KR.man.scale-o[1];pos[k*3+2]=q[k*3+2]*KR.man.scale-o[2]}
- const idx=new Uint16Array(KR.buf,p.io,p.in);const c=new THREE.Color().setRGB(...p.color,THREE.SRGBColorSpace);const orange=p.color[0]>.8&&p.color[1]<.5;
+ const idx=new Uint16Array(KR.buf,p.io,p.in);const c=new THREE.Color().setRGB(...p.color,THREE.SRGBColorSpace);const orange=p.color[0]>.8&&p.color[1]<.6;
+ if(orange)c.setHex(0xfafafa);
  let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setIndex(new THREE.BufferAttribute(idx,1));geo=toCreasedNormals(geo,Math.PI/5);
  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:orange?.42:.5,metalness:orange?.05:.3}));m.castShadow=m.receiveShadow=true;m.userData.part=p.id;
  ({base:R.base,j1:R.w1,g2:R.g2,g3:R.g3,seat:R.wristSeat,g5:R.g5,g6:R.g6})[g].add(m)}
