@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {OrbitControls} from '../lib/OrbitControls.js';
 import {makeRobot} from './robot.js?v=4';
-import {clamp,lerp,travelTime,boardInterval,feedPath,rack} from './line.js?v=3';
+import {clamp,lerp,travelTime,boardInterval,feedPath,rack} from './line.js?v=5';
 
 const vec=([x,y,z])=>new T.Vector3(x,y,-z);
 const positions=(mesh,p)=>mesh.position.copy(vec(p));
@@ -121,10 +121,58 @@ export async function makeView(canvas,onPick){
  const feeder=group(),lift=group();
  for(const x of [-5,-3.4,-1.9,-.3])box([.145,.09,.86],[x,-.045,0],metal,lift);
  box([5.1,.12,.12],[-2.65,-.1,-.38],metal,lift);
- box([1.55,.93,2.5],[0,.72,-.2],blue,feeder);
+ box([1.55,.52,2.5],[0,.515,-.2],blue,feeder);
+ box([1.55,.46,.74],[0,1,-1.08],blue,feeder);
+ box([.55,.33,.51],[0,.94,-.44],dark,feeder);
  box([1.52,.52,.42],[0,1.28,-1.15],white,feeder);
  box([1.48,.14,1.65],[0,2.3,-.24],dark,feeder);
- box([1.15,.52,.15],[0,1.4,-.54],dark,feeder);
+ box([.53,.61,.11],[0,1.4,-.72],dark,feeder);
+ // PalletVR Driver_Rzai. Unity +Z faces the forks, Three.js uses -Z.
+ const driver=group(feeder);driver.name='Игорь Рзай';
+ const suit=mat(0x34363b),trim=mat(0xb9bec3),pants=mat(0x292b31),skin=mat(0xcd9a7d),boot=mat(0x171719);
+ const part=(size,p,m)=>box(size,p,m,driver);
+ const ball=(size,p,m)=>{
+  const o=new T.Mesh(new T.SphereGeometry(.5,40,28),m);
+  positions(o,p);o.scale.set(...size);driver.add(o);return o;
+ };
+ const limb=(from,to,r,m)=>{
+  const a=vec(from),b=vec(to),axis=b.clone().sub(a);
+  const o=new T.Mesh(new T.CapsuleGeometry(r,Math.max(.01,axis.length()-r),5,14),m);
+  o.position.lerpVectors(a,b,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());driver.add(o);
+ };
+ part([.44,.58,.27],[0,1.5,-.5],suit);
+ part([.18,.44,.008],[.12,1.56,-.36],trim);
+ part([.009,.5,.006],[.025,1.55,-.36],trim);
+ part([.24,.07,.24],[0,1.8,-.48],suit);
+ ball([.126,.169,.13],[0,1.86,-.5],skin);
+ const badge=document.createElement('canvas');badge.width=384;badge.height=144;
+ const ctx=badge.getContext('2d');ctx.fillStyle='#111';ctx.fillRect(0,0,384,144);
+ ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 54px Arial';ctx.fillText('РЗАЙ И.Н.',192,59);
+ ctx.font='bold 30px Arial';ctx.fillText('СТ. СПЕЦИАЛИСТ',192,116);
+ const patch=new T.Mesh(new T.PlaneGeometry(.17,.067),new T.MeshBasicMaterial({map:new T.CanvasTexture(badge)}));
+ patch.rotation.y=Math.PI;positions(patch,[-.105,1.65,-.36]);driver.add(patch);
+ const wheel=new T.Mesh(new T.TorusGeometry(.155,.016,10,36),boot);
+ positions(wheel,[0,1.35,.04]);wheel.rotation.x=1.04;driver.add(wheel);
+ limb([0,1.35,.04],[0,.79,.34],.035,dark);
+ for(const side of [-1,1]){
+  const x=side*.12;
+  limb([x,1.2,-.53],[x,1.2,-.035],.083,pants);
+  limb([x,1.2,-.035],[x,.83,.07],.065,pants);
+  part([.135,.105,.25],[x,.83,.11],boot);
+  const elbow=[side*.285,1.445,-.3],hand=[side*.15,1.35,.04];
+  limb([side*.214,1.72,-.49],elbow,.079,side>0?trim:suit);
+  limb(elbow,[side*.171,1.36,-.016],.057,suit);ball([.1,.089,.115],hand,skin);
+  ball([.03,.055,.04],[side*.1,2,-.5],skin);
+ }
+ const face=await new T.TextureLoader().loadAsync('section2/driver.webp');
+ face.colorSpace=T.SRGBColorSpace;
+ const head=ball([.2,.25,.23],[0,2,-.49],mat(0xffffff,{map:face}));
+ const {position,uv}=head.geometry.attributes;
+ for(let i=0;i<position.count;i++){
+  if(position.getZ(i)<0)uv.setXY(i,.5-position.getX(i),.5+position.getY(i));
+  else uv.setXY(i,.5,.97);
+ }
+ head.rotation.y=.18;
  for(const s of [-1,1]){
   for(const z of [-.98,.56]){
    box([.075,1.1,.075],[s*.65,1.74,z],dark,feeder);
@@ -249,6 +297,13 @@ export async function makeView(canvas,onPick){
   if(s.faults.curtain)return cams.all;
   if(s.faults.supply)return cams.feed;
   if(!s.active)return cams.all;
+  if(!s.batch&&s.feed<2.2){
+   const f=s.feed, z=-12.67+2.5*clamp(f/1.5);
+   const wide=clamp((f-.72)/.85),exit=clamp((f-1.6)/.6);
+   const eye=[-4.1-3.5*wide,1.92+1.6*wide,z+.48+2.4*wide];
+   const aim=[-2.65,1.76-.29*wide,z-.39+1.35*wide];
+   return [lerp(eye,[-10,6,-5],exit),lerp(aim,[-2.65,1.5,-7],exit)];
+  }
   if(s.tool!==1||s.strips||x>7.5||s.faults.strips){
    return [[13,7.3,1.3],[.42*x+3.75,1.6,.48*z+2.55]];
   }
@@ -259,6 +314,10 @@ export async function makeView(canvas,onPick){
   const elapsed=s.feed-(s.batch?1.6:5);
   const front=s.inLine?path((elapsed-(5-s.inLine)*boardInterval)/travelTime)[1]:
    (s.batch?-6.5:-11.1+4.6*clamp(s.feed/3.4));
+  if(!s.batch&&front< -1.5){
+   const u=clamp((front+5)/3.5);
+   return [[-10+16.2*u,6+.4*u+6*Math.sin(Math.PI*u),-5+.3*u],[-2.65,1.5+.15*u,front+.7]];
+  }
   const approach=clamp((front+.8)/3.35);
   return [[6.2,6.4,front-3.2+9*approach],[-2.65,1.65+.54*approach,front+.7]];
  }
@@ -341,7 +400,7 @@ export async function makeView(canvas,onPick){
    camera.position.copy(p);controls.target.copy(q);
   }else if(cam==='auto'){
    const [p,q]=target(cam,s,now);
-   const ease=1-Math.exp(-3.1*dt);
+   const ease=1-Math.exp(-(!s.batch&&s.feed<1.65?5:3.1)*dt);
    if(camera.position.distanceToSquared(p)>.000001||controls.target.distanceToSquared(q)>.000001){
     camera.position.lerp(p,ease);controls.target.lerp(q,ease);
    }

@@ -123,10 +123,11 @@ export class Line {
   const arrival=lift+travelTime+(5-this.inLine)*boardInterval;
   if(this.inLine&&this.feed>=arrival){this.feed=arrival;this.pickReady=true}
  }
- tick(dt){
+ tick(dt,speed=1){
   if(!this.running||this.blocked)return;
   this.time+=dt;
-  this.feedStep(dt);
+  // Keep the incoming truck visible for at least six seconds at fast playback.
+  this.feedStep(!this.batch&&this.feed<1.65 ? dt/(4*speed) : dt);
   if(!this.running)return;
   if(!this.queue.length)this.plan();
   const step=this.queue[0];

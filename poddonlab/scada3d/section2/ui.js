@@ -1,5 +1,5 @@
-import {Line,faults,home,lerp} from './line.js?v=3';
-import {makeView} from './view.js?v=4';
+import {Line,faults,home,lerp} from './line.js?v=5';
+import {makeView} from './view.js?v=5';
 
 const $=q=>document.querySelector(q);
 const panel=$('#sb');
@@ -136,7 +136,7 @@ function update(){
  set('clk',new Date().toLocaleTimeString('ru-RU'));
  set('state',s.blocked?'Блокировка':s.running?'Работа':s.active?'Остановлено':'Готов к пуску');
  if($('#state'))$('#state').className='state '+(s.blocked?'al':s.running?'run':s.active?'wr':'');
- set('phase',s.blocked?'Ожидание сброса':s.phase);
+ set('phase',s.blocked?'Ожидание сброса':s.active&&!s.batch&&s.feed<1.65?'Завоз · Игорь Рзай':s.phase);
  set('qty',s.done+' шт.');set('tool',tool());set('e1',s.e1.toFixed(2)+' м');
  set('vac',s.carry&&s.faults.vacuum!=='active'?'Есть':'Нет');set('held',s.strips);
  set('conv',s.inLine);set('sensor',s.pickReady?'Да':'Нет');set('stacked',s.total);set('packs',s.packs);
@@ -209,7 +209,7 @@ function frame(now){
   if(check.t===1){check=null;s.tcp=home.slice();nextStep()}
  }else if(s.running){
   let t=dt*speed;
-  while(t>0&&s.running){s.tick(Math.min(t,.04));t-=.04}
+  while(t>0&&s.running){s.tick(Math.min(t,.04),speed);t-=.04}
   if(!s.running)openTab('al');
  }
  view.draw(s,now);
