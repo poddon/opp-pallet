@@ -18,7 +18,11 @@ button{font:inherit;color:inherit}
 @media (max-width:860px){body{grid-template-columns:100%;grid-template-rows:52vh minmax(0,1fr)}}
 
 </style>
-</head>
+<style>
+#cams{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+#cams button{padding:0 7px;min-height:31px}
+@media(max-width:860px),(max-height:600px){#cams button{font-size:11px;padding:0 2px}}
+</style></head>
 <body>
 <style>
 .view{position:relative;min-height:0;overflow:hidden;background:#c9ced3}
@@ -51,7 +55,7 @@ button{font:inherit;color:inherit}
  <canvas id="cv" aria-label="3D-модель участка"></canvas>
  <div class="load" id="load">Загрузка участка 2…</div>
  <div class="bar"><div class="ttl"><b>ОПП · Участок 2</b></div>
- <div class="cams" id="cams"><button data-cam="all" class="on">Общий</button><button data-cam="robot">Робот</button><button data-cam="feed">Подача</button><button data-cam="stack">Тары</button></div></div>
+ <div class="cams" id="cams"><button data-cam="all" class="on">Общий</button><button data-cam="robot">Робот</button><button data-cam="feed">Подача</button><button data-cam="stack">Тары</button><button data-cam="orbit">Облёт</button><button data-cam="line">Вдоль линии</button><button data-cam="rail">Трек E1</button><button data-cam="aerial">Сверху</button></div></div>
  <div class="tip" id="tip" hidden></div>
  <div class="hint">Вращение — перетаскивание, масштаб — колесо или щипок, нажмите на узел для осмотра</div>
 </section>
@@ -186,7 +190,7 @@ button{font:inherit;color:inherit}
 </script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <script type="module">
-import('./section2/ui.js').catch(e=>{
+import('./section2/ui.js?v=2').catch(e=>{
  console.error(e);
  document.querySelector('#load').innerHTML='Не удалось загрузить модель. Проверьте WebGL и соединение. <a href="">Повторить</a>';
 });

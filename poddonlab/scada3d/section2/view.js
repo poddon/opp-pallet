@@ -16,6 +16,19 @@ async function model(name,parent){
  if(8+9*n+4*m!==buf.byteLength)throw Error('Размер модели '+name);
  const xyz=Float32Array.from(new Int16Array(buf,8,n*3),v=>v/2000);
  const rgb=Uint8Array.from(new Uint8Array(buf,8+n*6,n*3),v=>Math.round((v/255)**2.2*255));
+ // Refinish the destacker only, retaining the metal rails and hardware.
+ if(name.startsWith('_')){
+  for(let i=0;i<xyz.length;i+=3){
+   const x=xyz[i],y=xyz[i+1],z=xyz[i+2];
+   if(x< -6.6||x>3.1||z< -2.72||z>9.6)continue;
+   const r=rgb[i],g=rgb[i+1],b=rgb[i+2];
+   if(r>160&&g>140&&b<95)rgb.set([246,123,3],i);
+   else if(r===g&&g===b&&r>17&&r<159){
+    if(r>118&&y>1.08)continue;
+    rgb.set(r<50?[3,14,30]:[2,39,109],i);
+   }
+  }
+ }
  const ix=new Uint32Array(buf.slice(8+9*n));
  for(let i=1;i<m;i++)ix[i]+=ix[i-1];
  const g=new T.BufferGeometry();
@@ -108,7 +121,7 @@ export async function makeView(canvas,onPick){
  const beacon=new T.MeshBasicMaterial({color:0xffbe28});
  const lamp=cyl(.088,.088,.32,beacon,6.6,1.68,2.85,scene);
  const feeder=group(),lift=group();
- for(const x of [-5,-3.4,-1.9,-.3])box([.145,.09,.86],[x,-.045,0],dark,lift);
+ for(const x of [-5,-3.4,-1.9,-.3])box([.145,.09,.86],[x,-.045,0],yellow,lift);
  box([5.1,.12,.12],[-2.65,-.1,-.38],metal,lift);
  box([1.55,.93,2.5],[0,.72,-.2],blue,feeder);
  box([1.52,.52,.42],[0,1.28,-1.15],white,feeder);
@@ -218,13 +231,27 @@ export async function makeView(canvas,onPick){
   render.render(scene,camera);
  }
  let cam='all',anim,dirty=true,last='',following=false;
+ // Each fly-through pans between two subjects and arcs around the moving focus.
+ const flights={
+  orbit:[36,t=>[[0,1,0],23,16,2*Math.PI*t+.8]],
+  line:[22,t=>{const a=t*Math.PI;return [[-2.65,1.52,-3.3-5.7*Math.cos(a)],7.6,4.4+1.6*Math.sin(a),1.0+.95*Math.sin(a)]}],
+  rail:[20,t=>[[1.6-5.5*Math.cos(t*Math.PI),1.8,4.35],6.9,3.8,Math.PI+.62*Math.sin(Math.PI*t)]],
+  aerial:[30,t=>[[-1,1,-.4-4*Math.cos(Math.PI*t)],3.8,21,Math.PI*2*t]]
+ };
+ let flightStart=0;
  const cams={
   all:[[19.3,18.3,-20.3],[-.4,1,-.38]],
   feed:[[7.2,8.5,-11.2],[-2.65,1.45,-5.1]],
   stack:[[12.2,7.2,-1.7],[5.3,1.1,4.6]],
   robot:[[4.5,3.8,5.3],[0,2.1,3.9]]
  };
- function target(k,s){
+ function target(k,s,now){
+  if(flights[k]){
+   const [duration,pose]=flights[k];
+   const [center,r,h,a]=pose(Math.max(0,now-flightStart)/(1000*duration));
+   const aim=vec(center);
+   return [new T.Vector3(r*Math.sin(a),h,r*Math.cos(a)).multiplyScalar(Math.max(1,1.13/camera.aspect)).add(aim),aim];
+  }
   const [offset,aim]=cams[k].map(vec);
   if(k==='robot'){
    aim.x=s.e1-3.98;offset.add(aim);
@@ -235,6 +262,12 @@ export async function makeView(canvas,onPick){
  }
  let current;
  function change(k,now=false){
+  if(flights[k]&&cam===k){
+   cam=null;anim=null;
+   document.querySelectorAll('[data-cam]').forEach(e=>e.classList.remove('on'));
+   return;
+  }
+  flightStart=performance.now()+1450;
   cam=k;following=k==='robot';dirty=true;
   document.querySelectorAll('[data-cam]').forEach(e=>e.classList.toggle('on',e.dataset.cam===k));
   anim={pos:camera.position.clone(),focus:controls.target.clone(),start:performance.now()-(now?800:0)};
@@ -275,10 +308,14 @@ export async function makeView(canvas,onPick){
    product(s);
   }
   if(anim){
-   const t=clamp((now-anim.start)/650),u=t*t*(3-2*t);
-   const [p,q]=target(cam,s);
+   const t=clamp((now-anim.start)/(flights[cam]?1450:650)),u=t*t*(3-2*t);
+   const [p,q]=target(cam,s,now);
    camera.position.lerpVectors(anim.pos,p,u);controls.target.lerpVectors(anim.focus,q,u);
+   if(flights[cam])camera.position.y+=4*Math.sin(Math.PI*u);
    if(t===1)anim=null;
+  }else if(flights[cam]){
+   const [p,q]=target(cam,s,now);
+   camera.position.copy(p);controls.target.copy(q);
   }else if(following){
    const shift=s.e1-3.98-controls.target.x;
    camera.position.x+=shift;controls.target.x+=shift;
