@@ -1,5 +1,5 @@
 import {Line,faults,home,lerp} from './line.js?v=3';
-import {makeView} from './view.js?v=3';
+import {makeView} from './view.js?v=4';
 
 const $=q=>document.querySelector(q);
 const panel=$('#sb');

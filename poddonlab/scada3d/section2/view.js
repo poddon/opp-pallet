@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {OrbitControls} from '../lib/OrbitControls.js';
-import {makeRobot} from './robot.js?v=3';
+import {makeRobot} from './robot.js?v=4';
 import {clamp,lerp,travelTime,boardInterval,feedPath,rack} from './line.js?v=3';
 
 const vec=([x,y,z])=>new T.Vector3(x,y,-z);
