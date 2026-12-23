@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f2328">
-<title>SCADA</title>
+<title>SCADA · Участок 10</title>
 <style>
 /* VOICE: диспетчерский пост участка: реальный цех в 3D и строгая HMI-панель рядом
    IDEA: роботизированная ячейка участка 10 ОПП — KUKA KR 120, кондуктор, тары, рольганг, ограждение, световая завеса
@@ -86,7 +86,7 @@ button{font:inherit;color:inherit}
  <div id="rotateNote" role="status" hidden></div>
  <canvas id="cv" aria-label="3D-модель участка"></canvas>
  <div class="load" id="load">Загрузка…</div>
- <div class="bar"><div class="ttl"><b>SCADA</b></div>
+ <div class="bar"><div class="ttl"><b>SCADA · 10</b></div>
  <div class="cams" id="cams"><button data-cam="all" class="on">Общий</button><button data-cam="robot">Робот</button><button data-cam="conv">Рольганг</button><button data-cam="post">Пост HMI</button></div></div>
  <div class="tip" id="tip" hidden></div>
  <div class="hint">Вращение — перетаскивание, масштаб — колесо или щипок, нажмите на оборудование</div>
@@ -170,7 +170,7 @@ button{font:inherit;color:inherit}
 }
 </style>
 <aside class="hmi" aria-label="HMI-панель">
- <div class="bez"><div class="brand"><a id="mode" style="color:inherit" href="?game=1">Играть</a><span id="points"></span><span id="clk"></span></div>
+ <div class="bez"><div class="brand"><a id="mode" style="color:inherit" href="?game=1">Играть</a><a style="color:#fff;font-weight:700;padding:5px 8px;background:#22588c;border-radius:5px;text-decoration:none" href="section2.html">Участок 2 →</a><span id="points"></span><span id="clk"></span></div>
   <div class="scr"><div class="sh"><b id="hh">Обзор</b><span id="hm">AUT EXT · Оператор</span></div><div class="sb" id="sb"></div>
   <div class="sk" id="sk"><button data-tab="ov" class="on">Обзор</button><button data-tab="al">Аварии<span class="cnt" id="cnt" hidden></span></button><button data-tab="cart">Тары</button><button data-tab="rb">Робот</button></div></div></div>
  <div class="keys"><button class="key k-go" data-k="start"><i></i>Пуск</button><button class="key k-st" data-k="stop"><i></i>Стоп</button><button class="key k-ack" id="kack" data-k="ack"><i></i>Квитирование</button><button class="key k-es" id="kes" data-k="es"><i></i>Аварийный стоп</button></div>

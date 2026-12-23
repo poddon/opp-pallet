@@ -63,7 +63,7 @@ button{font:inherit;color:inherit}
 </style>
 <div class="wrap">
 <div class="app" id="app">
- <header class="top"><div><b>Участок 10 · SCADA</b><small>Сборка европоддонов · KUKA KR 120</small></div><div class="stat"><span class="lamp" id="lamp"><i></i><span></span></span><button class="ack" id="ackb" data-a="ack" data-t="btn-ack">Квит.</button></div></header>
+ <header class="top"><div><b>Участок 10 · SCADA</b> <a style="color:inherit;font-weight:bold" href="../scada3d/section2.html">№2 →</a><small>Сборка европоддонов · KUKA KR 120</small></div><div class="stat"><span class="lamp" id="lamp"><i></i><span></span></span><button class="ack" id="ackb" data-a="ack" data-t="btn-ack">Квит.</button></div></header>
  <main class="main" id="main"></main>
 
 <style>
@@ -246,7 +246,7 @@ function fp(id){const o=OPS[S.op];const T={
  conv:['Рольганг выдачи',`<dl class="kv"><dt>Скорость</dt><dd>0,25 м/с</dd><dt>Фотодатчик на выходе</dt><dd>${S.pal>=0?'поддон':'свободно'}</dd><dt>AMR-10</dt><dd>ожидает</dd></dl>`]}[id];
  return`<div class="sheet" data-a="fpclose"><div class="sh" data-stop="1" data-t="fp"><h2>${T[0]}<button class="x" data-a="fpclose" data-t="fp-close" aria-label="Закрыть">×</button></h2>${T[1]}</div></div>`}
 function dlg(){const d=UI.dlg;if(!d)return'';
- if(d.t==='welcome')return`<div class="dlg"><div class="card"><svg><use href="#cat"/></svg><h2>SCADA участка 10</h2><p>Мнемосхема, аварии и тренды роботизированной сборки поддонов.</p><div class="ctl" style="margin-top:10px"><button class="btn go" data-a="lesson" data-v="0">Начать урок</button><button class="btn" data-a="dclose">Сам</button></div></div></div>`;
+ if(d.t==='welcome')return`<div class="dlg"><div class="card"><svg><use href="#cat"/></svg><h2>SCADA участка 10</h2><p>Мнемосхема, аварии и тренды роботизированной сборки поддонов.</p><div class="ctl" style="margin-top:10px"><button class="btn go" data-a="lesson" data-v="0">Начать урок</button><button class="btn" data-a="dclose">Сам</button></div><a class="btn" style="display:grid;place-items:center;text-align:center;margin-top:8px;text-decoration:none;color:#214c73;padding:6px" href="../scada3d/section2.html">Участок 2 · Расштабелирование в 3D</a></div></div>`;
  if(d.t==='done'){const l=LESSONS[d.li],nx=LESSONS[d.li+1];return`<div class="dlg"><div class="card"><svg><use href="#cat"/></svg><h2>Урок пройден</h2><ul>${l.recap.map(x=>`<li>${x}</li>`).join('')}</ul><div class="ctl">${nx?`<button class="btn go" data-a="lesson" data-v="${d.li+1}">Дальше</button>`:''}<button class="btn" data-a="dclose">Закрыть</button></div></div></div>`}
  return''}
 function toast(t){UI.dlg=null;const h=document.createElement('div');h.textContent=t;h.style.cssText='position:absolute;left:12px;right:12px;bottom:calc(var(--nav) + 16px);z-index:90;background:#8f1f1f;color:#fff;padding:11px 13px;border-radius:10px;font-size:14.5px';app.appendChild(h);setTimeout(()=>h.remove(),3000)}
@@ -307,7 +307,7 @@ const A={
 };
 app.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&A[a.dataset.a])A[a.dataset.a](a.dataset.v,a,e)});
 addEventListener('resize',()=>{sched();if(S.view==='tr')drawTr()});$('#main').addEventListener('scroll',sched);
-$('#side').innerHTML=`<h2>Откройте на телефоне</h2><div class="qr">${QR.svg(BASE,210)}</div><p><a href="../scada3d/">3D-версия</a> · <a href="../mes/">MES</a> · <a href="../wms/">WMS</a> · <a href="../">ERP</a></p>`;
+$('#side').innerHTML=`<h2>Откройте на телефоне</h2><div class="qr">${QR.svg(BASE,210)}</div><p><a href="../scada3d/">3D · Участок 10</a> · <a href="../scada3d/section2.html">Участок 2</a> · <a href="../mes/">MES</a> · <a href="../wms/">WMS</a> · <a href="../">ERP</a></p>`;
 for(let i=0;i<30;i++){S.p=6.2+(Math.random()-.5)*.03;sample()}
 if(!P.seen)UI.dlg={t:'welcome'};
 draw();requestAnimationFrame(loop);

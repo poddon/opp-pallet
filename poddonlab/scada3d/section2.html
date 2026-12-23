@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f2328">
+<title>Участок 2 · SCADA ОПП</title>
+<style>
+
+:root{color-scheme:light;--p1:#d32f2f;--p2:#e5533d;--p3:#e0a100;--p4:#3a78c9;--ok:#2e8b57}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:#1f2328;color:#1d2125;font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 410px;height:100vh;height:100dvh}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #4a90e2;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:860px){body{grid-template-columns:100%;grid-template-rows:52vh minmax(0,1fr)}}
+
+</style>
+</head>
+<body>
+<style>
+.view{position:relative;min-height:0;overflow:hidden;background:#c9ced3}
+#cv{display:block;width:100%;height:100%;touch-action:none}
+.bar{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.ttl{background:rgba(31,35,40,.88);color:#fff;border-radius:10px;padding:7px 12px;pointer-events:auto}
+.ttl b{display:block;font-size:15px}.ttl small{color:#b9c0c7}
+.cams{display:flex;gap:4px;margin-left:auto;pointer-events:auto;flex-wrap:wrap}
+.cams button{min-height:36px;border:0;border-radius:8px;background:rgba(255,255,255,.9);padding:0 10px;cursor:pointer;font-weight:600;font-size:13px}
+.cams button.on{background:#1f2328;color:#fff}
+.tip{position:absolute;z-index:5;background:rgba(31,35,40,.92);color:#fff;border-radius:8px;padding:7px 10px;font-size:13px;pointer-events:none;max-width:240px;transform:translate(-50%,-110%)}
+.tip b{display:block;font-size:14px}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#3b4249;font-weight:600}
+.hint{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.85);border-radius:8px;padding:5px 9px;font-size:12.5px;color:#3b4249}
+</style>
+<style>
+#rotateView{display:none;position:absolute;bottom:10px;right:10px;z-index:7;align-items:center;justify-content:center;min-width:46px;min-height:46px;background:#202830ef;color:white;border:1px solid #ffffff80;border-radius:10px;box-shadow:0 2px 6px #0003;touch-action:manipulation;cursor:pointer}
+#rotateView svg{width:26px;height:26px;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#rotateView:active{background:#205786}#rotateView:focus-visible{outline:3px solid #ffcc32}
+#rotateNote{position:absolute;z-index:8;bottom:10px;left:8px;right:64px;background:#202830f5;color:white;padding:8px;border-radius:6px;pointer-events:none;font-size:13px}
+@media(pointer:coarse),(max-width:860px){#rotateView{display:flex}.view .hint{display:none}}
+@media(orientation:landscape){#rotateView svg{transform:rotate(90deg)}}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:600px){
+ body{grid-template-columns:minmax(0,1fr) clamp(260px,39vw,360px)!important}
+}
+</style>
+<section class="view" id="view">
+ <button id="rotateView" type="button" aria-label="Повернуть экран"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="12" width="22" height="13" rx="2.5"/><path d="M21 17v3M5 9c3-7 12-8 17-2m0-5v6h-6"/></svg></button>
+ <div id="rotateNote" role="status" hidden></div>
+ <canvas id="cv" aria-label="3D-модель участка"></canvas>
+ <div class="load" id="load">Загрузка участка 2…</div>
+ <div class="bar"><div class="ttl"><b>ОПП · Участок 2</b></div>
+ <div class="cams" id="cams"><button data-cam="all" class="on">Общий</button><button data-cam="robot">Робот</button><button data-cam="feed">Подача</button><button data-cam="stack">Тары</button></div></div>
+ <div class="tip" id="tip" hidden></div>
+ <div class="hint">Вращение — перетаскивание, масштаб — колесо или щипок, нажмите на узел для осмотра</div>
+</section>
+
+<style>
+.hmi{background:#2b2d30;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+.bez{background:#3a3d41;border-radius:14px;padding:10px;box-shadow:inset 0 0 0 2px #4a4e53}
+.brand{display:flex;justify-content:space-between;color:#9aa1a8;font-size:11.5px;margin:0 4px 6px;letter-spacing:.04em}
+.scr{background:#d9dcdf;border-radius:4px;overflow:hidden;display:flex;flex-direction:column;min-height:440px}
+.sh{background:#5b6670;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-size:13px}
+.sh b{font-size:14px}
+.sb{flex:1;padding:8px;overflow:auto}
+.sk{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;background:#b9bfc4}
+.sk button{min-height:40px;border:1px solid #8a9299;border-radius:4px;background:linear-gradient(#f2f3f4,#d5d9dc);font-weight:700;font-size:13px;cursor:pointer;position:relative}
+.sk button.on{background:linear-gradient(#5b6670,#4a545d);color:#fff;border-color:#3b434a}
+.sk .cnt{position:absolute;top:-6px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--p1);color:#fff;font-size:11px;line-height:18px}
+.state{border-radius:4px;padding:10px;text-align:center;font-weight:800;font-size:20px;letter-spacing:.03em;background:#c3c8cc;color:#3b4249;margin-bottom:8px}
+.state.run{background:#cfe8d8;color:#1d5c39}.state.al{background:var(--p1);color:#fff;animation:fl 1s steps(2) infinite}.state.wr{background:#f7e3a6;color:#6b4d00}
+@keyframes fl{50%{background:#a32222}}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:13px;background:#eceef0;border:1px solid #c3c8cc;border-radius:4px;padding:7px 9px;margin-bottom:8px}
+.kv dt{color:#5d646b}.kv dd{margin:0;font:700 13px ui-monospace,Menlo,Consolas,monospace;text-align:right}
+.lv{display:grid;grid-template-columns:110px 1fr 46px;gap:6px;align-items:center;font-size:12.5px;margin:4px 0}
+.lv .b{height:10px;background:#c3c8cc;border-radius:3px;overflow:hidden}.lv .b i{display:block;height:100%;background:#7a838b}
+.lv .lo i{background:var(--p3)}.lv span:last-child{text-align:right;font-family:ui-monospace,Menlo,monospace}
+.hb{min-height:40px;width:100%;border:1px solid #8a9299;border-radius:4px;background:linear-gradient(#f2f3f4,#d5d9dc);font-weight:700;cursor:pointer;margin-top:6px}
+.hb:disabled{opacity:.5;cursor:default}
+.al{width:100%;border-collapse:collapse;font-size:12.5px;background:#eceef0}
+.al th{background:#c3c8cc;text-align:left;padding:4px 6px;font-weight:700}
+.al td{padding:6px;border-bottom:1px solid #c3c8cc;vertical-align:top}
+.al tr{cursor:pointer}.al tr.sel td{outline:2px solid #3b434a;outline-offset:-2px}
+.al .pr{width:22px;text-align:center;color:#fff;font-weight:800}
+.p1 .pr{background:var(--p1)}.p2 .pr{background:var(--p2)}.p3 .pr{background:var(--p3)}.p4 .pr{background:var(--p4)}
+.al .un td:not(.pr){font-weight:700}.al .un .pr{animation:fl2 1s steps(2) infinite}
+@keyframes fl2{50%{opacity:.35}}
+.al .stt{white-space:nowrap}
+.hrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.il{list-style:none;padding:0;margin:4px 0;font-size:12.5px}.il li{padding:2px 0}.il .ok{color:#1d5c39}.il .no{color:var(--p1)}
+.empty{color:#5d646b;padding:10px;text-align:center}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:end;background:#3a3d41;border-radius:14px;padding:12px 10px 10px}
+.key{display:flex;flex-direction:column;align-items:center;gap:6px;color:#c9ced3;font-size:11.5px;text-align:center;background:none;border:0;cursor:pointer;padding:0}
+.key i{width:56px;height:56px;border-radius:50%;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),0 0 0 4px #24272a;display:block}
+.k-go i{background:radial-gradient(circle at 40% 35%,#6ad08f,#1f8a4c)}.k-st i{background:radial-gradient(circle at 40% 35%,#f4f4f4,#a9adb1)}
+.k-ack i{background:radial-gradient(circle at 40% 35%,#7fb2f0,#2763b0)}.k-ack.hot i{animation:kb 1s steps(2) infinite}
+@keyframes kb{50%{background:radial-gradient(circle at 40% 35%,#cfe3ff,#5d9be6);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),0 0 0 4px #24272a,0 0 16px #6aa8ff}}
+.k-es i{width:64px;height:64px;background:radial-gradient(circle at 40% 35%,#ff6a5f,#b3140b);box-shadow:0 0 0 7px #f2c200,0 0 0 9px #24272a}
+.k-es.on i{transform:scale(.9);filter:brightness(.8)}
+.lnk{color:#9ec3f0;font-size:12.5px;text-align:center}
+.lnk a{color:#9ec3f0}
+@media (max-width:860px){.hmi{padding:8px}.scr{min-height:0}.keys{position:sticky;bottom:0;z-index:2;padding:8px}.key i{width:46px;height:46px}.k-es i{width:52px;height:52px}.hint{display:none}.lnk{padding-bottom:8px}}
+</style>
+<style>
+@media(min-width:861px) and (min-height:601px){
+ .bez{display:flex;flex-direction:column;min-height:0;flex:1}
+ .scr{flex:1;min-height:0}.sb{min-height:0}
+}
+@media(max-width:860px),(max-height:600px){
+ body{grid-template-columns:100%;grid-template-rows:40% minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
+ .hmi{display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:4px;padding:4px;overflow:hidden;min-width:0}
+ .bez,.scr,.sb,.keys,.sk,.key,.sk button,.kv>*{min-width:0;min-height:0}
+ .bez{display:flex;flex-direction:column;padding:4px;border-radius:8px}
+ .brand{align-items:center;margin:0 4px;color:#d9e2eb;min-height:34px}
+ #mode{display:flex;align-items:center;min-height:34px;padding:0 10px;background:#22588c;border-radius:6px;font-weight:bold;text-decoration:none}
+ .scr{flex:1}.sb{padding:5px;overscroll-behavior:contain;touch-action:pan-y;overflow-wrap:anywhere}
+ .sh{display:none}.sk,.keys,.cams{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ .keys{position:static;padding:4px;border-radius:8px;align-items:stretch}
+ .key{justify-content:center;border-radius:6px;color:white;font-size:clamp(10px,2.9vw,13px);min-height:46px;font-weight:bold;overflow-wrap:anywhere}
+ .key i{display:none}.k-go{background:#187343}.k-st{background:#515b66}.k-ack{background:#205786}.k-es{background:#ac271d;box-shadow:inset 0 0 0 2px #ffc928}
+ .k-ack.hot{background:#195f9d;outline:2px solid #87c6ff;outline-offset:-2px}
+ .sk{padding:3px}.sk button,.hb{min-height:44px;padding:3px;font-size:12px}
+ .lnk{padding:0 3px;white-space:nowrap;overflow-x:auto;font-size:11px;line-height:24px}
+ .lnk a{padding:4px}.ttl,.hint{display:none}.bar{top:4px;left:4px;right:4px}
+ .cams{width:100%}.cams button{min-height:40px;padding:1px;font-size:12px}
+ .kv{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:5px;margin:4px 0}
+ .al td,.al th{padding:4px 2px;font-size:11px}.al td:nth-child(2){white-space:nowrap}
+ button,a{touch-action:manipulation}
+}
+@media(orientation:landscape) and (max-height:600px),(orientation:landscape) and (max-width:860px){
+ body{grid-template-columns:minmax(0,1fr) min(48%,370px);grid-template-rows:minmax(0,1fr)}
+ .cams button,.sk button,.key{font-size:11px}
+}
+</style>
+<link rel="stylesheet" href="section2/panel.css">
+<aside class="hmi" aria-label="HMI-панель">
+ <div class="bez"><div class="brand"><a id="mode" href="./">← Участок 10</a><b>Участок 2 · SCADA</b><span id="clk"></span></div>
+  <div class="scr"><div class="sh"><b id="hh">Обзор</b><span id="hm">AUT EXT · Оператор</span></div><div class="sb" id="sb"></div>
+  <div class="sk" id="sk"><button data-tab="ov" class="on">Обзор</button><button data-tab="al">Аварии<span class="cnt" id="cnt" hidden></span></button><button data-tab="cart">Технология</button><button data-tab="rb">Робот</button></div></div></div>
+ <div class="keys"><button class="key k-go" data-k="start"><i></i>Пуск</button><button class="key k-st" data-k="stop"><i></i>Стоп</button><button class="key k-ack" id="kack" data-k="ack"><i></i>Квитирование</button><button class="key k-es" id="kes" data-k="es"><i></i>Аварийный стоп</button></div>
+ <div class="lnk">Симулятор ОПП · <a href="../scada/">SCADA 2D №10</a> · <a href="../mes/">MES</a> · <a href="../wms/">WMS</a></div>
+</aside>
+
+<script>
+(()=>{
+ const root=document.documentElement,btn=document.getElementById('rotateView'),note=document.getElementById('rotateNote');
+ const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
+ const landscape=()=>matchMedia('(orientation:landscape)').matches;
+ let attempted=false,busy=false,timer;
+ function label(){
+  btn.title=landscape()?'Повернуть вертикально':'Повернуть горизонтально';
+  btn.setAttribute('aria-label',btn.title);
+ }
+ function explain(message){
+  clearTimeout(timer);note.textContent=message;note.hidden=false;
+  timer=setTimeout(()=>note.hidden=true,4000);
+ }
+ async function screenTap(e){
+  if(!e.isTrusted||busy)return;
+  const toggle=btn.contains(e.target);
+  if(!toggle&&(attempted||!(navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches)))return;
+  const target=toggle&&landscape()?'portrait':'landscape';
+  attempted=true;busy=true;note.hidden=true;
+  try{
+   if(!full()){
+    const enter=root.requestFullscreen||root.webkitRequestFullscreen;
+    if(enter)try{await enter.call(root,{navigationUI:'hide'})}catch{}
+   }
+   try{await screen.orientation.lock(target)}
+   catch{
+    try{screen.orientation.unlock()}catch{}
+    if(landscape()!==(target==='landscape'))explain('Включите автоповорот и поверните телефон '+(target==='portrait'?'вертикально.':'горизонтально.'));
+   }
+  }finally{busy=false;label()}
+ }
+ function changed(){
+  if(!full()){try{screen.orientation.unlock()}catch{}}
+  label()
+ }
+ document.addEventListener('click',screenTap,true);
+ document.addEventListener('fullscreenchange',changed);
+ document.addEventListener('webkitfullscreenchange',changed);
+ window.addEventListener('resize',label);label();
+})();
+</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+<script type="module">
+import('./section2/ui.js').catch(e=>{
+ console.error(e);
+ document.querySelector('#load').innerHTML='Не удалось загрузить модель. Проверьте WebGL и соединение. <a href="">Повторить</a>';
+});
+</script></body></html>
